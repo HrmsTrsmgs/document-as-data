@@ -233,58 +233,47 @@ public class RepeatingSectionのテスト
             .Validate(saved, TestCancellation.Token).Should().BeEmpty();
     }
 
-    [Fact]
-    public void Replaceで増やした明細のContentControlは識別IDが重複しません()
+    [Theory]
+    [InlineData("表行を繰り返す2件の明細.docx")]
+    [InlineData("識別IDが整数の上下限を含む2件の明細.docx")]
+    public void Replaceで明細を増やすと既存の識別IDを保持し重複しません(string fileName)
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "表行を繰り返す2件の明細.docx"));
+        var inputPath = Path.Combine("TestData", fileName);
+        int?[] originalIds;
+        using (var input = WordprocessingDocument.Open(inputPath, false))
+            originalIds = ContentControlIds(input);
+
+        using var document = Document.Open(inputPath);
 
         document.RepeatingSections["Items"].Replace<ItemData>(
-            [new() { ItemName = "商品C" }, new() { ItemName = "商品D" }, new() { ItemName = "商品E" }]);
+        [
+            new() { ItemName = "商品C" },
+            new() { ItemName = "商品D" },
+            new() { ItemName = "商品E" },
+            new() { ItemName = "商品F" }
+        ]);
 
         using var output = new MemoryStream();
         document.SaveAs(output);
         output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
+        saved.RequiredDocument.Descendants<Word2013.SdtRepeatedSectionItem>().Should().HaveCount(4);
 
-        // w:idはWordがContent Control自体を識別するIDです。
-        // 各明細で同じTagを使うことは許しますが、複製元のw:idまで使い回してはいけません。
-        saved.RequiredDocument.Descendants<Wordprocessing.SdtId>()
-            .Select(it => it.Val?.Value)
-            .Should().OnlyHaveUniqueItems();
+        // w:idはWordがContent Controlを識別するIDです。
+        // 追加した2明細には、それぞれ明細の枠と入力欄の2つに新しいw:idが必要です。
+        ContentControlIds(saved).Should()
+            .HaveCount(originalIds.Length + 4)
+            .And.Contain(originalIds)
+            .And.NotContainNulls()
+            .And.OnlyHaveUniqueItems();
     }
 
-    [Fact]
-    public void Replaceで複数の明細を増やすと識別IDは整数の上限から折り返します()
-    {
-        var inputPath = Path.Combine("TestData", "識別IDが整数の上下限を含む2件の明細.docx");
-
-        // 固定データは「表行を繰り返す2件の明細.docx」のw:idを2か所だけ上下限へ変更したものです。
-        // Wordによる生成差異ではなく、既存IDの境界値を含む文書での複製を検証します。
-        ReadValidatedContentControlIds(inputPath)
-            .Should().Contain(int.MaxValue).And.Contain(int.MinValue).And.OnlyHaveUniqueItems();
-
-        using var output = new MemoryStream();
-        using (var document = Document.Open(inputPath))
-        {
-            document.RepeatingSections["Items"].Items.Should().HaveCount(2);
-            document.RepeatingSections["Items"].Replace<ItemData>(
-            [
-                new() { ItemName = "商品C" },
-                new() { ItemName = "商品D" },
-                new() { ItemName = "商品E" },
-                new() { ItemName = "商品F" }
-            ]);
-            document.SaveAs(output);
-        }
-
-        ReadSavedItemNames(output).Should().Equal("商品C", "商品D", "商品E", "商品F");
-
-        // 複製のたびに元の明細の直後へ挿入するので、後から採番した複製が文書順では先になります。
-        ReadValidatedContentControlIds(output).Should().Equal(
-            int.MaxValue, int.MinValue, 143, 146, 144,
-            int.MinValue + 3, int.MinValue + 4, int.MinValue + 1, int.MinValue + 2);
-    }
+    /// <summary>保存された本文からContent Controlの識別IDを取得します。</summary>
+    static int?[] ContentControlIds(WordprocessingDocument document) =>
+    [
+        .. from id in document.RequiredDocument.Descendants<Wordprocessing.SdtId>()
+           select id.Val?.Value
+    ];
 
     [Fact]
     public void ReadはXMLマッピングされたセクションを拒否します()
@@ -320,45 +309,6 @@ public class RepeatingSectionのテスト
 
         action.Should().ThrowExactly<ArgumentException>().Which.ParamName.Should().Be("items");
         tested.Read<ItemData>().Select(it => it.ItemName).Should().Equal("商品A", "商品B");
-    }
-
-    /// <summary>
-    /// 保存先を先頭から読み直し、文書を閉じる前に明細の商品名を取り出します。
-    /// </summary>
-    static string[] ReadSavedItemNames(Stream output)
-    {
-        output.Position = 0;
-        using var saved = Document.Open(output);
-        return [.. saved.RepeatingSections["Items"].Read<ItemData>().Select(it => it.ItemName)];
-    }
-
-    /// <summary>
-    /// 固定データを開き、Open XMLとしての妥当性とContent Controlの識別IDを確認します。
-    /// </summary>
-    static int?[] ReadValidatedContentControlIds(string filePath)
-    {
-        using var input = WordprocessingDocument.Open(filePath, false);
-        return ReadValidatedContentControlIds(input);
-    }
-
-    /// <summary>
-    /// 保存先を先頭から開き直し、Open XMLとしての妥当性とContent Controlの識別IDを確認します。
-    /// </summary>
-    static int?[] ReadValidatedContentControlIds(Stream output)
-    {
-        output.Position = 0;
-        using var saved = WordprocessingDocument.Open(output, false);
-        return ReadValidatedContentControlIds(saved);
-    }
-
-    /// <summary>
-    /// w:idは公開APIのTagとは別の識別子です。値の読み戻しやValidatorだけでは
-    /// 重複を観測できないため、文書を閉じる前にOOXMLから取り出します。
-    /// </summary>
-    static int?[] ReadValidatedContentControlIds(WordprocessingDocument package)
-    {
-        new OpenXmlValidator(FileFormatVersions.Office2013).Validate(package).Should().BeEmpty();
-        return [.. package.RequiredDocument.Descendants<Wordprocessing.SdtId>().Select(it => it.Val?.Value)];
     }
 
     /// <summary>

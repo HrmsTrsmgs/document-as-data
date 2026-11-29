@@ -66,32 +66,26 @@ public class RepeatingSectionItem : ContentControl
     /// <summary>
     /// w15:repeatingSectionItemを持つ明細の枠を内容ごと複製し、各複製を元の明細の直後へ挿入します。
     /// 内側の入力項目だけでなく明細の枠も残すことで、追加分を明細として取得できます。
-    /// 本文にあるContent Controlの識別子（w:id）を一度読み、複製間で採番状態を共有します。
+    /// 本文にあるContent Controlの識別子（w:id）を一度読み、空いている正の値を小さい順に割り当てます。
     /// </summary>
-    /// <param name="count">複製する明細の件数。</param>
+    /// <param name="count">複製する明細の件数（1件以上）。</param>
     internal void InsertCopiesAfter(int count)
     {
-        HashSet<int?>? usedIds = null;
-        var lastId = 0;
+        HashSet<int?> existingIds = [.. Document.Elements.OfType<Wordprocessing.SdtId>().Select(it => it.Val?.Value)];
+        var candidateId = 0;
 
         for (var i = 0; i < count; i++)
         {
             var copy = Element.CloneNode(true);
-            if (usedIds is null)
-            {
-                usedIds = [.. Document.Elements.OfType<Wordprocessing.SdtId>().Select(it => it.Val?.Value)];
-                lastId = usedIds.Max() ?? 0;
-            }
-
             foreach (var id in copy.Descendants<Wordprocessing.SdtId>())
             {
                 do
                 {
-                    lastId = lastId == int.MaxValue ? int.MinValue : lastId + 1;
+                    candidateId++;
                 }
-                while (!usedIds.Add(lastId));
+                while (existingIds.Contains(candidateId));
 
-                id.Val = lastId;
+                id.Val = candidateId;
             }
 
             Element.InsertAfterSelf(copy);
