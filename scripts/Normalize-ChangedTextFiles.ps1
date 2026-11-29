@@ -1,6 +1,7 @@
 param(
     [switch]$Check,
-    [switch]$IncludeUntracked
+    [switch]$IncludeUntracked,
+    [string[]]$Path
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,6 +31,33 @@ function Get-ChangedPath {
     $paths |
         Where-Object { $_ } |
         Sort-Object -Unique
+}
+
+function Get-SelectedPath {
+    foreach ($selectedPath in $Path) {
+        $fullPath = [IO.Path]::GetFullPath($selectedPath, $repositoryRoot)
+        $relativePath = [IO.Path]::GetRelativePath($repositoryRoot, $fullPath)
+        $segments = $relativePath.Split([IO.Path]::DirectorySeparatorChar)
+        if ([IO.Path]::IsPathRooted($relativePath) -or
+            $segments[0] -in @(".", "..") -or
+            ".git" -in $segments) {
+            throw "Specify a file inside the worktree: $selectedPath"
+        }
+
+        $item = Get-Item -LiteralPath $fullPath -Force
+        if ($item -isnot [IO.FileInfo]) {
+            throw "Specify a file: $selectedPath"
+        }
+
+        while ($item.FullName -ne $repositoryRoot) {
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Symbolic links and junctions cannot be normalized: $selectedPath"
+            }
+            $item = if ($item -is [IO.FileInfo]) { $item.Directory } else { $item.Parent }
+        }
+
+        $relativePath
+    }
 }
 
 function Get-TextFilePolicy {
@@ -113,13 +141,17 @@ function Test-HasUtf8Bom {
         $Bytes[2] -eq 0xBF
 }
 
-$changedPaths = Get-ChangedPath
+if (-not $Check -and -not $Path) {
+    throw "Use -Path to specify the files to normalize."
+}
+
+$changedPaths = if ($Path) { Get-SelectedPath } else { Get-ChangedPath }
 $failed = $false
 
 foreach ($changedPath in $changedPaths) {
-    $path = Join-Path $repositoryRoot $changedPath
+    $filePath = Join-Path $repositoryRoot $changedPath
 
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $filePath -PathType Leaf)) {
         continue
     }
 
@@ -129,7 +161,7 @@ foreach ($changedPath in $changedPaths) {
         continue
     }
 
-    $currentBytes = [IO.File]::ReadAllBytes($path)
+    $currentBytes = [IO.File]::ReadAllBytes($filePath)
     $utf8 = [Text.UTF8Encoding]::new($false, $true)
     $contentOffset = if (Test-HasUtf8Bom $currentBytes) { 3 } else { 0 }
     $text = $utf8.GetString(
@@ -151,7 +183,7 @@ foreach ($changedPath in $changedPaths) {
             $failed = $true
         }
         else {
-            [IO.File]::WriteAllBytes($path, $normalizedBytes)
+            [IO.File]::WriteAllBytes($filePath, $normalizedBytes)
             Write-Host "Normalized: $changedPath"
         }
     }

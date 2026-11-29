@@ -118,7 +118,7 @@ AGENTSで指定した共通Skillの入口に従う。未導入時は [進行手�
 
 ## テキストファイルの正規化
 
-* `apply_patch` などでテキストファイルを編集した作業単位ごとに、`scripts/Normalize-ChangedTextFiles.ps1 -IncludeUntracked` を実行する。
+* テキストファイルを編集した作業単位ごとに、今回編集したファイルだけを `./scripts/Normalize-ChangedTextFiles.ps1 -Path @('README.md', 'docs/ai-instructions/common.md')` のようにリポジトリからの相対パスで指定して正規化する。`-Check` を併用すると書き込まずに確認できる。
 * 正規化をコミット直前まで遅らせず、Visual Studioで編集結果を確認する前に改行コードとBOMの混在を解消する。
 
 * コミット前にも同じ正規化コマンドを実行する。
