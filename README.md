@@ -1,11 +1,8 @@
 # DocumentAsData
 
-Word文書（DOCX）の名前付き項目を、C#のプロパティとして読み書きする.NETライブラリです。
-Open XML SDKの型やXML構造を扱わずに、文書とプログラムの間でデータを交換できます。
+DocumentAsDataは、Word文書（DOCX）の名前付き項目をC#から読み書きする.NETライブラリです。入力済みの申込書から氏名や住所を読み取ったり、顧客データを帳票のひな型に書き込んで別の文書として保存したりできます。
 
-このソースのバージョンは `0.4.0` です。バージョンごとの変更は[更新履歴](https://github.com/HrmsTrsmgs/document-as-data/blob/main/CHANGELOG.md)、既存利用者向けの手順は[0.4.0への更新](#040への更新)を参照してください。
-
-たとえば、テンプレートから生成した型を使うと、次のように書けます。
+まず試すには、下の導入手順にあるサンプルDOCXを使います。文書の項目に対応するC#の型をビルド時に生成すると、次のようにプロパティで読み書きできます。
 
 ```csharp
 using var document = TemplateDocument.Open("template.docx");
@@ -17,26 +14,22 @@ document.Address = "大阪府";
 document.SaveAs("output.docx");
 ```
 
-`TemplateDocument` とそのプロパティは、DOCX内のフィールド名やTagから生成されます。
-手書きのクラスや、名前を文字列で指定するAPIも使えます。
+この例の `TemplateDocument`、`CustomerName`、`Address` は、DOCX内の名前から生成されます。生成型のほかに、手書きのクラスや項目名を直接指定する方法も使えます。
+
+すでに `0.3.0` を使っている場合は、[0.4.0への更新](#040への更新)を参照してください。
 
 ## どんな文書に使えるか
 
-* **帳票を作る**：Wordの差し込みフィールド（MERGEFIELD）へ、プログラムから値を書き込む。
-* **入力済みの文書を読む**：Content Control（コンテンツコントロール）に人が入力した内容を、プログラムへ取り込む。
-* **フォームの値を文書へ戻す**：文字列、チェック状態、日付選択の値を読み書きする。
-* **複数件の明細を扱う**：Wordの繰り返しセクションを、型付きの明細コレクションとして読み書きする（基本対応）。
+* **帳票を作る。** Wordの差し込みフィールド（`MERGEFIELD`）にプログラムから値を入れます。
+* **入力済みの文書を読む。** コンテンツコントロール（Wordのフォーム入力欄）に記入された値を取り込みます。
+* **フォームの値を文書へ戻す。** 文字列、チェック状態、日付選択の値を書き込めます。
+* **複数件の明細を扱う。** 繰り返しセクションをC#の型を持つ明細の一覧として読み書きできます。対応するテンプレートの条件は「利用前に知っておくこと」を参照してください。
 
-基本契約は「データとして扱いたい場所に、Word側で明示的な構造と名前を付ける」ことです。
-自由な文章から氏名や住所を推測して抽出するライブラリではありません。
-ライブラリの実行にWordのインストールは不要です。PDF化やレイアウト計算は行いません。
+ひな型を作るときに、データとして扱う場所にWordで項目名を付けておきます。ライブラリはその名前で項目を探すので、プログラム側でDOCXのXML構造を扱う必要はありません。読み書きを実行するPCにはWordのインストールも不要です。
 
 ## はじめて使う：コード生成でDOCXを読み書きする
 
-公開済みの `0.4.0` は **.NET 10** 向けです。以下は `0.4.0` の導入手順です。
-現在のソースからビルドするには **.NET 11 SDK** が必要です。ソースは C# 15 でビルドし、生成するパッケージも .NET 11 を対象とします。
-通常は全部入りの [Marimo.DocumentAsData](https://www.nuget.org/packages/Marimo.DocumentAsData) を参照します。
-公開バージョンの一覧も、このNuGetパッケージページで確認できます。
+公開済みの [Marimo.DocumentAsData](https://www.nuget.org/packages/Marimo.DocumentAsData) `0.4.0` を **.NET 10** のアプリから使う手順です。サンプル文書を読み取り、値を書き換えた文書を別ファイルに保存します。
 
 ### 1. パッケージとサンプルを用意する
 
@@ -76,7 +69,7 @@ Invoke-WebRequest "https://raw.githubusercontent.com/HrmsTrsmgs/document-as-data
 </Project>
 ```
 
-`DocumentAsData` はコード生成の対象、`None` の設定は実行時に使うDOCXのコピーを指定します。
+`DocumentAsData` はビルド時に型を生成する対象です。`None` の設定で、アプリの実行フォルダーにも `template.docx` をコピーします。
 `Marimo.DocumentAsData` は読み書き用Coreとビルド連携用Buildを導入します。生成用DLLはBuildのツール内へ分離し、利用アプリの実行時依存には含めません。
 生成APIをプログラムから直接呼ぶ場合は `Marimo.DocumentAsData.CodeGeneration` を明示的に参照してください。
 サーバーとBlazorで共用するライブラリへの導入は、[共用ライブラリの設定](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md#共用ライブラリで生成する場合)を参照してください。
@@ -191,6 +184,8 @@ document.SaveAs("output.docx");
 * 繰り返しセクションは1件以上の明細を持つテンプレートが対象です。0件への置き換え、入れ子、任意の文書構造の複製は対応範囲に含めません。[使い方と制約](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md#繰り返しセクション)を確認してください。
 
 ## 開発する
+
+このリポジトリのソースからビルドする場合は **.NET 11 SDK** が必要です。ソースはC# 15を使い、ソースから生成するパッケージは.NET 11を対象とします。
 
 ```powershell
 dotnet restore DocumentAsData.slnx
