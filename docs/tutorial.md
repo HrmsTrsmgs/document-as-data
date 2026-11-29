@@ -1,6 +1,6 @@
 # チュートリアル：型付きコードから名前指定のAPIまで
 
-[README](../README.md) / [機能リファレンス](reference.md)
+[README](../CSharp/README.md) / [機能リファレンス](reference.md)
 
 まずREADMEの手順で、生成した `TemplateDocument` を使ってDOCXを保存してください。
 ここでは同じサンプルを起点に、必要に応じて低レイヤーのAPIへ進みます。
@@ -41,7 +41,7 @@ DocumentAsDataで使うIDは、タイトルや表示文字列ではなく **Tag*
 
 試す場合は、READMEで使ったDOCXの代わりに次の既存ファイルを `template.docx` としてコピーできます。
 
-* `tests/DocumentAsData.Tests/TestData/複数のContent Control.docx`
+* `CSharp/tests/DocumentAsData.Tests/TestData/複数のContent Control.docx`
 * Tag：`CustomerName`（山田太郎）、`Address`（東京都）
 
 再ビルドすると、こちらも `document.CustomerName` と `document.Address` で扱えます。
@@ -254,11 +254,11 @@ Stream版にも同じオプションがあります。違反が見つかると `
 同じTagを持つ入力欄を並べただけでは繰り返しセクションにはなりません。
 
 まず既存のサンプルで試します。READMEで作ったプロジェクトの `template.docx` を、
-`tests/DocumentAsData.Tests/TestData/繰り返しセクションに2件の明細.docx` のコピーに差し替えてください。
+`TestData/繰り返しセクションに2件の明細.docx` のコピーに差し替えてください。
 リポジトリを取得していない場合は、プロジェクトのフォルダーで次を実行してサンプルを取得できます。既存の `template.docx` は置き換わります。
 
 ```powershell
-Invoke-WebRequest "https://raw.githubusercontent.com/HrmsTrsmgs/document-as-data/main/tests/DocumentAsData.Tests/TestData/繰り返しセクションに2件の明細.docx" -OutFile template.docx
+Invoke-WebRequest "https://raw.githubusercontent.com/HrmsTrsmgs/document-as-data/main/TestData/繰り返しセクションに2件の明細.docx" -OutFile template.docx
 ```
 
 この文書にはTagが `Items` のセクションと、`ItemName` が商品A・商品Bの明細があります。

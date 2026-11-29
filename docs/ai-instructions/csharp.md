@@ -4,7 +4,7 @@
 
 共通Skill `csharp-conventions` を使う場合は、この節だけを追加で確認する。未導入時は後述の参照版も使う。
 
-* 検証対象のソリューションは `DocumentAsData.slnx`。非増分ビルド・SARIF・formatの共通オプションは共通Skillの `references/verification.md`（未導入時は後述の「コード変更の検証」）を使う。
+* 検証対象のソリューションは `CSharp/DocumentAsData.slnx`。`dotnet` コマンドは `CSharp/` で実行する。非増分ビルド・SARIF・formatの共通オプションは共通Skillの `references/verification.md`（未導入時は後述の「コード変更の検証」）を使う。
 * `!` はできるだけ使わず、使う場合は非nullの根拠をコメントに記す。
 * 生成コード固有の名前対応、Open時の項目検査、元の種類を優先する項目選択は個別に検証する。MSBuild連携等の長時間テストも、時間だけを理由に省略しない。
 

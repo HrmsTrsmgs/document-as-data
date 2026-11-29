@@ -24,7 +24,7 @@ Wordの既定形式は利用環境の設定に依存します。[OOXMLのdateFor
 
 ## 現在の実装とテスト
 
-確認対象：[DatePicker.cs](../src/DocumentAsData/DatePicker.cs)、[DatePickerのテスト.cs](../tests/DocumentAsData.Tests/DatePickerのテスト.cs)。
+確認対象：[DatePicker.cs](../CSharp/src/DocumentAsData/DatePicker.cs)、[DatePickerのテスト.cs](../CSharp/tests/DocumentAsData.Tests/DatePickerのテスト.cs)。
 
 | 書式 | 設定する日時（日付のみの行は時刻00:00:00） | 検証している表示文字列 | 確認対象 |
 |---|---|---|---|

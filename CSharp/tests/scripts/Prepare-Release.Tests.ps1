@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $scriptPath = Join-Path $PSScriptRoot '../../scripts/Prepare-Release.ps1'
-$tempDirectory = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+$tempDirectory = [IO.Directory]::CreateTempSubdirectory('document-release-verification-')
 
 function Get-VisualStudioTestFilter([string]$ReleaseScript, [string]$MSBuildPath) {
     # この関数のスコープでだけ dotnet を置き換え、追加検証のフィルターを取得します。
@@ -23,13 +23,19 @@ function Get-VisualStudioTestFilter([string]$ReleaseScript, [string]$MSBuildPath
 
 function Get-SelectedTests([string[]]$Filter) {
     $project = Join-Path $PSScriptRoot '../DocumentAsData.CodeGeneration.Tests'
-    $output = @(& dotnet test --project $project --configuration Release --no-build --list-tests -- --filter-method @Filter 2>&1)
-    if ($LASTEXITCODE -ne 0) { throw "MTP discovery failed: $output" }
-    @($output | Where-Object { $_ -match '^\s+Marimo\.DocumentAsData\.' } | ForEach-Object { $_.Trim() })
+    Push-Location (Join-Path $PSScriptRoot '../..')
+    try {
+        $output = @(& dotnet test --project $project --configuration Release --no-build --list-tests -- --filter-method @Filter 2>&1)
+        if ($LASTEXITCODE -ne 0) { throw "MTP discovery failed: $output" }
+        @($output | Where-Object { $_ -match '^\s+Marimo\.DocumentAsData\.' } | ForEach-Object { $_.Trim() })
+    }
+    finally {
+        Pop-Location
+    }
 }
 try {
-    $scriptDirectory = Join-Path $tempDirectory 'scripts'
-    New-Item -ItemType Directory -Path $scriptDirectory | Out-Null
+    $scriptDirectory = Join-Path $tempDirectory.FullName 'CSharp/scripts'
+    [IO.Directory]::CreateDirectory($scriptDirectory) | Out-Null
     $releaseScript = Copy-Item -LiteralPath $scriptPath -Destination $scriptDirectory -PassThru
     $visualStudioMSBuild = Join-Path $tempDirectory 'MSBuild.exe'
     New-Item -ItemType File -Path $visualStudioMSBuild | Out-Null
@@ -47,5 +53,9 @@ try {
     if ($missing.Count -gt 0) { throw "Visual Studio validation omitted tests: $($missing -join ', ')" }
 }
 finally {
-    if (Test-Path -LiteralPath $tempDirectory) { Remove-Item -LiteralPath $tempDirectory -Recurse -Force }
+    $resolved = (Resolve-Path -LiteralPath $tempDirectory.FullName).Path
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    if ((Split-Path -LiteralPath $resolved) -eq $tempRoot -and $tempDirectory.Name.StartsWith('document-release-verification-')) {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
 }

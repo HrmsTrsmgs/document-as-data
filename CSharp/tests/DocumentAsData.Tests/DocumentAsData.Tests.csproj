@@ -25,6 +25,12 @@
     <None Update="TestData\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="$(SharedDocxDirectory)\単純形式のMERGEFIELD.docx"
+          Link="TestData\単純形式のMERGEFIELD.docx"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(SharedDocxDirectory)\繰り返しセクションに2件の明細.docx"
+          Link="TestData\繰り返しセクションに2件の明細.docx"
+          CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\DocumentAsData.CodeGeneration.Tests\TestData\コード生成\顧客.docx" Link="TestData\顧客.docx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\DocumentAsData.CodeGeneration.Tests\TestData\コード生成\customerForm.docx" Link="TestData\customerForm.docx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\DocumentAsData.CodeGeneration.Tests\TestData\コード生成\customerData.docx" Link="TestData\customerData.docx" CopyToOutputDirectory="PreserveNewest" />

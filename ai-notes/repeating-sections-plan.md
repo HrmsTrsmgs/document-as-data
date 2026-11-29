@@ -57,13 +57,13 @@ Skipを外す際には、そのテストが要求するAPIと振る舞いを改�
 
 | 対象 | 件数 | 主な観点 |
 | --- | ---: | --- |
-| [RepeatingSectionCollection](../tests/DocumentAsData.Tests/RepeatingSectionCollectionのテスト.cs) | 7 | 1件でも列挙、複数セクションの順序、通常項目との区別、Tag検索・不足・重複・Tagなし |
-| [RepeatingSectionItem](../tests/DocumentAsData.Tests/RepeatingSectionItemのテスト.cs) | 9 | 明細内の検索範囲、同名の読み書き、既存4種類への接続、親がXMLマッピング済みの場合の拒否 |
-| [RepeatingSection](../tests/DocumentAsData.Tests/RepeatingSectionのテスト.cs) | 18 | 明細列挙、Read/Replace、名前属性、項目不足、増減、変更後の再取得、保存、表行構造・書式・ID、XMLマッピング拒否、0件の検討メモ |
-| [既存ContentControlCollectionとの比較](../tests/DocumentAsData.Tests/ContentControlCollectionのテスト.cs) | 2 | 繰り返し内でも文書全体で一意なら取得でき、複数なら例外になる |
-| [コード生成・名前付き項目](../tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs) | 9 | 1件と複数件、生成元と実行時の件数差、Replace、通常項目との名前の区別、値のスナップショット、既存の値型 |
-| [コード生成・型構造](../tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs) | 2 | Open時のセクション不足、明細内の必須項目不足 |
-| [コード生成・名前設定](../tests/DocumentAsData.CodeGeneration.Tests/コード生成名前設定のテスト.cs) | 3 | セクションと明細プロパティの名前変更、元名への書き戻し、明細内の名前衝突 |
+| [RepeatingSectionCollection](../CSharp/tests/DocumentAsData.Tests/RepeatingSectionCollectionのテスト.cs) | 7 | 1件でも列挙、複数セクションの順序、通常項目との区別、Tag検索・不足・重複・Tagなし |
+| [RepeatingSectionItem](../CSharp/tests/DocumentAsData.Tests/RepeatingSectionItemのテスト.cs) | 9 | 明細内の検索範囲、同名の読み書き、既存4種類への接続、親がXMLマッピング済みの場合の拒否 |
+| [RepeatingSection](../CSharp/tests/DocumentAsData.Tests/RepeatingSectionのテスト.cs) | 18 | 明細列挙、Read/Replace、名前属性、項目不足、増減、変更後の再取得、保存、表行構造・書式・ID、XMLマッピング拒否、0件の検討メモ |
+| [既存ContentControlCollectionとの比較](../CSharp/tests/DocumentAsData.Tests/ContentControlCollectionのテスト.cs) | 2 | 繰り返し内でも文書全体で一意なら取得でき、複数なら例外になる |
+| [コード生成・名前付き項目](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs) | 9 | 1件と複数件、生成元と実行時の件数差、Replace、通常項目との名前の区別、値のスナップショット、既存の値型 |
+| [コード生成・型構造](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs) | 2 | Open時のセクション不足、明細内の必須項目不足 |
+| [コード生成・名前設定](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成名前設定のテスト.cs) | 3 | セクションと明細プロパティの名前変更、元名への書き戻し、明細内の名前衝突 |
 
 値変換の全組み合わせ、既存のファイル・Stream保存契約、MSBuildの動作を、この機能のために繰り返しテストする計画にはしていません。
 今回のテストは既存の読み書き機能と明細の範囲が正しく接続されることを中心にしています。
@@ -100,11 +100,11 @@ Skipを外す際には、そのテストが要求するAPIと振る舞いを改�
 ## 変更対象のファイル
 
 * 上表のテスト7ファイル。
-* [RepeatingSection.cs](../src/DocumentAsData/RepeatingSection.cs)：Items・Read・Replaceの公開APIスタブ。
-* [RepeatingSectionItem.cs](../src/DocumentAsData/RepeatingSectionItem.cs)：明細内の各種コレクションの公開APIスタブ。
-* [コード生成テストのプロジェクト](../tests/DocumentAsData.CodeGeneration.Tests/DocumentAsData.CodeGeneration.Tests.csproj)：固定DOCXへのリンク。
-* [README](../README.md)とこの計画書：未実装であること、レビュー対象、未決定事項を説明。
-* `tests/DocumentAsData.Tests/TestData/` 配下の上記DOCX10ファイル。
+* [RepeatingSection.cs](../CSharp/src/DocumentAsData/RepeatingSection.cs)：Items・Read・Replaceの公開APIスタブ。
+* [RepeatingSectionItem.cs](../CSharp/src/DocumentAsData/RepeatingSectionItem.cs)：明細内の各種コレクションの公開APIスタブ。
+* [コード生成テストのプロジェクト](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/DocumentAsData.CodeGeneration.Tests.csproj)：固定DOCXへのリンク。
+* [README](../CSharp/README.md)とこの計画書：未実装であること、レビュー対象、未決定事項を説明。
+* 上記DOCX10ファイル。現在は `繰り返しセクションに2件の明細.docx` を共用の `TestData/` に置き、残りは `CSharp/tests/DocumentAsData.Tests/TestData/` にあります。
 
 `Replace` の増減は1件以上の基本ケースと、再取得・保存・表行構造・書式・識別IDを確認しています。0件の契約は引き続き検討メモとして保留しています。
 コード生成は文字列明細の列挙を、生成元・実行時とも単数・複数で確認し、生成データによるReplaceも確認しています。明細内の4種類の項目は文書直下のプロパティ生成から除き、文字列Content Controlは通常項目と同名でも別々に読み取れます。明細データ型には文字列Content Control・MERGEFIELD・チェックボックス・日付選択を生成します。名前変換の読み書きと、Open時の各明細の文字列Content Control不足検査を確認しています。
@@ -128,7 +128,7 @@ RS-02には別途テストを9件追加し、9件ともGreenです。RS-03には
 | RS-07 | 4 | validate: trueで正常な繰り返しセクションを受け入れ、セクション固有の不正なOOXMLを拒否する。ファイル版とStream版で各2件 |
 | 合計 | 22 | 9件Green、13件Skip。0件の契約メモは含めない |
 
-配置先は[コード生成・名前付き項目](../tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs)の8件、[コード生成・型構造](../tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs)の10件、[Document](../tests/DocumentAsData.Tests/Documentのテスト.cs)の4件です。
+配置先は[コード生成・名前付き項目](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs)の8件、[コード生成・型構造](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs)の10件、[Document](../CSharp/tests/DocumentAsData.Tests/Documentのテスト.cs)の4件です。
 RS-04は、個別の生成プロパティと汎用Read/Replaceの検索範囲を区別する既存方針を確認するテストです。Readで失敗してReplaceまで到達しないことを避けるため、Replace用の生成Dataは独立して作成します。
 RS-05は通常項目と明細を独立に検査する仕様案、RS-06は各明細の不足検査と文字列項目の相互代用の仕様案です。RS-07は対応中の繰り返しセクションの構造も検証する仕様案で、公開APIへ検証バージョンの指定を追加する計画ではありません。
 RS-01の失敗時の状態、RS-02の診断の追加確認、0件・入れ子などは今回のRS-04〜07とは別の残課題です。
@@ -157,27 +157,27 @@ Coreテストの`TestData/`には「セクション名の値が欠落した不�
 
 ### RS-01：Replace失敗時に残る変更
 
-* 確認済み：[RepeatingSection.Replace](../src/DocumentAsData/RepeatingSection.cs)は、入力を配列化した後、明細の件数を変更してから各明細へ順番に値を書き込みます。途中で失敗した際に、既に行った件数変更や値の変更を戻す処理はありません。今回のリファクタリング前からの処理順序です。
-* 未確認：[既存テスト](../tests/DocumentAsData.Tests/RepeatingSectionのテスト.cs)にはXMLマッピングされたセクションのReplace拒否がありますが、例外後の件数・値・構造がどう残るかは検証していません。件数変更を伴う失敗や、途中の明細での失敗も対象外です。
+* 確認済み：[RepeatingSection.Replace](../CSharp/src/DocumentAsData/RepeatingSection.cs)は、入力を配列化した後、明細の件数を変更してから各明細へ順番に値を書き込みます。途中で失敗した際に、既に行った件数変更や値の変更を戻す処理はありません。今回のリファクタリング前からの処理順序です。
+* 未確認：[既存テスト](../CSharp/tests/DocumentAsData.Tests/RepeatingSectionのテスト.cs)にはXMLマッピングされたセクションのReplace拒否がありますが、例外後の件数・値・構造がどう残るかは検証していません。件数変更を伴う失敗や、途中の明細での失敗も対象外です。
 * 要判断：失敗時に変更を残さない契約にするか、部分変更を許容して呼び出し側へ明示するか。ロールバックを既定の要件と決めつけず、期待する失敗後の状態を決めてからテストにします。
 
 ### RS-02：生成診断の検索範囲と対象名
 
-* 変更前に確認した問題：[GenerateDiagnostics](../src/DocumentAsData.CodeGeneration/DocumentWrapperGenerator.cs)は4種類の項目名を文書全体でまとめて診断していたため、異なる明細の同名も衝突と判定していました。現在は文字列Content Controlだけ各セクションの最初の明細を診断し、MERGEFIELD・CheckBox・DatePickerは明細内を診断対象から外して、それぞれ別明細間の誤診断を解消しています。明細内の後者3種類の重複を引き続き検出できるかは未確認です。
+* 変更前に確認した問題：[GenerateDiagnostics](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperGenerator.cs)は4種類の項目名を文書全体でまとめて診断していたため、異なる明細の同名も衝突と判定していました。現在は文字列Content Controlだけ各セクションの最初の明細を診断し、MERGEFIELD・CheckBox・DatePickerは明細内を診断対象から外して、それぞれ別明細間の誤診断を解消しています。明細内の後者3種類の重複を引き続き検出できるかは未確認です。
 * 確認済み：セクションから生成するプロパティ名は文書直下の項目と同じ範囲で診断し、通常項目や`RepeatingSections`との衝突を検出します。異なるセクションが同じ明細データ型名を生成する場合も診断します。
 * 確認済み：通常項目と明細の文字列Content Controlが同名でも、別の生成データ型に属するため衝突と診断しません。
 * 未確認：生成されるすべての型名の衝突を検出することまでは保証していません。
-* テスト：[コード生成診断のテスト](../tests/DocumentAsData.CodeGeneration.Tests/コード生成診断のテスト.cs)に9件を追加し、すべてGreenです。異なる二つのセクションが異なる明細データ型名を生成する場合も衝突と診断しません。
+* テスト：[コード生成診断のテスト](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成診断のテスト.cs)に9件を追加し、すべてGreenです。異なる二つのセクションが異なる明細データ型名を生成する場合も衝突と診断しません。
 * 次の確認：実際に生成される型・メンバーの範囲に対応した診断をレビューします。明細内Content Controlの重複を拒否する既存テストは維持し、明細内MERGEFIELD・CheckBox・DatePickerの重複診断は別途確認します。
 
 ### RS-03：文書直下の生成プロパティの検索範囲
 
-* 完了：[生成プロパティ](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs)の4種類すべてで、getterとsetterが明細内を除外します。文字列項目の優先検索・代替検索の両方を対象とし、通常項目だけを変更して明細内の値を保持することを確認しました。
+* 完了：[生成プロパティ](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs)の4種類すべてで、getterとsetterが明細内を除外します。文字列項目の優先検索・代替検索の両方を対象とし、通常項目だけを変更して明細内の値を保持することを確認しました。
 * 進め方：ユーザーの指示により、以下の10件を一件ずつRed→Green→コミットで進めました。低レイヤーのコレクションが文書全体を検索する既存契約は変更していません。
 
 #### RS-03の追加テストの進捗
 
-[コード生成・名前付き項目](../tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs)に、以下の5観点を読み取りと書き込みに分けて10件追加し、すべてGreenにしました。文字列Content Controlの同種項目による読み取り・書き込みは既にGreenなので重複追加していません。
+[コード生成・名前付き項目](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs)に、以下の5観点を読み取りと書き込みに分けて10件追加し、すべてGreenにしました。文字列Content Controlの同種項目による読み取り・書き込みは既にGreenなので重複追加していません。
 
 | 対象 | 読み取り | 書き込み |
 | --- | --- | --- |
@@ -193,7 +193,7 @@ RS-03の完了範囲はこの10件のGreenと、既存の通常項目・明細�
 
 #### RS-03の追加固定データ
 
-`tests/DocumentAsData.Tests/TestData/` に以下の5件を保存し、コード生成テストへリンクしました。明細を通常項目より前に配置し、文書順の先頭を選ぶだけでは通常項目を選べないデータにしています。
+`CSharp/tests/DocumentAsData.Tests/TestData/` に以下の5件を保存し、コード生成テストへリンクしました。明細を通常項目より前に配置し、文書順の先頭を選ぶだけでは通常項目を選べないデータにしています。
 いずれも構造確認用の最小OOXMLで、Open XML ValidatorのOffice 2013向け検証でエラーがないことと、既存APIから初期値・明細件数を読めることを確認しました。Word上の表示・編集は未確認です。テスト実行時には生成しません。
 
 | ファイル名 | 通常項目と明細の内容 |
@@ -206,30 +206,30 @@ RS-03の完了範囲はこの10件のGreenと、既存の通常項目・明細�
 
 ### RS-04：生成Data経由の通常項目と明細内の同名
 
-* 確認済み：生成Data型から明細内項目は除外していますが、生成Documentの`Read()`／`Replace(data)`は、文書全体を検索する[既存のオブジェクト対応付け](../src/DocumentAsData/DocumentObjectMapper.cs)へ委譲します。
+* 確認済み：生成Data型から明細内項目は除外していますが、生成Documentの`Read()`／`Replace(data)`は、文書全体を検索する[既存のオブジェクト対応付け](../CSharp/src/DocumentAsData/DocumentObjectMapper.cs)へ委譲します。
 * 完了：通常項目と明細内項目が同名の場合、生成Data経由のReadとReplaceは重複として`InvalidOperationException`を投げます。文字列Content Control・MERGEFIELD・CheckBox・DatePickerで各2件、計8件を確認しました。Skip解除だけで全件Greenでした。RS-03の個別プロパティとは別の経路です。
 * 扱い：生成プロパティと汎用Read/Replaceの用途を区別する既存方針を、ここで変更しません。まず現行の制約と利用例を確認します。生成Dataの検索範囲を通常項目に限定する変更は未合意です。明細リストをDataへ追加する話とも区別します。
 
 ### RS-05：型付きOpenでセクション・通常項目の不足を独立に確認できていない
 
-* 完了：[セクション不足の既存テスト](../tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs)では、セクションだけでなく内側の`ItemName`も不足していました。新しい固定データでは通常の`ItemName`を残して`Items`セクションだけを除き、セクション自体の不足を独立に確認しました。Redでは`KeyNotFoundException`が出たため、生成されたOpenの必須項目検査でセクション名を照合し、`DocumentMappingException`を投げるようにしました。
-* 確認済み：[文書全体の必須項目検査](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs)は、明細内を含む名前で照合し、通常項目の所属位置までは照合していません。
+* 完了：[セクション不足の既存テスト](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs)では、セクションだけでなく内側の`ItemName`も不足していました。新しい固定データでは通常の`ItemName`を残して`Items`セクションだけを除き、セクション自体の不足を独立に確認しました。Redでは`KeyNotFoundException`が出たため、生成されたOpenの必須項目検査でセクション名を照合し、`DocumentMappingException`を投げるようにしました。
+* 確認済み：[文書全体の必須項目検査](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs)は、明細内を含む名前で照合し、通常項目の所属位置までは照合していません。
 * 未確認：通常項目だけがなくなり同名が明細内に残っている場合です。4種類のSkipテストで個別に確認します。
 * 次の確認：明細内に同名が残るとき、通常項目の不足をOpen時に検出する契約をレビューします。明細への検索切り替えなど、新たな互換性を暗黙には追加しません。
 
 ### RS-06：明細ごとの必須項目検査の範囲
 
-* 確認済み：[明細別の検査生成](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs)は、生成元の最初の明細にある文字列Content Controlを、各明細の文字列Content Controlと照合します。
+* 確認済み：[明細別の検査生成](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs)は、生成元の最初の明細にある文字列Content Controlを、各明細の文字列Content Controlと照合します。
 * 未対応：各明細のMERGEFIELD・CheckBox・DatePickerの不足検査と、文字列Content ControlとMERGEFIELDを置き換えた場合の互換性です。文書全体の名前検査や、生成した値を読み取れるテストでは代替できません。
 * 次の確認：種類ごとの不足と、文字列項目の互換性を別の論点としてレビューし、必要なテストを選びます。
 
 ### RS-07：OpenのOOXML検証バージョンとの整合
 
-* レビュー完了。[Document.Openの任意検証](../src/DocumentAsData/Document.cs)をOffice 2013に更新した。繰り返しセクションの要素を検証に含めるため、ファイル版・Stream版で共有する検証器のバージョンを変更した。
+* レビュー完了。[Document.Openの任意検証](../CSharp/src/DocumentAsData/Document.cs)をOffice 2013に更新した。繰り返しセクションの要素を検証に含めるため、ファイル版・Stream版で共有する検証器のバージョンを変更した。
 * Office 2010では正常な繰り返しセクションを開けたが、セクション名の必須属性が欠落した文書も受理した。SDKで追跡済みDOCX 171件の合否を比較し、Office 2013で結果が変わるのはこの不正文書のみ。0バイトのテストデータ1件はパッケージを開けず比較外。
 
 ### その他の未確認事項
 
-* 複製時のContent Control識別IDは、[文書内の最大値に加算](../src/DocumentAsData/RepeatingSectionItem.cs)して割り当てています。既存テストは通常範囲のIDで1件追加した場合を確認しています。上限付近のIDや複数件を一度に追加する場合は、このテストだけでは保証できません。不具合を再現したという記録ではなく、追加確認候補です。
+* 複製時のContent Control識別IDは、[文書内の最大値に加算](../CSharp/src/DocumentAsData/RepeatingSectionItem.cs)して割り当てています。既存テストは通常範囲のIDで1件追加した場合を確認しています。上限付近のIDや複数件を一度に追加する場合は、このテストだけでは保証できません。不具合を再現したという記録ではなく、追加確認候補です。
 * 固定データと更新後の文書のWord上の表示・編集は未確認です。SDKの構造検証や再読み込みの成功と、Wordでの確認を区別します。
 * 0件の契約、入れ子、任意構造の複製などは、既存の「未決定・今回の対象にしていないこと」を引き継ぎます。この精査で対応範囲を広げたものではありません。

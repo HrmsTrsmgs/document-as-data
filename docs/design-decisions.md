@@ -11,7 +11,8 @@
 | MERGEFIELDとContent Controlを別概念として公開する | プログラムから差し込む項目と、人間との双方向入力項目では意味とライフサイクルが異なるため | README、Coreテスト |
 | データ項目にはWord側で明示的な名前付き構造を要求する | 段落番号・ページ番号などは安定した識別子にならず、自由文解析は責務外のため | README、機能リファレンス |
 | 既存のTDD工程別コンテキストを維持し、AI-DLCは記録と再開補助に限定する | 開発手順を置き換えず、仕様判断の継続性だけを補うため | [TDD入口](../AGENTS.md) |
-| MSBuild生成ファイルの接尾辞は、梱包する内部の命名用`.props`で定義する（2026-11-28、採用） | SDKのファイル除外とIDEの項目登録は評価時に名前を必要とする。タスクDLLにも同じ値をコンパイル時に埋め込むことで、タスク単体の起動と`.targets`だけを読み込む利用方法を保てる。タスク引数で接尾辞を渡す案は、利用者が指定するAPIを増やし、単体起動用の既定値も必要になるため採らなかった。 | [命名定義](../src/DocumentAsData.Build/buildTransitive/Marimo.DocumentAsData.Build.Naming.props)、[機能リファレンス](reference.md#msbuildタスクを直接利用する場合) |
+| MSBuild生成ファイルの接尾辞は、梱包する内部の命名用`.props`で定義する（2026-11-28、採用） | SDKのファイル除外とIDEの項目登録は評価時に名前を必要とする。タスクDLLにも同じ値をコンパイル時に埋め込むことで、タスク単体の起動と`.targets`だけを読み込む利用方法を保てる。タスク引数で接尾辞を渡す案は、利用者が指定するAPIを増やし、単体起動用の既定値も必要になるため採らなかった。 | [命名定義](../CSharp/src/DocumentAsData.Build/buildTransitive/Marimo.DocumentAsData.Build.Naming.props)、[機能リファレンス](reference.md#msbuildタスクを直接利用する場合) |
+| 実装・テスト・ビルド設定を言語別にまとめる（2026-11-29、採用） | `src/` と `tests/` の下だけで言語を分ける案では、SDK設定・梱包・導入文書が分散する。C#版を `CSharp/` にまとめる。公開サンプルを旧URLのために `tests/` へ残す案は同日に撤回し、共用の `TestData/` に移して現行文書のURLを更新する。既に配布済みの0.4.0のREADMEには旧URLが残る | [C#版のREADME](../CSharp/README.md)、[Issue #8](https://github.com/HrmsTrsmgs/document-as-data/issues/8) |
 
 ## 却下した案
 

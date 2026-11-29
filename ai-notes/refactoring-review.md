@@ -77,15 +77,15 @@
 
 | 対象 | 整理した責務・重複 | 維持する振る舞い |
 | --- | --- | --- |
-| [DatePicker.cs](../src/DocumentAsData/DatePicker.cs)、[DatePicker.DisplayFormat.cs](../src/DocumentAsData/DatePicker.DisplayFormat.cs) | Word書式の字句解析と.NET書式への変換を、専用の内部クラス`DisplayFormat`へ移動 | 正規表現、変換表、表示設定の解決順序、日時を書き換えるタイミング |
-| [TextContentControl.cs](../src/DocumentAsData/TextContentControl.cs) | 後続段落を削除できる条件を`ContainsOnlyTextAndFormatting`として抽出 | 自身の直下だけを対象とし、画像や入れ子を残す条件、削除前の配列化 |
-| [DocumentWrapperGenerator.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperGenerator.cs)、[GeneratedNameDiagnostics.cs](../src/DocumentAsData.CodeGeneration/GeneratedNameDiagnostics.cs) | 文書のOpenと設定適用を入口に残し、診断を`GeneratedNameDiagnostics`へ分離 | 診断の対象種類・範囲、元名の順序、予約名、結果の順序 |
-| [DocumentItemScopes.cs](../src/DocumentAsData.CodeGeneration/DocumentItemScopes.cs) | 通常項目の選別を、プロパティ生成と名前診断から共有 | 明細内の項目を除く既存条件。文書全体の必須項目検査には適用しない |
-| [DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) | 一つのアクセス式からgetterとsetterを生成 | 生成メンバーは増やさず、検索・代替先・例外・毎回の評価を維持 |
+| [DatePicker.cs](../CSharp/src/DocumentAsData/DatePicker.cs)、[DatePicker.DisplayFormat.cs](../CSharp/src/DocumentAsData/DatePicker.DisplayFormat.cs) | Word書式の字句解析と.NET書式への変換を、専用の内部クラス`DisplayFormat`へ移動 | 正規表現、変換表、表示設定の解決順序、日時を書き換えるタイミング |
+| [TextContentControl.cs](../CSharp/src/DocumentAsData/TextContentControl.cs) | 後続段落を削除できる条件を`ContainsOnlyTextAndFormatting`として抽出 | 自身の直下だけを対象とし、画像や入れ子を残す条件、削除前の配列化 |
+| [DocumentWrapperGenerator.cs](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperGenerator.cs)、[GeneratedNameDiagnostics.cs](../CSharp/src/DocumentAsData.CodeGeneration/GeneratedNameDiagnostics.cs) | 文書のOpenと設定適用を入口に残し、診断を`GeneratedNameDiagnostics`へ分離 | 診断の対象種類・範囲、元名の順序、予約名、結果の順序 |
+| [DocumentItemScopes.cs](../CSharp/src/DocumentAsData.CodeGeneration/DocumentItemScopes.cs) | 通常項目の選別を、プロパティ生成と名前診断から共有 | 明細内の項目を除く既存条件。文書全体の必須項目検査には適用しない |
+| [DocumentWrapperComponents.cs](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) | 一つのアクセス式からgetterとsetterを生成 | 生成メンバーは増やさず、検索・代替先・例外・毎回の評価を維持 |
 
 日付書式はDatePickerだけに属するため、汎用の公開書式変換APIにはしません。
 名前診断の分離はSpreadsheetAsDataの`GeneratedNameDiagnostics`も参照しましたが、Excel固有の診断や未対応のWord項目を取り込む変更はしていません。
-テストの削除・統合・Skipの変更はありません。[コード生成名前付き項目のテスト.cs](../tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs)では、RS-03で有効化済みのgetterを「未対応」としていたコメントだけを訂正しました。
+テストの削除・統合・Skipの変更はありません。[コード生成名前付き項目のテスト.cs](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/コード生成名前付き項目のテスト.cs)では、RS-03で有効化済みのgetterを「未対応」としていたコメントだけを訂正しました。
 
 ## 統合・削除しなかったもの
 
@@ -115,7 +115,7 @@ Core、CodeGeneration、Build・テスト補助を分担して読み直し、親
 ### 複合MERGEFIELDを別の検索範囲から取得した場合の不整合
 
 0.4.0の公開準備で対応しました。固定DOCX「明細内に複合MERGEFIELDを持つ繰り返しセクション.docx」と、
-[MergeFieldの回帰テスト](../tests/DocumentAsData.Tests/MergeFieldのテスト.cs)を追加してRedを確認後、同じOOXML要素のMERGEFIELDを文書単位で共有してGreenにしました。
+[MergeFieldの回帰テスト](../CSharp/tests/DocumentAsData.Tests/MergeFieldのテスト.cs)を追加してRedを確認後、同じOOXML要素のMERGEFIELDを文書単位で共有してGreenにしました。
 Release全体テストは595件成功、Skip 1件です。以下は修正前の精査記録です。
 
 * `MergeFieldCollection.MergeFieldReader`のキャッシュはコレクション単位です。文書全体と明細内のコレクションは、同じOOXML要素に対して別の`MergeField`を作ります。
@@ -163,7 +163,7 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 
 #### B01 / P1：Open失敗直後に元ファイルの束縛が残る — 新規・再現済み
 
-* 対象：[Document.cs](../src/DocumentAsData/Document.cs) の57–72行、312行付近。
+* 対象：[Document.cs](../CSharp/src/DocumentAsData/Document.cs) の57–72行、312行付近。
 * ZIPとして成立するDOCXの `word/document.xml` だけを途中で切断して開くと、`XmlException` の直後に排他Openが `IOException` になります。Documentが返らないため、呼び出し側からDisposeできません。
 * `DocumentSession.Open` の完了後、Documentの初期化でXMLを遅延読み込みする際の例外に解放経路がありません。プロセス終了後には排他Openできました。永久リークやGC後も残るとは断定しません。
 * 次のRed：破損XMLによるOpen失敗直後にも排他Openできること。既存の空ファイル・検証エラー時の解放テストを弱めず、例外の発生段階を追加します。
@@ -171,27 +171,27 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 
 #### B02 / P1：明細型が文書全体のData型を隠す — 既知RS-02の実害を新たに再現
 
-* 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の103、139、153行付近。
+* 対象：[DocumentWrapperComponents.cs](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の103、139、153行付近。
 * `repeatingTemplate.docx` で `NameMappings["Items"] = "RepeatingTemplate"` とすると、診断なしでコンパイルできます。しかし `Read()` の戻り型と `Replace()` の引数型が、外側の `Generated.RepeatingTemplateData` ではなく、文書型内の同名明細型になります。実際のRead結果も明細の `ItemName` を持ちます。
 * 次のRed：この名前配置でも、生成文書のReadが文書全体のData型を返すこと。名前衝突を拒否する契約にする場合は、その判断を先に確認します。コンパイル成功だけでは検証できない項目です。
 
 #### B03 / P1：placeholder=falseの内容を空として読む — 新規・再現済み
 
-* 対象：[TextContentControl.cs](../src/DocumentAsData/TextContentControl.cs) の169–170行。
+* 対象：[TextContentControl.cs](../CSharp/src/DocumentAsData/TextContentControl.cs) の169–170行。
 * 値のある文字列Content Controlへ `<w:showingPlcHdr w:val="false"/>` を付けると、Validatorエラー0件でも `Text` は空文字です。現在は要素の存在だけを見ています。
 * [ShowingPlaceholderの規則](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.showingplaceholder?view=openxml-3.0.1)では、trueの場合だけplaceholderとして扱います。
 * 次のRed：false指定では元の文字列を取得すること。要素省略・trueの既存契約は維持します。
 
 #### B04 / P2：`@`付きの元Tagと生成名が同じ場合に対応付け属性が欠ける — 新規・再現済み
 
-* 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の316–320行。
+* 対象：[DocumentWrapperComponents.cs](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の316–320行。
 * Tagを `@CustomerName` とし、辞書でも同じ生成名を指定すると、直接プロパティは値を読めますが、生成Data経由のReadは `InvalidOperationException` になります。診断・コンパイルは成功します。
 * ソース上の名前が等しいため属性を省略しますが、C#のメタデータ上では `@` が除かれます。既存のUnicode書式文字への対処では捕捉できません。
 * 次のRed：この名前設定で生成Dataへ値を読み込めること。Replaceも同じ対応付けを使うことはコード確認済みですが、今回の実行はReadです。
 
 #### B05 / P2：CheckBoxの合法な状態省略を読めない — 新規・再現済み
 
-* 対象：[CheckBox.cs](../src/DocumentAsData/CheckBox.cs) の44、65–66、101–103行。
+* 対象：[CheckBox.cs](../CSharp/src/DocumentAsData/CheckBox.cs) の44、65–66、101–103行。
 * `w14:checked` 要素なしではgetterが例外、`<w14:checked/>` のval省略ではfalseになります。どちらの入力もOffice 2010のValidatorエラーは0件です。
 * [CT_SdtCheckbox](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-docx/d4682d85-ae4d-48a7-8376-ec2448ae7e35)では要素省略がfalse、[CT_OnOff](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-docx/173a98b1-92a5-4dd8-a0be-0614b1cb6606)では要素あり・val省略がtrueです。
 * 次のRed：この二つの入力を別々に確認します。要素省略時のsetterは追加の確認対象であり、今回実行済みではありません。
@@ -199,7 +199,7 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 #### B06 / P2：CheckBoxの表示記号省略で状態だけ変更して失敗する — 新規・再現済み
 
 
-* 対象：[CheckBox.cs](../src/DocumentAsData/CheckBox.cs) の49–53、79–94行。
+* 対象：[CheckBox.cs](../CSharp/src/DocumentAsData/CheckBox.cs) の49–53、79–94行。
 * 未チェックの入力で `checkedState` のvalを省略しtrue設定すると、例外を投げますが、チェック状態はtrue、保存表示は `☐` のままです。入力のValidatorエラーは0件でした。
 * [CheckedStateの規則](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.office2010.word.checkedstate?view=openxml-3.0.1)には省略時の記号U+2612が定義されています。
 * 次のRed：この合法な省略入力への設定が成功し、状態と表示がtrue／`☒`になること。unchecked側と要素全体の省略は別の未確認観点です。任意の例外に対する完全なロールバックをここから要求するものではありません。
@@ -207,7 +207,7 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 #### B07 / P2：CheckBoxの表示記号用フォントを反映しない — XMLで再現、Word表示は未確認
 
 
-* 対象：[CheckBox.cs](../src/DocumentAsData/CheckBox.cs) の52、79–83行。
+* 対象：[CheckBox.cs](../CSharp/src/DocumentAsData/CheckBox.cs) の52、79–83行。
 * checkedStateを `font="Wingdings", val="00FC"`、元の表示runをMS Gothicとしてtrue設定すると、保存文字はU+00FCの `ü`、runのフォントはMS Gothicのままです。入力のValidatorエラーは0件です。
 * 表示記号はコードポイントとフォントの組で指定されます。[CheckedStateのfont属性](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.office2010.word.checkedstate?view=openxml-3.0.1)
 * 次の確認：Wordが保存値をどう補正・表示するかを確認し、異なる記号フォントを持つ入力の切替結果をRedへします。文字だけの更新と、保存表示の整合を区別します。
@@ -215,7 +215,7 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 #### B08 / P2：日付設定後にもplaceholder指定が残る — 未保証範囲を具体化
 
 
-* 対象：[DatePicker.cs](../src/DocumentAsData/DatePicker.cs) の62–65行。
+* 対象：[DatePicker.cs](../CSharp/src/DocumentAsData/DatePicker.cs) の62–65行。
 * 未入力の日付選択へ `w:showingPlcHdr` を付けて日時設定すると、fullDateと表示文字は更新されますが、placeholder指定はtrueのままです。入力のValidatorエラーは0件でした。
 * 既存の未入力テストはコメントでplaceholderを対象外としています。既存テストの期待値違反とせず、公開説明の「未入力でも設定できる」に関連する保証の不足として扱います。
 * 次の確認：対応範囲を確認後、日時・表示・placeholder解除を保存XMLで観測するRed。Word上の表示・編集結果はまだ確認していません。[placeholder指定の意味](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.showingplaceholder?view=openxml-3.0.1)
@@ -223,13 +223,13 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 #### B09 / P2：明細複製時にIDがオーバーフローし重複する — 既知の上限候補を再現済みに更新
 
 
-* 対象：[RepeatingSectionItem.cs](../src/DocumentAsData/RepeatingSectionItem.cs) の74–78行。
+* 対象：[RepeatingSectionItem.cs](../CSharp/src/DocumentAsData/RepeatingSectionItem.cs) の74–78行。
 * 既存IDに `2147483647` と `-2147483648` がある2明細を3明細へ増やすと、加算で負数へ回り、既存の `-2147483648` と重複しました。入力・出力ともOffice 2013のValidatorエラーは0件です。
 * 次のRed：この入力でも保存後のIDが一意であること。既存のID一意性契約の境界値であり、任意構造の複製対応を広げる話ではありません。
 
 #### B10 / P2：生成先スコープと名前診断の範囲が一致しない — 一部既知RS-02・再現済み
 
-対象：[GeneratedNameDiagnostics.cs](../src/DocumentAsData.CodeGeneration/GeneratedNameDiagnostics.cs) の45–63、87–89、103–109行。
+対象：[GeneratedNameDiagnostics.cs](../CSharp/src/DocumentAsData.CodeGeneration/GeneratedNameDiagnostics.cs) の45–63、87–89、103–109行。
 
 | 入力 | 診断API | 生成コードの実結果 |
 | --- | --- | --- |
@@ -243,13 +243,13 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 
 #### B11 / P2：項目名の改行で生成C#が壊れる — 一部既知・再現済み
 
-* 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の282、303、334、362、384、447–463行付近。
+* 対象：[DocumentWrapperComponents.cs](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の282、303、334、362、384、447–463行付近。
 * CheckBoxのTag `Agree\rment` はコメントの行を分断し、CS1519等になります。文字列Content ControlのTagにU+0085・U+2028・U+2029を含めた3ケースも、文字列リテラル等が分断されCS1010等になります。診断APIはいずれもエラーなしでした。
 * 次のRed：CRのあるCheckBox名と、Unicode改行のある文字列項目名を区別して生成・読み取りを確認します。CR差は以前の未検証指摘、Unicode改行は今回の追加確認です。
 
 #### B12 / P3：生成XMLコメントのエスケープと検証が不十分 — 一部既知・再現済み
 
-* 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の282、406、468行付近、[GeneratedSourceCompiler.cs](../tests/DocumentAsData.CodeGeneration.Tests/テスト補助/GeneratedSourceCompiler.cs) の20–40行。
+* 対象：[DocumentWrapperComponents.cs](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の282、406、468行付近、[GeneratedSourceCompiler.cs](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/テスト補助/GeneratedSourceCompiler.cs) の20–40行。
 * CheckBoxの `Agree&ment`、文字列Content Controlの `Customer<Name` は、XMLコメント診断を有効にするとCS1570になります。通常のコンパイルは成功するため、警告を見ない生成テストでは見逃します。
 * 次のRed：既存のコメントテストの方法で診断を確認します。C#リテラルとXMLコメントは異なる出力形式です。必要なケースを固定した後、それぞれの用途内で処理を共通化します。
 
@@ -258,8 +258,8 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 | ID・優先度 | 確認した内容・根拠 | 次の作業 |
 | --- | --- | --- |
 | V01 / P2 / 再現済み | [Normalize-ChangedTextFiles.ps1](../scripts/Normalize-ChangedTextFiles.ps1) の14行付近。存在しないGIT_DIRを子プロセスへ指定すると、Gitは失敗しても `-Check -IncludeUntracked` が終了0になる | Git失敗時は正規化検査も非0になるRed。対象0件の正常状態と取得失敗を区別 |
-| V02 / P2 / 静的確認 | [Prepare-Release.ps1](../scripts/Prepare-Release.ps1) の49行。VS追加検証の「パッケージ」というテスト名フィルターが、共用ライブラリ配布テスト2件を選ばない。通常の全テストでは実行される | 役割を表すTrait等で選択し、追加検証の対象に2件が含まれることを確認 |
-| V03 / P2 / 構成確認・差異の影響は未検証 | [MSBuild連携テストプロジェクト.cs](../tests/DocumentAsData.CodeGeneration.Tests/テスト補助/MSBuild連携テストプロジェクト.cs) の30–33、634–636行。OS一時領域を子プロセスの作業場所にし、global.jsonを引き継がない | 子プロセスのSDKも記録し、どのSDKを試験対象にするか固定。今回の指定SDK不在と、テスト用子プロセスの選択問題は別件 |
+| V02 / P2 / 静的確認 | [Prepare-Release.ps1](../CSharp/scripts/Prepare-Release.ps1) の49行。VS追加検証の「パッケージ」というテスト名フィルターが、共用ライブラリ配布テスト2件を選ばない。通常の全テストでは実行される | 役割を表すTrait等で選択し、追加検証の対象に2件が含まれることを確認 |
+| V03 / P2 / 構成確認・差異の影響は未検証 | [MSBuild連携テストプロジェクト.cs](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/テスト補助/MSBuild連携テストプロジェクト.cs) の30–33、634–636行。OS一時領域を子プロセスの作業場所にし、global.jsonを引き継がない | 子プロセスのSDKも記録し、どのSDKを試験対象にするか固定。今回の指定SDK不在と、テスト用子プロセスの選択問題は別件 |
 | V04 / P3 / 構成確認 | Releaseスクリプト35–43行と[CI](../.github/workflows/verify.yml)は増分ビルド・formatのseverity warn。開発規則の非増分解析・SARIF確認・severity infoとは保証範囲が異なる | 既知の診断をどう受容するか明示して検査経路を整理。診断をゼロにするためだけの実装変更はしない |
 | V05 / P3 / 静的確認 | MSBuild連携の補助648行付近は子プロセスを無期限に待つ。途中停止時のタイムアウト・途中出力回収がない | テスト実行環境の責務として期限を決め、停止する子プロセスでRed。今回の接続待ち失敗の原因と断定しない |
 
@@ -287,14 +287,14 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 
 | ID・優先度 | 対象 | 整理の方向・維持すること |
 | --- | --- | --- |
-| R01 / P3 | [GenerateDocumentAsData.cs](../src/DocumentAsData.Build/GenerateDocumentAsData.cs) の77–98行 | 診断と生成で同じDOCXを別々に開く。公開APIを増やさず、1回の解析を内部で共有できる。例外・診断順序・所有権を維持する。速度改善量は未計測 |
-| R02 / P3 | [Validation](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs) の130–144行 | `section.Items[0]` を4回取得し、その都度明細一覧を作る。生成宣言側と同様に最初の明細を一度受け取る。複数回使う意味のある一時変数であり、無条件な変数削除とは逆の改善 |
-| R03 / P3 / 既知 | [MSBuild連携テスト補助](../tests/DocumentAsData.CodeGeneration.Tests/テスト補助/MSBuild連携テストプロジェクト.cs) の97行からのサンプル準備 | 復元設定・利用プロジェクト・アプリ・実行準備を意味のあるメソッドへ分ける。テスト本文の意図を隠す汎用ビルダーにはしない |
+| R01 / P3 | [GenerateDocumentAsData.cs](../CSharp/src/DocumentAsData.Build/GenerateDocumentAsData.cs) の77–98行 | 診断と生成で同じDOCXを別々に開く。公開APIを増やさず、1回の解析を内部で共有できる。例外・診断順序・所有権を維持する。速度改善量は未計測 |
+| R02 / P3 | [Validation](../CSharp/src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs) の130–144行 | `section.Items[0]` を4回取得し、その都度明細一覧を作る。生成宣言側と同様に最初の明細を一度受け取る。複数回使う意味のある一時変数であり、無条件な変数削除とは逆の改善 |
+| R03 / P3 / 既知 | [MSBuild連携テスト補助](../CSharp/tests/DocumentAsData.CodeGeneration.Tests/テスト補助/MSBuild連携テストプロジェクト.cs) の97行からのサンプル準備 | 復元設定・利用プロジェクト・アプリ・実行準備を意味のあるメソッドへ分ける。テスト本文の意図を隠す汎用ビルダーにはしない |
 
 ### 計測してから判断する候補
 
-* **P01 / P3：削除された要素のキャッシュ寿命。** [OpenXmlElementCache.cs](../src/DocumentAsData/OpenXmlElementCache.cs) は強参照Dictionaryです。明細の増減と取得を長時間繰り返す場合、削除した要素とwrapperがDocumentの生存中に残る構造です。保持量は未計測。同じ要素のwrapper共有という修正済みの契約を崩さず検討します。
-* **P02 / P3：一操作内の繰り返し走査。** [DocumentObjectMapper.cs](../src/DocumentAsData/DocumentObjectMapper.cs) はプロパティごとに全種類の名前列挙・識別子化を行い、明細追加は1件ごとに文書全体の最大IDを走査します。多数項目・多数明細で計測し、必要なら操作内だけ再利用します。可変文書へ長寿命キャッシュを追加することや、性能を理由にテストを減らすことは先に決めません。
+* **P01 / P3：削除された要素のキャッシュ寿命。** [OpenXmlElementCache.cs](../CSharp/src/DocumentAsData/OpenXmlElementCache.cs) は強参照Dictionaryです。明細の増減と取得を長時間繰り返す場合、削除した要素とwrapperがDocumentの生存中に残る構造です。保持量は未計測。同じ要素のwrapper共有という修正済みの契約を崩さず検討します。
+* **P02 / P3：一操作内の繰り返し走査。** [DocumentObjectMapper.cs](../CSharp/src/DocumentAsData/DocumentObjectMapper.cs) はプロパティごとに全種類の名前列挙・識別子化を行い、明細追加は1件ごとに文書全体の最大IDを走査します。多数項目・多数明細で計測し、必要なら操作内だけ再利用します。可変文書へ長寿命キャッシュを追加することや、性能を理由にテストを減らすことは先に決めません。
 * **大規模DOCXの逐次処理（2026-11-25、検討候補）。** 文書パーツ全体のDOM展開を避け、`OpenXmlReader`／`OpenXmlWriter` で本文XMLを逐次処理する方式を比較する。[Microsoft LearnのWord向けSAX例](https://learn.microsoft.com/en-us/office/open-xml/word/how-to-replace-text-in-a-word-document-with-sax)は更新後のパーツを `MemoryStream` に保持する。読み込みと書き込みを分けて、パッケージや出力のバッファを含むピークメモリと処理時間を現行方式と比較し、書式・フィールド・繰り返し明細の契約を維持できる範囲と実装費用から採否を判断する。対象操作と効果は未確認。現行の一括 `Read`／`Replace` とは別の性能候補で、Ruby版・TypeScript版の完成条件には含めない。
 * **繰り返し明細向けLINQプロバイダー（2026-11-25、検討候補）。** 上記の逐次読み取りに続けて検討する。必要な項目だけを取り出し、条件と件数上限を可能な範囲で読み取り中に適用して、結果に含まれない明細のオブジェクト化を避けられるか確認する。既存の `Read<T>()` の結果に通常のLINQを適用する場合と比較し、ピークメモリ、処理時間、オブジェクトへ変換した明細数、対応可能なクエリから効果と実装費用を評価する。効果が費用に見合わなければ見送る。公開APIと対応演算は未決定で、Ruby版・TypeScript版の完成条件には含めない。
 

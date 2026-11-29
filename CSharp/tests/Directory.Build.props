@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- 言語間で共用する固定DOCXの配置です。 -->
+    <SharedDocxDirectory>$(MSBuildThisFileDirectory)..\..\TestData</SharedDocxDirectory>
+  </PropertyGroup>
+</Project>

@@ -9,7 +9,8 @@ Release構成を検証し、公開せずにNuGetパッケージと検証結果�
 param([string]$VisualStudioMSBuild)
 
 $ErrorActionPreference = 'Stop'
-$repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$csharpRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$repositoryRoot = Split-Path -Parent $csharpRoot
 $runDirectory = Join-Path $repositoryRoot ('artifacts/release/' + [Guid]::NewGuid().ToString('N'))
 $packageDirectory = Join-Path $runDirectory 'packages'
 $previousTestMSBuild = $env:DOCUMENTASDATA_TEST_MSBUILD
@@ -28,6 +29,7 @@ try {
     if ($VisualStudioMSBuild) {
         $VisualStudioMSBuild = (Resolve-Path -LiteralPath $VisualStudioMSBuild).Path
     }
+    Set-Location -LiteralPath $csharpRoot
     # 前の検証結果と混ぜず、新しいディレクトリへ出力します。既存成果物は削除しません。
     New-Item -ItemType Directory -Path $packageDirectory | Out-Null
     $env:DOCUMENTASDATA_TEST_MSBUILD = $null
@@ -66,9 +68,9 @@ try {
         Sort-Object Name |
         ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash, $_.Name } |
         Set-Content -LiteralPath (Join-Path $runDirectory 'SHA256SUMS.txt') -Encoding utf8
-    $verifiedCommit = & git -c "safe.directory=$($repositoryRoot.Replace('\', '/'))" rev-parse HEAD
+    $verifiedCommit = & git -C $repositoryRoot -c "safe.directory=$($repositoryRoot.Replace('\', '/'))" rev-parse HEAD
     if ($LASTEXITCODE -ne 0) { throw '検証対象コミットを取得できませんでした。' }
-    $workingChanges = & git -c "safe.directory=$($repositoryRoot.Replace('\', '/'))" status --porcelain
+    $workingChanges = & git -C $repositoryRoot -c "safe.directory=$($repositoryRoot.Replace('\', '/'))" status --porcelain
     if ($LASTEXITCODE -ne 0) { throw '作業ツリーの状態を取得できませんでした。' }
     @(
         '# ローカルRelease検証結果'

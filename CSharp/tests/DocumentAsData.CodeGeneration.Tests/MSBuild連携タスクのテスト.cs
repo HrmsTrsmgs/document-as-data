@@ -40,11 +40,11 @@ public sealed class MSBuild連携タスクのテスト
     public void 一時プロジェクトはリポジトリのSDK選択設定を引き継ぎます()
     {
         using var project = MSBuild連携テストプロジェクト.Create();
-        var repositorySettings = Path.Combine(MSBuild連携テストプロジェクト.RepositoryRoot, "global.json");
+        var solutionSettings = Path.Combine(MSBuild連携テストプロジェクト.SolutionDirectory, "global.json");
         var projectSettings = Path.Combine(project.DirectoryPath, "global.json");
 
         File.Exists(projectSettings).Should().BeTrue();
-        var expectedSdk = JsonNode.Parse(File.ReadAllText(repositorySettings))?["sdk"];
+        var expectedSdk = JsonNode.Parse(File.ReadAllText(solutionSettings))?["sdk"];
         var projectSdk = JsonNode.Parse(File.ReadAllText(projectSettings))?["sdk"];
         JsonNode.DeepEquals(projectSdk, expectedSdk).Should().BeTrue();
     }

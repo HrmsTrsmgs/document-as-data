@@ -19,10 +19,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
+          global-json-file: CSharp/global.json
       - name: Verify and pack without publishing
         shell: pwsh
-        run: ./scripts/Prepare-Release.ps1
+        run: ./CSharp/scripts/Prepare-Release.ps1
       - name: Store packages and verification results
         if: always()
         uses: actions/upload-artifact@v7

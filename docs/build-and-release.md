@@ -4,7 +4,7 @@
 
 この手引きのスクリプトは現在のソースの検証と梱包を行い、公開操作は別に実施する。
 リリース候補の成果物を作ったことと、公開済みであることは区別する。
-利用者向けの変更点は[更新履歴](../CHANGELOG.md)、移行手順は[READMEの0.4.0への更新](../README.md#040への更新)にまとめる。
+利用者向けの変更点は[更新履歴](../CHANGELOG.md)、移行手順は[READMEの0.4.0への更新](../CSharp/README.md#040への更新)にまとめる。
 
 この文書は、ビルドまわりを後から復習するための読み順も兼ねる。
 最初は次の関係だけ押さえればよい。
@@ -22,13 +22,13 @@
 
 | ファイル・要素 | 役割と、必要になった理由 |
 | --- | --- |
-| `global.json` | 開発・CIで使用する.NET SDKを揃える |
-| `src/Directory.Build.props` | 4パッケージのバージョン・作者・MIT・README・リポジトリ情報を揃える。テストプロジェクトには適用しない |
-| 各 `src/*/*.csproj` | Core、生成器、ビルドタスクそれぞれの依存関係と配布内容を定める |
+| `CSharp/global.json` | 開発・CIで使用する.NET SDKを揃える |
+| `CSharp/src/Directory.Build.props` | 4パッケージのバージョン・作者・MIT・README・リポジトリ情報を揃える。テストプロジェクトには適用しない |
+| 各 `CSharp/src/*/*.csproj` | Core、生成器、ビルドタスクそれぞれの依存関係と配布内容を定める |
 | `buildTransitive/*.props` | 評価の早い段階で生成ファイルの既定項目への取り込みを防ぎ、ビルドアクション候補を登録する |
 | `buildTransitive/*.targets` | 生成ソースのCompile登録、元DOCXとの紐付け、通常ビルド時の生成、Cleanを定める |
 | `GenerateDocumentAsData.cs` | 文書と辞書を読み、診断と生成を呼び出す。生成器そのものとは責務を分ける |
-| `scripts/Prepare-Release.ps1` | Releaseビルド・テスト・書式検査・梱包を順に実行する。公開はしない |
+| `CSharp/scripts/Prepare-Release.ps1` | Releaseビルド・テスト・書式検査・梱包を順に実行する。公開はしない |
 | `.github/workflows/verify.yml` | 上記スクリプトをWindowsのGitHub Actionsで実行し、結果をartifactとして保存する。公開用権限やトークンは使わない |
 
 `props/targets` の「評価」と、タスクの「実行」は別である。
@@ -56,7 +56,7 @@ Buildパッケージでは、タスク本体と実行に必要なDLLを `tools/n
 
 ## 初版のビルド連携をTDDで確認したこと
 
-テスト本体は `tests/DocumentAsData.CodeGeneration.Tests/MSBuild連携タスクのテスト.cs`、
+テスト本体は `CSharp/tests/DocumentAsData.CodeGeneration.Tests/MSBuild連携タスクのテスト.cs`、
 一時プロジェクト作成は同プロジェクトの `テスト補助/MSBuild連携テストプロジェクト.cs` にある。
 テストはパッケージを実際に作り、ローカルフィードから別プロジェクトへ復元する。
 リポジトリ内のDLLを直接参照するテストだけでは、同梱漏れや自動importの問題は確認できないためである。
@@ -80,7 +80,7 @@ Visual Studio版MSBuildとパッケージ実行の確認など、最初から通
 
 ## 開発環境と検証範囲
 
-* .NET SDKは `global.json` の `11.0.100`（同一feature bandのパッチ更新を許可）。`net11.0` の既定である C# 15 を使用する。Visual Studioで開発する場合は .NET 11 に対応する Visual Studio 2026 18.12 以降を使用する。
+* .NET SDKは `CSharp/global.json` の `11.0.100`（同一feature bandのパッチ更新を許可）。`net11.0` の既定である C# 15 を使用する。Visual Studioで開発する場合は .NET 11 に対応する Visual Studio 2026 18.12 以降を使用する。
 * テスト・検証スクリプトはPowerShell 7を使用する。ライブラリ利用者にPowerShellは不要。
 * Windowsでの全テストと、実際のパッケージ復元・ビルド・実行を検証する。
 * .NET 10向けの `0.4.0` では、Visual Studio版MSBuild `18.8.2`（RuntimeType=Full）とdotnet版 `18.6.11`（Core）でパッケージ利用を確認した。
@@ -97,7 +97,7 @@ SpreadsheetAsDataのtargetsでは `UsingTask Runtime="NET"` も使用されて�
 リポジトリのルートで次を実行する。
 
 ```powershell
-pwsh -NoProfile -File ./scripts/Prepare-Release.ps1
+pwsh -NoProfile -File ./CSharp/scripts/Prepare-Release.ps1
 ```
 
 Release候補を作成するたびにソリューション全体を再ビルドして解析する。
@@ -112,7 +112,7 @@ Release候補を作成するたびにソリューション全体を再ビルド�
 必要なら、使用するVisual Studioの `MSBuild.exe` の実際のパスを指定する。
 
 ```powershell
-pwsh -NoProfile -File ./scripts/Prepare-Release.ps1 -VisualStudioMSBuild '<MSBuild.exeの実際のパス>'
+pwsh -NoProfile -File ./CSharp/scripts/Prepare-Release.ps1 -VisualStudioMSBuild '<MSBuild.exeの実際のパス>'
 ```
 
 スクリプトは先にdotnet版で全テストを実行し、その後、指定したホストでパッケージ関連テストを再実行する。
@@ -142,7 +142,7 @@ GitHub Actions上での実行結果はpush後に別途確認する。ローカ�
 ```
 
 そのうえで利用プロジェクトを `net11.0` に設定し、読み書きだけならCore、自動生成も使うならBuildを、梱包したバージョンで参照する。
-初めて試す場合は[READMEのコード生成入門](../README.md#はじめて使うコード生成でdocxを読み書きする)を参照する。
+初めて試す場合は[READMEのコード生成入門](../CSharp/README.md#はじめて使うコード生成でdocxを読み書きする)を参照する。
 設定の詳細は[機能リファレンスのMSBuild連携](reference.md#msbuildで自動生成する)を参照する。
 同じバージョンを再作成した際は、古いパッケージキャッシュを再利用していないことに注意する。
 自動テストは復元先もテストごとに分離している。
@@ -150,7 +150,7 @@ GitHub Actions上での実行結果はpush後に別途確認する。ローカ�
 ## 公開直前のチェックリスト
 
 1. PackageIdの所有権・利用可否、公開先、MITの著作権表示、最終バージョンを確認する。公開済みとは仮定しない。
-2. バージョンを変える場合は `src/Directory.Build.props` と対応する配布検査の期待値・READMEを揃える。
+2. バージョンを変える場合は `CSharp/src/Directory.Build.props` と対応する配布検査の期待値・READMEを揃える。
 3. `CHANGELOG.md` に前版からの追加機能・動作変更・修正を記録する。READMEの更新案内、利用例、対応範囲も実装と照合し、破壊的な変更や既知の制約を記載してコミットする。公開前の版は公開準備中と明記し、公開確認後に実際の公開日へ更新する。
 4. クリーンな作業ツリーからPrepare-Releaseを再実行し、TRXとVERIFICATION.mdを確認する。
 5. 4パッケージ、依存関係、README、MIT、SHA-256を確認する。READMEから別ファイルへのリンクは絶対URLにし、NuGetの登録確認画面でもリンクが保持されることを確認する。未実行環境の保証を加えない。
@@ -166,16 +166,16 @@ GitHub Actions上での実行結果はpush後に別途確認する。ローカ�
 
 既存の文書読み書きAPIの実装や固定DOCXは、この整備では変更していない。
 
-* `src/Directory.Build.props`
-* `src/DocumentAsData/DocumentAsData.csproj`
-* `src/DocumentAsData.CodeGeneration/DocumentAsData.CodeGeneration.csproj`
-* `src/DocumentAsData.Build/DocumentAsData.Build.csproj`
-* `src/DocumentAsData.Build/PackagePlaceholder/_._`
-* `src/DocumentAsData.Build/buildTransitive/Marimo.DocumentAsData.Build.targets`
-* `tests/DocumentAsData.CodeGeneration.Tests/MSBuild連携タスクのテスト.cs`
-* `tests/DocumentAsData.CodeGeneration.Tests/テスト補助/MSBuild連携テストプロジェクト.cs`
-* `scripts/Prepare-Release.ps1`
+* `CSharp/src/Directory.Build.props`
+* `CSharp/src/DocumentAsData/DocumentAsData.csproj`
+* `CSharp/src/DocumentAsData.CodeGeneration/DocumentAsData.CodeGeneration.csproj`
+* `CSharp/src/DocumentAsData.Build/DocumentAsData.Build.csproj`
+* `CSharp/src/DocumentAsData.Build/PackagePlaceholder/_._`
+* `CSharp/src/DocumentAsData.Build/buildTransitive/Marimo.DocumentAsData.Build.targets`
+* `CSharp/tests/DocumentAsData.CodeGeneration.Tests/MSBuild連携タスクのテスト.cs`
+* `CSharp/tests/DocumentAsData.CodeGeneration.Tests/テスト補助/MSBuild連携テストプロジェクト.cs`
+* `CSharp/scripts/Prepare-Release.ps1`
 * `.github/workflows/verify.yml`
-* `README.md`
+* `CSharp/README.md`
 * `docs/design-v0.1.md`
 * `docs/build-and-release.md`

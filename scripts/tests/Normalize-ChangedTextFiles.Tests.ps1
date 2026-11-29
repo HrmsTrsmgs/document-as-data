@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$scriptPath = Join-Path $PSScriptRoot '../../scripts/Normalize-ChangedTextFiles.ps1'
+$scriptPath = Join-Path $PSScriptRoot '../Normalize-ChangedTextFiles.ps1'
 $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
 $startInfo.FileName = 'pwsh'
 $startInfo.ArgumentList.Add('-NoProfile')

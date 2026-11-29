@@ -34,7 +34,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(DirectoryPath);
         File.Copy(
-            Path.Combine(RepositoryRoot, "global.json"),
+            Path.Combine(SolutionDirectory, "global.json"),
             Path.Combine(DirectoryPath, "global.json"));
     }
 
@@ -44,16 +44,16 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     internal string DirectoryPath { get; }
 
     /// <summary>
-    /// テストのビルド出力から、設定とビルド対象を取得するリポジトリのルートを求めます。
+    /// テストのビルド出力から、C#版のSDK設定とソースがあるディレクトリを求めます。
     /// </summary>
-    internal static string RepositoryRoot => Path.GetFullPath(Path.Combine(
+    internal static string SolutionDirectory => Path.GetFullPath(Path.Combine(
         AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 
     /// <summary>
     /// パッケージ配置に依存せず、リポジトリで開発中のtargetsを参照します。
     /// </summary>
     static string TargetsPath => Path.Combine(
-        RepositoryRoot,
+        SolutionDirectory,
         "src", "DocumentAsData.Build", "buildTransitive",
         "Marimo.DocumentAsData.Build.targets");
 
@@ -78,7 +78,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             "Pack.ps1",
             $$"""
             foreach ($projectName in @({{string.Join(", ", projectNames.Select(it => $"'{it}'"))}})) {
-                $projectPath = Join-Path '{{Path.Combine(RepositoryRoot, "src").Replace("'", "''")}}' "$projectName/$projectName.csproj"
+                $projectPath = Join-Path '{{Path.Combine(SolutionDirectory, "src").Replace("'", "''")}}' "$projectName/$projectName.csproj"
                 dotnet pack $projectPath --no-build --no-restore --disable-build-servers --configuration '{{configuration.Replace("'", "''")}}' --output ./packages --nologo --verbosity minimal -p:TreatWarningsAsErrors={{warningsAsErrors}}
                 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
@@ -155,7 +155,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     void WritePackageSources()
     {
         using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(
-            RepositoryRoot,
+            SolutionDirectory,
             "src", "DocumentAsData.Build", "obj", "project.assets.json")));
         File.WriteAllText(
             Path.Combine(DirectoryPath, "NuGet.Config"),

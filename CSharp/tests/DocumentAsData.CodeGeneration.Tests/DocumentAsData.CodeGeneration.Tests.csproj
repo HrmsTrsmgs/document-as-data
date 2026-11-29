@@ -41,7 +41,7 @@
   <ItemGroup>
     <!-- 繰り返しセクションの固定データはCoreのテストと共有します。 -->
     <None Include="..\DocumentAsData.Tests\TestData\繰り返しセクションのContent Control.docx" Link="TestData\コード生成\repeatingTemplate.docx" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\DocumentAsData.Tests\TestData\繰り返しセクションに2件の明細.docx" Link="TestData\コード生成\repeatingItems.docx" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(SharedDocxDirectory)\繰り返しセクションに2件の明細.docx" Link="TestData\コード生成\repeatingItems.docx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\DocumentAsData.Tests\TestData\異なるTagの繰り返しセクション.docx" Link="TestData\コード生成\repeatingSections.docx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\DocumentAsData.Tests\TestData\明細の内外に同じTag.docx" Link="TestData\コード生成\repeatingOutside.docx" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\DocumentAsData.Tests\TestData\明細の内外に同名のMERGEFIELD.docx" Link="TestData\コード生成\repeatingOutsideMergeField.docx" CopyToOutputDirectory="PreserveNewest" />
@@ -67,7 +67,7 @@
     <None Include="..\DocumentAsData.Tests\TestData\同名のMERGEFIELDとContent Control.docx"
           Link="TestData\コード生成\同名のMERGEFIELDとContent Control.docx"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\DocumentAsData.Tests\TestData\単純形式のMERGEFIELD.docx"
+    <None Include="$(SharedDocxDirectory)\単純形式のMERGEFIELD.docx"
           Link="TestData\コード生成\MERGEFIELD.docx"
           CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\DocumentAsData.Tests\TestData\チェック済みのチェックボックス.docx"

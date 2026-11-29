@@ -1,7 +1,7 @@
 # 更新履歴
 
 利用者に関係する追加機能、動作変更、不具合修正をバージョンごとに記録します。
-使い方は[README](README.md)、APIの詳細は[機能リファレンス](docs/reference.md)を参照してください。
+使い方は[C#版のREADME](CSharp/README.md)、APIの詳細は[機能リファレンス](docs/reference.md)を参照してください。
 
 ## 未公開
 

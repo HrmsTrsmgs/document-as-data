@@ -1,6 +1,6 @@
 # 機能の概要とリファレンス
 
-[README](../README.md) / [チュートリアル](tutorial.md)
+[README](../CSharp/README.md) / [チュートリアル](tutorial.md)
 
 DocumentAsDataは、DOCXの本文に名前を付けた項目とプログラムの間でデータを交換します。
 このページは機能と制約を確認するための参照用です。最初の読み書きはチュートリアルから始めてください。
@@ -22,7 +22,7 @@ DocumentAsDataは、DOCXの本文に名前を付けた項目とプログラム�
 
 現在のソースは .NET 11（`net11.0`）が対象で、名前空間は `Marimo.DocumentAsData` です。
 ライブラリの実行にWordのインストールは必要ありません。
-パッケージ参照の例では、.NET 10 向けの公開済み `0.4.0` を使用します。NuGetからの導入手順は[README](../README.md)を参照してください。
+パッケージ参照の例では、.NET 10 向けの公開済み `0.4.0` を使用します。NuGetからの導入手順は[README](../CSharp/README.md)を参照してください。
 
 | パッケージ | 用途 |
 | --- | --- |
@@ -179,7 +179,7 @@ SDK形式プロジェクトの既定の `Compile` 項目との二重登録を避
 出力項目には `DependentUpon` と `DesignTimeSharedInput` メタデータを設定します。
 
 ソースから利用する場合は、
-`src/DocumentAsData.Build/buildTransitive/Marimo.DocumentAsData.Build.targets` を明示的にimportし、
+`CSharp/src/DocumentAsData.Build/buildTransitive/Marimo.DocumentAsData.Build.targets` を明示的にimportし、
 `DocumentAsDataTaskAssembly` にビルド済みタスクDLLのパスを指定できます。
 `DocumentAsData` 項目から `GenerateDocumentAsDataSources` ターゲットで生成します。
 PowerShellから `dotnet msbuild` でこのターゲットを呼び出す動作もテストしています。
@@ -187,7 +187,7 @@ PowerShellから `dotnet msbuild` でこのターゲットを呼び出す動作�
 ### プログラムから生成する
 
 `Marimo.DocumentAsData.CodeGeneration` パッケージ、または
-`src/DocumentAsData.CodeGeneration/DocumentAsData.CodeGeneration.csproj` を参照します。
+`CSharp/src/DocumentAsData.CodeGeneration/DocumentAsData.CodeGeneration.csproj` を参照します。
 
 ```csharp
 using System.IO;
