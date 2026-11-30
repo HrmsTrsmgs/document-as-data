@@ -9,6 +9,7 @@ public sealed class コード生成型構造のテスト
     const string BasicStructureDocumentFilePath = @"TestData\コード生成\BasicStructure.docx";
     const string IntegratedDocumentFilePath = @"TestData\コード生成\統合.docx";
     const string MergeFieldDocumentFilePath = @"TestData\コード生成\MERGEFIELD.docx";
+    const string SingleMergeFieldDocumentFilePath = @"TestData\コード生成\単一項目.docx";
     const string TextContentControlDocumentFilePath =
         @"TestData\コード生成\文字列ContentControl.docx";
     const string CheckBoxDocumentFilePath =
@@ -427,6 +428,45 @@ public sealed class コード生成型構造のテスト
             tested.DeclaringType);
     }
 
+    [Theory]
+    [InlineData(BasicStructureDocumentFilePath, new string[] { })]
+    [InlineData(SingleMergeFieldDocumentFilePath, new[] { "CustomerName" })]
+    public void 生成されたDocument型は必須項目が不足するファイルも項目検査を省いて開けます(
+        string filePath, string[] expectedFieldNames)
+    {
+        var usage = CompileOpenWithoutTemplateValidation();
+
+        using var tested = usage.InvokeStaticMethod<Document>("OpenPath", filePath);
+
+        tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
+    }
+
+    [Theory]
+    [InlineData(BasicStructureDocumentFilePath, new string[] { })]
+    [InlineData(SingleMergeFieldDocumentFilePath, new[] { "CustomerName" })]
+    public void 生成されたDocument型は必須項目が不足するStreamも項目検査を省いて開けます(
+        string filePath, string[] expectedFieldNames)
+    {
+        var usage = CompileOpenWithoutTemplateValidation();
+        using var stream = new MemoryStream(File.ReadAllBytes(filePath));
+
+        using var tested = usage.InvokeStaticMethod<Document>("OpenStream", stream);
+
+        tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
+    }
+
+    [Fact]
+    public void 生成されたDocument型はOpenで項目検査を省いてもReadに必要な項目が不足すると失敗します()
+    {
+        var usage = CompileOpenWithoutTemplateValidation();
+        using var document = usage.InvokeStaticMethod<Document>("OpenPath", SingleMergeFieldDocumentFilePath);
+        dynamic documentAccessor = document;
+
+        var read = () => { documentAccessor.Read(); };
+
+        read.Should().Throw<InvalidOperationException>();
+    }
+
     [Fact]
     public void 生成されたDocument型は必要なMERGEFIELDが不足した文書をOpenすると例外になります()
     {
@@ -738,4 +778,28 @@ public sealed class コード生成型構造のテスト
             .GetProperty("AddedByUser")
             .Should().NotBeNull();
     }
+
+    /// <summary>
+    /// 型付きの戻り値と名前付き引数を実際の利用コードとしてコンパイルします。
+    /// </summary>
+    static Type CompileOpenWithoutTemplateValidation() =>
+        GeneratedSourceCompiler.Compile(
+            [
+                .. GeneratedCodeInspection.GenerateSources(MergeFieldDocumentFilePath),
+                """
+                using System.IO;
+
+                namespace Generated;
+
+                public static class Usage
+                {
+                    public static MergefieldDocument OpenPath(string filePath) =>
+                        MergefieldDocument.Open(filePath, validateTemplate: false);
+
+                    public static MergefieldDocument OpenStream(Stream stream) =>
+                        MergefieldDocument.Open(stream, validateTemplate: false);
+                }
+                """
+            ])
+            .GeneratedType("Usage");
 }

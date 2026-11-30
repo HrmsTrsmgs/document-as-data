@@ -182,7 +182,7 @@ document.SaveAs("output.docx");
 
 * 対象はDOCX本文です。ヘッダー・フッター内の項目は対象外です。
 * 同じコレクション内で名前やTagが重複する項目を、まとめて更新する仕様ではありません。名前で一意に取得できない場合は例外になります。
-* 生成型の `Open` は、その型が必要とする項目を検査します。単にDOCXなら何でも同じ型で開けるわけではありません。
+* 生成型の `Open` は、既定でその型が必要とする項目を検査します。現在のソースから生成した型で検査を省略する方法は[機能リファレンス](docs/reference.md#生成型で開く文書の条件)を参照してください。
 * `ContentControls` は文字列用です。チェックボックスは `CheckBoxes`、日付選択は `DatePickers` で扱います。
 * 日付選択はテンプレートの言語・書式に従って表示を更新しますが、Word独自の全書式に対応するものではありません。省略時の扱いと確認済みの範囲は[機能リファレンス](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md#チェックボックスと日時)と[日付書式の対応整理](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/date-format-compatibility.md)を参照してください。
 * `Open(Stream)` は入力用Streamを借用し、内容を変更したり閉じたりしません。Streamで開いた文書の `Save()` は使用できません。`SaveAs(Stream)` で別の書き込み・シーク・長さ変更が可能なStreamへ出力できます。現在位置によらず先頭から全体を置き換え、出力先も閉じません。[Stream入出力の使い方](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/tutorial.md#streamから開く)を参照してください。

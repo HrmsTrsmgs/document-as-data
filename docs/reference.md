@@ -91,9 +91,16 @@ document.SaveAs("output.docx");
 
 ### 生成型で開く文書の条件
 
-生成Documentには、ファイルパスとStreamをそれぞれ一つ受け取る `Open` が生成されます。
-生成元にあった項目が開く文書にも存在するかを検査し、不足していれば `DocumentMappingException` を投げます。
-例外メッセージには不足した名前と種類を含みます。この必須項目検査を無効にするオプションはありません。
+生成Documentの `Open` は、ファイルパスとStreamのどちらでも既定で必須項目を検査します。
+生成元に対応する項目が不足していれば `DocumentMappingException` を投げ、例外メッセージに不足した名前と種類を含めます。
+
+現在のソースから生成した型では、ファイルパス版・Stream版とも `validateTemplate: false` を指定すると、この検査を省略できます。
+
+```csharp
+using var document = TemplateDocument.Open("variant.docx", validateTemplate: false);
+```
+
+検査を省略して開いた場合も、`Read()` に必要な項目が不足していれば読み込みは失敗します。
 
 文字列項目については、同名のMERGEFIELDと文字列Content Controlを互換として扱います。
 生成プロパティは生成元と同じ種類を優先し、存在しない場合だけもう一方を使用します。

@@ -77,7 +77,21 @@ static partial class DocumentWrapperComponents
                 /// </exception>
                 public static new {{typeName}} Open(string filePath)
                 {
-            {{OpenMethodBody(typeName, "filePath")}}
+                    return Open(filePath, validateTemplate: true);
+                }
+
+                /// <summary>
+                /// 指定したファイルパスのWord文書を型付きで開きます。
+                /// </summary>
+                /// <param name="filePath">開くWord文書のファイルパス。</param>
+                /// <param name="validateTemplate">生成元に対応する項目が揃っているか検証する場合はtrue。</param>
+                /// <returns>開いた型付きWord文書。</returns>
+                /// <exception cref="DocumentMappingException">
+                /// validateTemplateがtrueで、生成元の文書に対応する項目が不足している場合。
+                /// </exception>
+                public static new {{typeName}} Open(string filePath, bool validateTemplate)
+                {
+            {{OpenMethodBody(typeName, "filePath", "validateTemplate")}}
                 }
 
                 {{typeName}}(Stream stream)
@@ -96,7 +110,21 @@ static partial class DocumentWrapperComponents
                 /// </exception>
                 public static new {{typeName}} Open(Stream stream)
                 {
-            {{OpenMethodBody(typeName, "stream")}}
+                    return Open(stream, validateTemplate: true);
+                }
+
+                /// <summary>
+                /// 指定したStream上のWord文書を型付きで開きます。
+                /// </summary>
+                /// <param name="stream">Word文書を保持するStream。</param>
+                /// <param name="validateTemplate">生成元に対応する項目が揃っているか検証する場合はtrue。</param>
+                /// <returns>開いた型付きWord文書。</returns>
+                /// <exception cref="DocumentMappingException">
+                /// validateTemplateがtrueで、生成元の文書に対応する項目が不足している場合。
+                /// </exception>
+                public static new {{typeName}} Open(Stream stream, bool validateTemplate)
+                {
+            {{OpenMethodBody(typeName, "stream", "validateTemplate")}}
                 }
 
             {{Validation.Declaration(document)}}
@@ -160,14 +188,18 @@ static partial class DocumentWrapperComponents
     /// </summary>
     /// <param name="typeName">生成するDocument型の名前。</param>
     /// <param name="argumentName">文書を開くためのパスまたはStreamの引数名。</param>
+    /// <param name="validateTemplate">生成元に対応する項目を検証するか。</param>
     /// <returns>生成メソッド内のインデントを含むC#コード。</returns>
-    static string OpenMethodBody(string typeName, string argumentName) =>
+    static string OpenMethodBody(string typeName, string argumentName, string validateTemplate) =>
         $$"""
                 var document = new {{typeName}}({{argumentName}});
 
                 try
                 {
-                    document.{{ValidateRequiredItemsName}}();
+                    if ({{validateTemplate}})
+                    {
+                        document.{{ValidateRequiredItemsName}}();
+                    }
                     return document;
                 }
                 catch
