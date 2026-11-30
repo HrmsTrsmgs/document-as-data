@@ -428,9 +428,15 @@ public sealed class コード生成型構造のテスト
             tested.DeclaringType);
     }
 
+    public static TheoryData<string, string[]> DocumentsWithMissingTemplateItems =>
+        new()
+        {
+            { BasicStructureDocumentFilePath, [] },
+            { SingleMergeFieldDocumentFilePath, ["CustomerName"] }
+        };
+
     [Theory]
-    [InlineData(BasicStructureDocumentFilePath, new string[] { })]
-    [InlineData(SingleMergeFieldDocumentFilePath, new[] { "CustomerName" })]
+    [MemberData(nameof(DocumentsWithMissingTemplateItems))]
     public void 生成されたDocument型は必須項目が不足するファイルも項目検査を省いて開けます(
         string filePath, string[] expectedFieldNames)
     {
@@ -442,8 +448,7 @@ public sealed class コード生成型構造のテスト
     }
 
     [Theory]
-    [InlineData(BasicStructureDocumentFilePath, new string[] { })]
-    [InlineData(SingleMergeFieldDocumentFilePath, new[] { "CustomerName" })]
+    [MemberData(nameof(DocumentsWithMissingTemplateItems))]
     public void 生成されたDocument型は必須項目が不足するStreamも項目検査を省いて開けます(
         string filePath, string[] expectedFieldNames)
     {
