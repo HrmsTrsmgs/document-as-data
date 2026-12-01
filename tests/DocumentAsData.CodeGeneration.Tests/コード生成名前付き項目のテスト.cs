@@ -1063,6 +1063,39 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         replace.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>
+    /// 欠落を許して開いた文書で、チェック状態の書き込み先と同名の文字列項目がある場合を検証します。
+    /// </summary>
+    [Fact(Skip = "項目の互換性 04: 後続のRedとして保留。欠落を許すReplaceでboolの書き込み先と同名の別種類項目を検出するときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許しても同名の文字列項目にチェック状態を指定すると失敗します()
+    {
+        var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(TextContentControlDocumentFilePath));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        var replace = () => tested.Replace(new { CustomerName = true });
+
+        replace.Should().Throw<DocumentMappingException>();
+    }
+
+    /// <summary>
+    /// 欠落を許して開いた文書で、日付の書き込み先と同名の文字列項目がある場合を検証します。
+    /// </summary>
+    [Fact(Skip = "項目の互換性 05: 後続のRedとして保留。欠落を許すReplaceでDateTimeOffsetの書き込み先と同名の別種類項目を検出するときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許しても同名の文字列項目に日付を指定すると失敗します()
+    {
+        var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(TextContentControlDocumentFilePath));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+        var date = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+
+        var replace = () => tested.Replace(new { CustomerName = date });
+
+        replace.Should().Throw<DocumentMappingException>();
+    }
+
     [Fact]
     public void 文字列ContentControlから生成したプロパティは同名のMERGEFIELDへ文字列を書き込めます()
     {
