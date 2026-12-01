@@ -974,7 +974,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         tested.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
     }
 
-    [Fact(Skip = "通常項目の欠落 03: 後続のRedとして保留。欠落を許すReplaceで通常CheckBoxを飛ばすときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceはOpenで欠落を許すと欠けた通常CheckBoxを飛ばして文字列を書き込みます()
     {
         var documentType = CompileDocumentType(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");

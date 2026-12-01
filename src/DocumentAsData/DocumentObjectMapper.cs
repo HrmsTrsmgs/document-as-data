@@ -35,7 +35,15 @@ sealed class DocumentObjectMapper
             typeof(bool),
             (mapper, name) => (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
             (mapper, name, value) =>
-                (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked = (bool)value),
+            {
+                var target = mapper.checkBoxes.FindByTag(name);
+                if (mapper.allowMissingTargets && target is null)
+                {
+                    return;
+                }
+
+                (target ?? throw new DocumentMappingException()).IsChecked = (bool)value;
+            }),
         new(
             typeof(DateTimeOffset),
             (mapper, name) => (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
@@ -64,7 +72,7 @@ sealed class DocumentObjectMapper
     readonly DatePickerCollection datePickers;
 
     /// <summary>
-    /// 対応する文字列項目がない場合に書き込みを飛ばすかを保持します。
+    /// 対応する文書項目がない場合に書き込みを飛ばすかを保持します。
     /// </summary>
     readonly bool allowMissingTargets;
 
