@@ -1,9 +1,9 @@
 ﻿using System.Runtime.CompilerServices;
 
+using AwesomeAssertions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
-using FluentAssertions;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
 using Word2013 = DocumentFormat.OpenXml.Office2013.Word;
