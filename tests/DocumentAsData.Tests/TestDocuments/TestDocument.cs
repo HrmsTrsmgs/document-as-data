@@ -1,5 +1,5 @@
-﻿using DocumentFormat.OpenXml.Packaging;
-using FluentAssertions;
+﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml.Packaging;
 using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.Test.TestDocuments;

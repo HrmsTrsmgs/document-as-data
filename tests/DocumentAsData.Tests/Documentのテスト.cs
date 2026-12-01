@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Xml;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
 

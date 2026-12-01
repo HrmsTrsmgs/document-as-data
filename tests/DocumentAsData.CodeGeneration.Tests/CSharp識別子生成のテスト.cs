@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 

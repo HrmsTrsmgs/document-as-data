@@ -1,7 +1,7 @@
 ﻿using System.IO.Compression;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
