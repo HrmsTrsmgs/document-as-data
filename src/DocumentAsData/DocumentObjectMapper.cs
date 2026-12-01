@@ -180,12 +180,17 @@ sealed class DocumentObjectMapper
             throw new DocumentMappingException();
         }
 
-        if (!allowMissingTargets && mappings.Any(it =>
-                (it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null) ||
-                it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
-                it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null))
+        if (!allowMissingTargets)
         {
-            throw new DocumentMappingException();
+            var missingTarget = mappings.FirstOrDefault(it =>
+                    it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
+                    it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
+                    it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null);
+
+            if (missingTarget is not null)
+            {
+                throw new DocumentMappingException("文書項目が不足しています: " + missingTarget.ItemName);
+            }
         }
 
         foreach (var mapping in mappings)

@@ -1004,7 +1004,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         tested.ContentControls["CustomerName"].Text.Should().Be("変更後の氏名");
     }
 
-    [Fact(Skip = "通常項目の欠落 05: 後続のRedとして保留。既定のReplaceが欠けた文字列項目の名前を示すときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceは既定で欠けた文字列項目の名前を例外メッセージで確認できます()
     {
         var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
