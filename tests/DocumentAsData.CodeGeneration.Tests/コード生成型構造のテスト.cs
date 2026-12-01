@@ -466,6 +466,27 @@ public sealed class コード生成型構造のテスト
         tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
     }
 
+    [Fact(Skip = "項目の互換性 01: 後続のRedとして保留。欠落を許すOpenで同じTagの種類違いを検証するときに解除。")]
+    public void 生成されたDocument型は欠落を許しても同じTagの項目が別の種類ならOpenに失敗します()
+    {
+        // 両方の文書のTagはR&Dです。生成元ではCheckBox、開く文書では文字列Content Controlです。
+        var documentType = GeneratedCodeInspection
+            .AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(
+                    @"TestData\コード生成\AmpersandCheckBox.docx",
+                    options => options.NameMappings["R&D"] = "Research"))
+            .GeneratedType("AmpersandCheckBoxDocument");
+        const bool allowMissingTargets = true;
+
+        var open = () =>
+        {
+            using var document = documentType.InvokeStaticMethod<Document>(
+                "Open", @"TestData\コード生成\R&D.docx", allowMissingTargets);
+        };
+
+        open.Should().Throw<TargetInvocationException>().WithInnerException<DocumentMappingException>();
+    }
+
     [Fact]
     public void 生成されたDocument型はOpenで項目検査を省いてもReadに必要な項目が不足すると失敗します()
     {

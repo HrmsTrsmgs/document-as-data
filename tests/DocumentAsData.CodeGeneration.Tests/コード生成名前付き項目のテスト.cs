@@ -24,10 +24,13 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
 
     readonly TemporaryDocumentFiles temporaryFiles = new();
 
-    static Document OpenGeneratedDocument(string filePath, string typeName) =>
+    static Type CompileDocumentType(string filePath, string typeName) =>
         GeneratedCodeInspection
             .AssemblyFrom(GeneratedCodeInspection.GenerateSources(filePath))
-            .GeneratedType(typeName)
+            .GeneratedType(typeName);
+
+    static Document OpenGeneratedDocument(string filePath, string typeName) =>
+        CompileDocumentType(filePath, typeName)
             .InvokeStaticMethod<Document>("Open", filePath);
 
     [Fact]
@@ -235,6 +238,95 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
 
         assembly.GeneratedType("UseRepeatingItems").InvokeStaticMethod<string[]>("Replace", document)
             .Should().Equal("商品C", "商品D");
+    }
+
+    [Fact(Skip = "繰り返し書き込み先の欠落 01: 後続のRedとして保留。既定のReplaceで欠けたセクションを事前検出するときに解除。")]
+    public void 生成されたDocument型のReplaceは既定でセクションが欠けていれば存在するセクションも変更しません()
+    {
+        var filePath = @"TestData\コード生成\repeatingTemplate.docx";
+        var documentType = CompileDocumentType(filePath, "RepeatingTemplateDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(filePath));
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source);
+        var data = new
+        {
+            Items = new[] { new { ItemName = "変更後の商品" } },
+            Options = new[] { new { OptionName = "変更後のオプション" } }
+        };
+
+        var replace = () => tested.Replace(data);
+
+        replace.Should().Throw<DocumentMappingException>().WithMessage("*Options*");
+        tested.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text.Should().Be("商品A");
+    }
+
+    [Fact(Skip = "繰り返し書き込み先の欠落 02: 後続のRedとして保留。欠落を許すReplaceで欠けたセクションを飛ばすときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許すと存在するセクションに書き込みます()
+    {
+        var documentType = CompileDocumentType(
+            @"TestData\コード生成\repeatingSections.docx", "RepeatingSectionsDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(@"TestData\コード生成\repeatingTemplate.docx"));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+        var data = new
+        {
+            Items = new[] { new { ItemName = "変更後の商品" } },
+            Options = new[] { new { OptionName = "変更後のオプション" } }
+        };
+
+        tested.Replace(data);
+
+        tested.RepeatingSections.Should().ContainSingle().Which.Items[0].ContentControls["ItemName"]
+            .Text.Should().Be("変更後の商品");
+    }
+
+    [Fact(Skip = "繰り返し書き込み先の欠落 03: 後続のRedとして保留。既定のReplaceで明細内の欠落を事前検出するときに解除。")]
+    public void 生成されたDocument型のReplaceは既定で一部の明細項目が欠けていればどの明細も変更しません()
+    {
+        // 生成型のOpenで必要なItemNameは両明細にあり、Replaceで指定するCodeだけが2件目にありません。
+        var documentType = CompileDocumentType(
+            @"TestData\コード生成\repeatingTemplate.docx", "RepeatingTemplateDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(@"TestData\コード生成\2件目の明細だけMERGEFIELDが不足.docx"));
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source);
+        var data = new
+        {
+            Items = new[]
+            {
+                new { ItemName = "変更後の商品A", Code = "A002" },
+                new { ItemName = "変更後の商品B", Code = "B002" }
+            }
+        };
+
+        var replace = () => tested.Replace(data);
+
+        replace.Should().Throw<DocumentMappingException>().WithMessage("*Code*");
+        var items = tested.RepeatingSections["Items"].Items;
+        items.Select(it => it.ContentControls["ItemName"].Text).Should().Equal("商品A", "商品B");
+        items[0].MergeFields["Code"].Text.Should().Be("A001");
+    }
+
+    [Fact(Skip = "繰り返し書き込み先の欠落 04: 後続のRedとして保留。欠落を許すReplaceで明細内の欠けた項目を飛ばすときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許すと明細ごとに存在する項目へ書き込みます()
+    {
+        var documentType = CompileDocumentType(
+            @"TestData\コード生成\repeatingKinds.docx", "RepeatingKindsDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(@"TestData\コード生成\2件目の明細だけMERGEFIELDが不足.docx"));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+        var data = new
+        {
+            Items = new[]
+            {
+                new { ItemName = "変更後の商品A", Code = "A002" },
+                new { ItemName = "変更後の商品B", Code = "B002" }
+            }
+        };
+
+        tested.Replace(data);
+
+        var items = tested.RepeatingSections["Items"].Items;
+        items.Select(it => it.ContentControls["ItemName"].Text).Should().Equal("変更後の商品A", "変更後の商品B");
+        items[0].MergeFields["Code"].Text.Should().Be("A002");
+        items[1].MergeFields.Should().BeEmpty();
     }
 
     [Fact]
@@ -849,6 +941,126 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
 
         replace.Should().ThrowExactly<DocumentMappingException>();
         tested.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
+    }
+
+    [Fact(Skip = "通常項目の欠落 01: 後続のRedとして保留。既定のReplaceで通常CheckBoxの欠落を事前検出するときに解除。")]
+    public void 生成されたDocument型のReplaceは既定で通常CheckBoxが欠けていれば文字列も変更しません()
+    {
+        var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(TextContentControlDocumentFilePath));
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source);
+
+        var replace = () => tested.Replace(new { CustomerName = "変更後の氏名", Agreement = true });
+
+        replace.Should().Throw<DocumentMappingException>();
+        tested.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
+    }
+
+    [Fact(Skip = "通常項目の欠落 02: 後続のRedとして保留。既定のReplaceで通常DatePickerの欠落を事前検出するときに解除。")]
+    public void 生成されたDocument型のReplaceは既定で通常DatePickerが欠けていれば文字列も変更しません()
+    {
+        var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(TextContentControlDocumentFilePath));
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source);
+        var data = new
+        {
+            CustomerName = "変更後の氏名",
+            DeliveryDate = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero)
+        };
+
+        var replace = () => tested.Replace(data);
+
+        replace.Should().Throw<DocumentMappingException>();
+        tested.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
+    }
+
+    [Fact(Skip = "通常項目の欠落 03: 後続のRedとして保留。欠落を許すReplaceで通常CheckBoxを飛ばすときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許すと欠けた通常CheckBoxを飛ばして文字列を書き込みます()
+    {
+        var documentType = CompileDocumentType(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(TextContentControlDocumentFilePath));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        tested.Replace(new { CustomerName = "変更後の氏名", Agreement = true });
+
+        tested.ContentControls["CustomerName"].Text.Should().Be("変更後の氏名");
+    }
+
+    [Fact(Skip = "通常項目の欠落 04: 後続のRedとして保留。欠落を許すReplaceで通常DatePickerを飛ばすときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許すと欠けた通常DatePickerを飛ばして文字列を書き込みます()
+    {
+        var documentType = CompileDocumentType(DatePickerDocumentFilePath, "日付選択ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(TextContentControlDocumentFilePath));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        tested.Replace(new
+        {
+            CustomerName = "変更後の氏名",
+            DeliveryDate = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero)
+        });
+
+        tested.ContentControls["CustomerName"].Text.Should().Be("変更後の氏名");
+    }
+
+    [Fact(Skip = "通常項目の欠落 05: 後続のRedとして保留。既定のReplaceが欠けた文字列項目の名前を示すときに解除。")]
+    public void 生成されたDocument型のReplaceは既定で欠けた文字列項目の名前を例外メッセージで確認できます()
+    {
+        var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(TextContentControlDocumentFilePath));
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source);
+
+        var replace = () => tested.Replace(new { Address = "変更後の住所" });
+
+        replace.Should().Throw<DocumentMappingException>().WithMessage("*Address*");
+    }
+
+    [Fact(Skip = "余分な項目の保持 01: 後続のRedとして保留。欠落を許すReplaceでデータに対応しない項目を保持するときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許してもデータに対応しない項目を保持します()
+    {
+        var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(MergeFieldsDocumentFilePath));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        tested.Replace(new { CustomerName = "変更後の氏名" });
+
+        tested.MergeFields["CustomerName"].Text.Should().Be("変更後の氏名");
+        tested.MergeFields["Address"].Text.Should().Be("東京都");
+    }
+
+    [Fact(Skip = "項目の互換性 02: 後続のRedとして保留。欠落を許すReplaceで書き込み先の種類違いを検証するときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許しても書き込み先の種類が異なる場合は失敗します()
+    {
+        var documentType = CompileDocumentType(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(CheckBoxDocumentFilePath));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        var replace = () => tested.Replace(new { Agreement = "チェック状態ではない値" });
+
+        replace.Should().Throw<DocumentMappingException>();
+    }
+
+    [Fact(Skip = "項目の互換性 03: 後続のRedとして保留。欠落を許すReplaceで書き込み先の曖昧さを検証するときに解除。")]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許しても書き込み先の候補が複数ある場合は失敗します()
+    {
+        var assembly = GeneratedCodeInspection
+            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(TextContentControlDocumentFilePath));
+        var documentType = assembly.GeneratedType("文字列ContentControlDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(@"TestData\コード生成\同名のMERGEFIELDとContent Control.docx"));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+        var data = Activator.CreateInstance(assembly.GeneratedType("文字列ContentControlData"));
+        data.Should().NotBeNull();
+        dynamic dataAccessor = data;
+        dataAccessor.CustomerName = "変更後の氏名";
+        dynamic documentAccessor = tested;
+
+        var replace = () => { documentAccessor.Replace(dataAccessor); };
+
+        replace.Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
