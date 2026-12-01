@@ -18,7 +18,15 @@ sealed class DocumentObjectMapper
         typeof(string),
         (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
         (mapper, name, value) =>
-            (mapper.FindValueTarget(name) ?? throw new DocumentMappingException()).Text = (string)value);
+        {
+            var target = mapper.FindValueTarget(name);
+            if (mapper.allowMissingTargets && target is null)
+            {
+                return;
+            }
+
+            (target ?? throw new DocumentMappingException()).Text = (string)value;
+        });
 
     static readonly ItemMapping[] itemMappings =
     [
@@ -56,12 +64,19 @@ sealed class DocumentObjectMapper
     readonly DatePickerCollection datePickers;
 
     /// <summary>
+    /// 対応する文字列項目がない場合に書き込みを飛ばすかを保持します。
+    /// </summary>
+    readonly bool allowMissingTargets;
+
+    /// <summary>
     /// 指定した文書に対するオブジェクト対応付けを作成します。
     /// </summary>
     /// <param name="document">名前付き項目の読み書き対象となる文書。</param>
-    internal DocumentObjectMapper(Document document)
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    internal DocumentObjectMapper(Document document, bool allowMissingTargets)
         : this(document.ContentControls, document.MergeFields, document.CheckBoxes, document.DatePickers)
     {
+        this.allowMissingTargets = allowMissingTargets;
     }
 
     /// <summary>

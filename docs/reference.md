@@ -94,10 +94,10 @@ document.SaveAs("output.docx");
 生成Documentの `Open` は、ファイルパスとStreamのどちらでも既定で必須項目を検査します。
 生成元に対応する項目が不足していれば `DocumentMappingException` を投げ、例外メッセージに不足した名前と種類を含めます。
 
-現在のソースから生成した型では、ファイルパス版・Stream版とも `validateTemplate: false` を指定すると、この検査を省略できます。
+現在のソースで生成する型では、ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、この検査を省略できます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目について、存在する対応先へ書き込み、欠けた対応先を飛ばします。
 
 ```csharp
-using var document = TemplateDocument.Open("variant.docx", validateTemplate: false);
+using var document = TemplateDocument.Open("variant.docx", allowMissingTargets: true);
 ```
 
 検査を省略して開いた場合も、`Read()` に必要な項目が不足していれば読み込みは失敗します。

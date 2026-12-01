@@ -413,19 +413,23 @@ public sealed class コード生成型構造のテスト
     }
 
     [Fact]
-    public void 生成されたDocument型は指定ファイルを開く静的Openメソッドを公開します()
+    public void 生成されたDocument型は型付きの静的Openと欠落許容のオーバーロードを公開します()
     {
-        var tested = GeneratedCodeInspection
+        var documentType = GeneratedCodeInspection
             .AssemblyFrom(
                 GeneratedCodeInspection.GenerateSources(
                     BasicStructureDocumentFilePath))
-            .GeneratedType("BasicStructureDocument")
-            .GetMethod("Open", [typeof(string)]);
+            .GeneratedType("BasicStructureDocument");
+        var tested = documentType.GetMethod("Open", [typeof(string)]);
 
         tested.Should().NotBeNull();
         tested.IsStatic.Should().BeTrue();
-        tested.ReturnType.Should().Be(
-            tested.DeclaringType);
+        tested.ReturnType.Should().Be(documentType);
+
+        var pathOptionName = documentType.GetMethod("Open", [typeof(string), typeof(bool)])?.GetParameters()[1].Name;
+        var streamOptionName = documentType.GetMethod("Open", [typeof(Stream), typeof(bool)])?.GetParameters()[1].Name;
+        pathOptionName.Should().Be("allowMissingTargets");
+        streamOptionName.Should().Be("allowMissingTargets");
     }
 
     public static TheoryData<string, string[]> DocumentsWithMissingTemplateItems =>
@@ -440,9 +444,10 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は必須項目が不足するファイルも項目検査を省いて開けます(
         string filePath, string[] expectedFieldNames)
     {
-        var usage = CompileOpenWithoutTemplateValidation();
+        var documentType = CompileMergeFieldDocumentType();
+        const bool allowMissingTargets = true;
 
-        using var tested = usage.InvokeStaticMethod<Document>("OpenPath", filePath);
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", filePath, allowMissingTargets);
 
         tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
     }
@@ -452,10 +457,11 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は必須項目が不足するStreamも項目検査を省いて開けます(
         string filePath, string[] expectedFieldNames)
     {
-        var usage = CompileOpenWithoutTemplateValidation();
+        var documentType = CompileMergeFieldDocumentType();
+        const bool allowMissingTargets = true;
         using var stream = new MemoryStream(File.ReadAllBytes(filePath));
 
-        using var tested = usage.InvokeStaticMethod<Document>("OpenStream", stream);
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", stream, allowMissingTargets);
 
         tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
     }
@@ -463,13 +469,37 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型はOpenで項目検査を省いてもReadに必要な項目が不足すると失敗します()
     {
-        var usage = CompileOpenWithoutTemplateValidation();
-        using var document = usage.InvokeStaticMethod<Document>("OpenPath", SingleMergeFieldDocumentFilePath);
+        var documentType = CompileMergeFieldDocumentType();
+        const bool allowMissingTargets = true;
+        using var document = documentType.InvokeStaticMethod<Document>(
+            "Open", SingleMergeFieldDocumentFilePath, allowMissingTargets);
         dynamic documentAccessor = document;
 
         var read = () => { documentAccessor.Read(); };
 
         read.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許すと存在する通常項目に書き込みます()
+    {
+        var assembly = GeneratedCodeInspection.AssemblyFrom(
+            GeneratedCodeInspection.GenerateSources(MergeFieldDocumentFilePath));
+        var documentType = assembly.GeneratedType("MergefieldDocument");
+        const bool allowMissingTargets = true;
+        using var source = new MemoryStream(File.ReadAllBytes(SingleMergeFieldDocumentFilePath));
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        var data = Activator.CreateInstance(assembly.GeneratedType("MergefieldData"));
+        data.Should().NotBeNull();
+        dynamic dataAccessor = data;
+        dataAccessor.CustomerName = "変更後の氏名";
+        dataAccessor.Address = "変更後の住所";
+        dynamic documentAccessor = tested;
+
+        documentAccessor.Replace(dataAccessor);
+
+        tested.MergeFields["CustomerName"].Text.Should().Be("変更後の氏名");
     }
 
     [Fact]
@@ -784,27 +814,8 @@ public sealed class コード生成型構造のテスト
             .Should().NotBeNull();
     }
 
-    /// <summary>
-    /// 型付きの戻り値と名前付き引数を実際の利用コードとしてコンパイルします。
-    /// </summary>
-    static Type CompileOpenWithoutTemplateValidation() =>
-        GeneratedSourceCompiler.Compile(
-            [
-                .. GeneratedCodeInspection.GenerateSources(MergeFieldDocumentFilePath),
-                """
-                using System.IO;
-
-                namespace Generated;
-
-                public static class Usage
-                {
-                    public static MergefieldDocument OpenPath(string filePath) =>
-                        MergefieldDocument.Open(filePath, validateTemplate: false);
-
-                    public static MergefieldDocument OpenStream(Stream stream) =>
-                        MergefieldDocument.Open(stream, validateTemplate: false);
-                }
-                """
-            ])
-            .GeneratedType("Usage");
+    static Type CompileMergeFieldDocumentType() =>
+        GeneratedCodeInspection
+            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(MergeFieldDocumentFilePath))
+            .GeneratedType("MergefieldDocument");
 }

@@ -147,8 +147,8 @@ static partial class DocumentWrapperComponents
         string summary,
         string inputDescription) =>
         $$"""
-            {{typeName}}({{inputType}} {{inputName}})
-                : base({{inputName}})
+            {{typeName}}({{inputType}} {{inputName}}, bool allowMissingTargets)
+                : base({{inputName}}, allowMissingTargets)
             {
             }
 
@@ -163,25 +163,25 @@ static partial class DocumentWrapperComponents
             /// </exception>
             public static new {{typeName}} Open({{inputType}} {{inputName}})
             {
-                return Open({{inputName}}, validateTemplate: true);
+                return Open({{inputName}}, allowMissingTargets: false);
             }
 
             /// <summary>
             /// {{summary}}
             /// </summary>
             /// <param name="{{inputName}}">{{inputDescription}}</param>
-            /// <param name="validateTemplate">生成元に対応する項目が揃っているか検証する場合はtrue。</param>
+            /// <param name="allowMissingTargets">生成元にあった項目の欠落を許す場合はtrue。</param>
             /// <returns>開いた型付きWord文書。</returns>
             /// <exception cref="DocumentMappingException">
-            /// validateTemplateがtrueで、生成元の文書に対応する項目が不足している場合。
+            /// 生成元にあった項目の欠落を許さない場合に、対応する項目が不足しているとき。
             /// </exception>
-            public static new {{typeName}} Open({{inputType}} {{inputName}}, bool validateTemplate)
+            public static new {{typeName}} Open({{inputType}} {{inputName}}, bool allowMissingTargets)
             {
-                var document = new {{typeName}}({{inputName}});
+                var document = new {{typeName}}({{inputName}}, allowMissingTargets);
 
                 try
                 {
-                    if (validateTemplate)
+                    if (!allowMissingTargets)
                     {
                         document.{{ValidateRequiredItemsName}}();
                     }

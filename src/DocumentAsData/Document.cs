@@ -32,7 +32,17 @@ public class Document : IDisposable
     /// <param name="filePath">開くDOCXファイルのパス。</param>
     /// <exception cref="InvalidDataException">ファイルの内容が0バイトの場合。</exception>
     protected Document(string filePath)
-        : this(DocumentSession.Open(filePath))
+        : this(filePath, allowMissingTargets: false)
+    {
+    }
+
+    /// <summary>
+    /// 欠落を許す設定とともに、派生した型付き文書から指定したDOCXファイルを開きます。
+    /// </summary>
+    /// <param name="filePath">開くDOCXファイルのパス。</param>
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    protected Document(string filePath, bool allowMissingTargets)
+        : this(DocumentSession.Open(filePath), allowMissingTargets)
     {
     }
 
@@ -46,7 +56,17 @@ public class Document : IDisposable
     /// 読み取り専用・非シークの入力も使用できます。現在位置を文書の先頭として扱います。
     /// </remarks>
     protected Document(Stream stream)
-        : this(DocumentSession.Open(stream))
+        : this(stream, allowMissingTargets: false)
+    {
+    }
+
+    /// <summary>
+    /// 欠落を許す設定とともに、派生した型付き文書から指定したストリーム上のDOCX文書を開きます。
+    /// </summary>
+    /// <param name="stream">現在位置からDOCX文書を読み取れるストリーム。</param>
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    protected Document(Stream stream, bool allowMissingTargets)
+        : this(DocumentSession.Open(stream), allowMissingTargets)
     {
     }
 
@@ -54,7 +74,8 @@ public class Document : IDisposable
     /// 開いた文書のセッションを保持し、名前付き項目とオブジェクトの対応付けを初期化します。
     /// </summary>
     /// <param name="session">SDK文書と入出力リソースを所有するセッション。</param>
-    Document(DocumentSession session)
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    Document(DocumentSession session, bool allowMissingTargets)
     {
         this.session = session;
         try
@@ -64,7 +85,7 @@ public class Document : IDisposable
             CheckBoxes = new(this);
             DatePickers = new(this);
             RepeatingSections = new(this);
-            objectMapper = new(this);
+            objectMapper = new(this, allowMissingTargets);
         }
         catch
         {
