@@ -306,7 +306,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
             .Should().Equal("商品C", "商品D");
     }
 
-    [Fact(Skip = "繰り返し書き込み先の欠落 01: 後続のRedとして保留。既定のReplaceで欠けたセクションを事前検出するときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceは既定でセクションが欠けていれば存在するセクションも変更しません()
     {
         var filePath = @"TestData\コード生成\repeatingTemplate.docx";

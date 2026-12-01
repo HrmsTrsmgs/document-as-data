@@ -94,6 +94,8 @@ document.SaveAs("output.docx");
 生成Documentの `Open` は、ファイルパスとStreamのどちらでも既定で必須項目を検査します。
 生成元に対応する項目が不足していれば `DocumentMappingException` を投げ、例外メッセージに不足した名前と種類を含めます。
 
+既定の `Replace(data)` も、書き込みを始める前にデータ型の各プロパティに対応する書き込み先を確認します。繰り返しセクションのプロパティに対応するセクションがない場合も `DocumentMappingException` となり、その呼び出しでは他の項目も変更しません。
+
 現在のソースで生成する型では、ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、生成元にあった項目の欠落を許して開けます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目、CheckBox、DatePickerについて、存在する対応先へ書き込み、欠けた対応先を飛ばします。
 
 ```csharp

@@ -235,7 +235,10 @@ sealed class DocumentObjectMapper
                     it =>
                         it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
                         it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
-                        it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null);
+                        it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null ||
+                        repeatingSections is { } sections &&
+                            IsRepeatingSectionPropertyType(it.Property.PropertyType) &&
+                            sections.FindByTag(it.ItemName) is null);
 
             if (missingProperty is not null)
             {
@@ -282,13 +285,21 @@ sealed class DocumentObjectMapper
             return mapping.Write;
         }
 
-        if (repeatingSections is { } sections && typeof(IEnumerable).IsAssignableFrom(type))
+        if (repeatingSections is { } sections && IsRepeatingSectionPropertyType(type))
         {
             return (_, name, value) => sections[name].ReplaceObjects((IEnumerable)value);
         }
 
         return null;
     }
+
+    /// <summary>
+    /// 指定した型が繰り返しセクションを書き込む型かを判定します。
+    /// </summary>
+    /// <param name="type">判定するプロパティ型。</param>
+    /// <returns>文字列などの項目型に該当せず、列挙可能な型の場合はtrue。</returns>
+    static bool IsRepeatingSectionPropertyType(Type type) =>
+        FindItemMapping(type) is null && typeof(IEnumerable).IsAssignableFrom(type);
 
     /// <summary>型が完全に一致する読み書き規則を取得します。未対応の型をどう扱うかは呼び出し側が決めます。</summary>
     /// <param name="type">規則を探すプロパティ型。</param>
