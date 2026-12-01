@@ -188,6 +188,12 @@ sealed class DocumentObjectMapper
             throw new DocumentMappingException();
         }
 
+        if (!allowMissingTargets && mappings.Any(it =>
+                it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null))
+        {
+            throw new DocumentMappingException();
+        }
+
         foreach (var mapping in mappings)
         {
             ReplaceValue(

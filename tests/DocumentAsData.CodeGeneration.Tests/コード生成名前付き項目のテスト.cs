@@ -834,6 +834,24 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     }
 
     [Fact]
+    public void 生成されたDocument型のReplaceは既定で項目欠落時にどの書き込み先も変更しません()
+    {
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(TextContentControlDocumentFilePath));
+        var documentType = generatedAssembly.GeneratedType("文字列ContentControlDocument");
+        var filePath = temporaryFiles.NewFilePath();
+        File.Copy(TextContentControlDocumentFilePath, filePath);
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", filePath);
+
+        var replace = () =>
+            tested.Replace(new { CustomerName = "変更後の氏名", 存在しない項目 = "変更後の値" });
+
+        replace.Should().ThrowExactly<DocumentMappingException>();
+        tested.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
+    }
+
+    [Fact]
     public void 文字列ContentControlから生成したプロパティは同名のMERGEFIELDへ文字列を書き込めます()
     {
         // 生成元は文字列Content Controlですが、開く文書では同名のMERGEFIELDです。
