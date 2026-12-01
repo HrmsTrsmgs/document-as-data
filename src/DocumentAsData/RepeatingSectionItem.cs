@@ -64,6 +64,13 @@ public class RepeatingSectionItem : ContentControl
         objectMapper.Replace(data);
 
     /// <summary>
+    /// 置換前に、明細内の必須書き込み先を確認します。
+    /// </summary>
+    /// <typeparam name="T">明細へ書き込むデータの型。</typeparam>
+    internal void ValidateRequiredTargets<T>() =>
+        objectMapper.ValidateRequiredTargets<T>();
+
+    /// <summary>
     /// w15:repeatingSectionItemを持つ明細の枠を内容ごと複製し、各複製を元の明細の直後へ挿入します。
     /// 内側の入力項目だけでなく明細の枠も残すことで、追加分を明細として取得できます。
     /// 本文にあるContent Controlの識別子（w:id）を一度読み、空いている正の値を小さい順に割り当てます。

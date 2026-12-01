@@ -143,6 +143,31 @@ sealed class DocumentObjectMapper
     /// </exception>
     internal void Replace<T>(T data)
     {
+        var mappings = GetReplacementMappings<T>();
+
+        foreach (var (property, itemName) in mappings)
+        {
+            ReplaceValue(
+                itemName,
+                // boolとDateTimeOffsetは値型です。stringの実行時のnullも従来どおり書き込み先へ渡します。
+                property.GetValue(data)!);
+        }
+    }
+
+    /// <summary>
+    /// 指定されたデータ型の書き込み先を、この明細内で確認します。
+    /// </summary>
+    /// <typeparam name="T">明細へ書き込むデータの型。</typeparam>
+    internal void ValidateRequiredTargets<T>() =>
+        _ = GetReplacementMappings<T>();
+
+    /// <summary>
+    /// 書き込み前に名前・型・必須書き込み先を検証した対応付けを取得します。
+    /// </summary>
+    /// <typeparam name="T">文書へ書き込むデータの型。</typeparam>
+    /// <returns>検証済みのプロパティと文書項目名。</returns>
+    (PropertyInfo Property, string ItemName)[] GetReplacementMappings<T>()
+    {
         // 対応属性で名前が決まらない最初のプロパティを処理するときに、今回の名前解決用の索引を作ります。
         ILookup<string, string>? namesByIdentifier = null;
 
@@ -158,11 +183,8 @@ sealed class DocumentObjectMapper
             from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             let attribute = property.GetCustomAttribute<DocumentItemNameAttribute>()
             where attribute is not null || property.GetMethod?.IsPublic == true
-            select new
-            {
-                Property = property,
-                ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name)
-            }
+            select (Property: property,
+                ItemName: attribute?.Name ?? ResolveReplacementItemName(property.Name))
         ).ToArray();
 
         if (mappings.Any(it => it.Property.GetMethod?.IsPublic != true))
@@ -182,26 +204,20 @@ sealed class DocumentObjectMapper
 
         if (!allowMissingTargets)
         {
-            var missingTarget =
+            var (missingProperty, missingItemName) =
                 mappings.FirstOrDefault(
                     it =>
                         it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
                         it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
                         it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null);
 
-            if (missingTarget is not null)
+            if (missingProperty is not null)
             {
-                throw new DocumentMappingException("文書項目が不足しています: " + missingTarget.ItemName);
+                throw new DocumentMappingException("文書項目が不足しています: " + missingItemName);
             }
         }
 
-        foreach (var mapping in mappings)
-        {
-            ReplaceValue(
-                mapping.ItemName,
-                // boolとDateTimeOffsetは値型です。stringの実行時のnullも従来どおり書き込み先へ渡します。
-                mapping.Property.GetValue(data)!);
-        }
+        return mappings;
     }
 
     /// <summary>

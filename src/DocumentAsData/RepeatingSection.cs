@@ -65,6 +65,11 @@ public class RepeatingSection : ContentControl
             throw new ArgumentException("明細データを1件以上指定してください。", nameof(items));
         }
 
+        foreach (var item in Items.Take(dataItems.Length))
+        {
+            item.ValidateRequiredTargets<T>();
+        }
+
         ResizeItems(dataItems.Length);
 
         foreach (var (item, data) in Items.Zip(dataItems))

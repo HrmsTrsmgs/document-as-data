@@ -279,24 +279,24 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
             .Text.Should().Be("変更後の商品");
     }
 
-    [Fact(Skip = "繰り返し書き込み先の欠落 03: 後続のRedとして保留。既定のReplaceで明細内の欠落を事前検出するときに解除。")]
-    public void 生成されたDocument型のReplaceは既定で一部の明細項目が欠けていればどの明細も変更しません()
+    /// <summary>
+    /// 既定で開いた生成文書の繰り返しセクションでは、明細項目の欠落を更新前に検出します。
+    /// </summary>
+    [Fact]
+    public void 生成されたDocument型の繰り返しセクションのReplaceは既定で一部の明細項目が欠けていればどの明細も変更しません()
     {
         // 生成型のOpenで必要なItemNameは両明細にあり、Replaceで指定するCodeだけが2件目にありません。
         var documentType = CompileDocumentType(
             @"TestData\コード生成\repeatingTemplate.docx", "RepeatingTemplateDocument");
         using var source = new MemoryStream(File.ReadAllBytes(@"TestData\コード生成\2件目の明細だけMERGEFIELDが不足.docx"));
         using var tested = documentType.InvokeStaticMethod<Document>("Open", source);
-        var data = new
+        var data = new[]
         {
-            Items = new[]
-            {
-                new { ItemName = "変更後の商品A", Code = "A002" },
-                new { ItemName = "変更後の商品B", Code = "B002" }
-            }
+            new { ItemName = "変更後の商品A", Code = "A002" },
+            new { ItemName = "変更後の商品B", Code = "B002" }
         };
 
-        var replace = () => tested.Replace(data);
+        var replace = () => tested.RepeatingSections["Items"].Replace(data);
 
         replace.Should().Throw<DocumentMappingException>().WithMessage("*Code*");
         var items = tested.RepeatingSections["Items"].Items;
