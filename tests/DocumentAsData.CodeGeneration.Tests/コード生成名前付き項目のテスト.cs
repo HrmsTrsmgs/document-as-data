@@ -1016,7 +1016,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         replace.Should().Throw<DocumentMappingException>().WithMessage("*Address*");
     }
 
-    [Fact(Skip = "余分な項目の保持 01: 後続のRedとして保留。欠落を許すReplaceでデータに対応しない項目を保持するときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceはOpenで欠落を許してもデータに対応しない項目を保持します()
     {
         var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
