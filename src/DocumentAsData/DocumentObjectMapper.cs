@@ -32,7 +32,7 @@ sealed class DocumentObjectMapper
             typeof(DateTimeOffset),
             (mapper, name) => (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
             (mapper, name, value) =>
-                (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime = (DateTimeOffset)value)
+                mapper.ValidateWriteTarget(mapper.datePickers.FindByTag(name))?.SelectedDateTime = (DateTimeOffset)value)
     ];
 
     /// <summary>

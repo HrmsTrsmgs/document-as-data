@@ -987,7 +987,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         tested.ContentControls["CustomerName"].Text.Should().Be("変更後の氏名");
     }
 
-    [Fact(Skip = "通常項目の欠落 04: 後続のRedとして保留。欠落を許すReplaceで通常DatePickerを飛ばすときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceはOpenで欠落を許すと欠けた通常DatePickerを飛ばして文字列を書き込みます()
     {
         var documentType = CompileDocumentType(DatePickerDocumentFilePath, "日付選択ContentControlDocument");
