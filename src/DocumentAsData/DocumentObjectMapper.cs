@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections;
+using System.Reflection;
 
 using Marimo.DocumentAsData.CodeGeneration;
 
@@ -18,17 +19,14 @@ sealed class DocumentObjectMapper
         Func<DocumentObjectMapper, string, object> Read,
         Action<DocumentObjectMapper, string, object> Write);
 
-    /// <summary>文字列の読み書きでは、文字列Content ControlのTagとMERGEFIELD名の両方から一致する一件を探します。</summary>
-    static readonly ItemMapping stringMapping = new(
-        typeof(string),
-        (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
-        (mapper, name, value) =>
-            (mapper.FindValueTarget(name) ?? throw new DocumentMappingException()).Text = (string)value);
-
     /// <summary>オブジェクトの読み書きで扱う各プロパティ型に、その型の文書項目を読み書きする操作を割り当てます。</summary>
     static readonly ItemMapping[] itemMappings =
     [
-        stringMapping,
+        new(
+            typeof(string),
+            (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
+            (mapper, name, value) =>
+                (mapper.FindValueTarget(name) ?? throw new DocumentMappingException()).Text = (string)value),
         new(
             typeof(bool),
             (mapper, name) => (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
@@ -170,7 +168,8 @@ sealed class DocumentObjectMapper
             select new
             {
                 Property = property,
-                ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name)
+                ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name),
+                Write = FindPropertyWriter(property.PropertyType)
             }
         ).ToArray();
 
@@ -179,8 +178,7 @@ sealed class DocumentObjectMapper
             throw new DocumentMappingException();
         }
 
-        if (mappings.Any(it => !IsSupportedPropertyType(it.Property.PropertyType)
-            && !(repeatingSections is not null && typeof(System.Collections.IEnumerable).IsAssignableFrom(it.Property.PropertyType))))
+        if (mappings.Any(it => it.Write is null))
         {
             throw new DocumentMappingException();
         }
@@ -192,15 +190,8 @@ sealed class DocumentObjectMapper
 
         foreach (var mapping in mappings)
         {
-            if (!IsSupportedPropertyType(mapping.Property.PropertyType))
-            {
-                var items = (System.Collections.IEnumerable)mapping.Property.GetValue(data)!;
-                repeatingSections![mapping.ItemName].ReplaceObjects(items);
-            }
-            else
-            {
-                ReplaceValue(mapping.ItemName, mapping.Property.GetValue(data)!);
-            }
+            // 未対応のプロパティは事前に除外され、GetValueで得たnullは書き込み先へそのまま渡します。
+            mapping.Write!(this, mapping.ItemName, mapping.Property.GetValue(data)!);
         }
     }
 
@@ -228,27 +219,31 @@ sealed class DocumentObjectMapper
     ];
 
     /// <summary>
-    /// オブジェクトとの対応付けで扱えるプロパティ型かを取得します。
+    /// プロパティの型と対象範囲に対応する書き込み操作を取得します。
+    /// 明細リストは繰り返しセクションを検索できる文書全体の対応付けで扱います。
     /// </summary>
-    /// <param name="type">確認するプロパティ型。</param>
-    /// <returns>対応している型の場合は<c>true</c>。</returns>
-    static bool IsSupportedPropertyType(Type type) => FindItemMapping(type) is not null;
+    /// <param name="type">対応付けるプロパティの型。</param>
+    /// <returns>書き込み操作。未対応の型の場合は<see langword="null"/>。</returns>
+    Action<DocumentObjectMapper, string, object>? FindPropertyWriter(Type type)
+    {
+        if (FindItemMapping(type) is { } mapping)
+        {
+            return mapping.Write;
+        }
+
+        if (repeatingSections is { } sections && typeof(IEnumerable).IsAssignableFrom(type))
+        {
+            return (_, name, value) => sections[name].ReplaceObjects((IEnumerable)value);
+        }
+
+        return null;
+    }
 
     /// <summary>型が完全に一致する読み書き規則を取得します。未対応の型をどう扱うかは呼び出し側が決めます。</summary>
-    /// <param name="type">規則を探すプロパティ型または値の実行時型。</param>
+    /// <param name="type">規則を探すプロパティ型。</param>
     /// <returns>一致する規則。未対応の型の場合は <see langword="null"/>。</returns>
     static ItemMapping? FindItemMapping(Type type) =>
         itemMappings.FirstOrDefault(it => it.PropertyType == type);
-
-    /// <summary>
-    /// 値の実行時型から書き込み先の種類を選び、指定された名前の文書項目へ書き込みます。
-    /// </summary>
-    /// <param name="name">書き込む名前。</param>
-    /// <param name="value">書き込む値。</param>
-    /// <exception cref="DocumentMappingException">対応する文書項目が存在しない場合。</exception>
-    void ReplaceValue(string name, object value) =>
-        // nullは文字列の書き込み先へ従来どおり渡します。
-        (FindItemMapping(value?.GetType() ?? typeof(string)) ?? stringMapping).Write(this, name, value!);
 
     /// <summary>
     /// 同じ名前のContent ControlとMERGEFIELDから、一件だけある読み書き対象を取得します。
