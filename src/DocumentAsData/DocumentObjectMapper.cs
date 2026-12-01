@@ -182,10 +182,12 @@ sealed class DocumentObjectMapper
 
         if (!allowMissingTargets)
         {
-            var missingTarget = mappings.FirstOrDefault(it =>
-                    it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
-                    it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
-                    it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null);
+            var missingTarget =
+                mappings.FirstOrDefault(
+                    it =>
+                        it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
+                        it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
+                        it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null);
 
             if (missingTarget is not null)
             {
