@@ -190,7 +190,8 @@ sealed class DocumentObjectMapper
 
         if (!allowMissingTargets && mappings.Any(it =>
                 (it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null) ||
-                it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null))
+                it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
+                it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null))
         {
             throw new DocumentMappingException();
         }
