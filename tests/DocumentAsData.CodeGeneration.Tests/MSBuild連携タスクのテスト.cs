@@ -6,8 +6,15 @@ using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
+/// <summary>
+/// 文書を含む一時プロジェクトで、MSBuild の項目評価、生成ソースのコンパイル、NuGet 配布時の依存関係を検証します。
+/// </summary>
 public sealed class MSBuild連携タスクのテスト
 {
+    /// <summary>
+    /// 利用プロジェクトの復元に使う参照先も含めてパッケージを作り、梱包の成功を前提として確認します。
+    /// </summary>
+    /// <param name="project">ローカルの配布元と梱包用スクリプトを準備する一時プロジェクト。</param>
     static void PackProjectReferences(MSBuild連携テストプロジェクト project)
     {
         var script = project.AddPowerShellPackSample(includeProjectReferences: true);
@@ -15,6 +22,9 @@ public sealed class MSBuild連携タスクのテスト
         packed.ExitCode.Should().Be(0, packed.Output);
     }
 
+    /// <summary>
+    /// 応答しないスクリプトを期限内に打ち切り、終了前の標準出力と標準エラーの両方が診断に残ることを確認します。
+    /// </summary>
     [Fact]
     public void PowerShellの実行期限を過ぎると待機を打ち切りそれまでの診断を返します()
     {
@@ -36,6 +46,9 @@ public sealed class MSBuild連携タスクのテスト
         elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(12));
     }
 
+    /// <summary>
+    /// 一時プロジェクトの global.json にリポジトリと同じ SDK 選択設定が渡ることを確認します。
+    /// </summary>
     [Fact]
     public void 一時プロジェクトはリポジトリのSDK選択設定を引き継ぎます()
     {
@@ -49,6 +62,9 @@ public sealed class MSBuild連携タスクのテスト
         JsonNode.DeepEquals(projectSdk, expectedSdk).Should().BeTrue();
     }
 
+    /// <summary>
+    /// 共用ライブラリでビルド用の参照を非公開にした構成でも、利用アプリが生成型を使って文書を更新できることを確認します。
+    /// </summary>
     [Fact]
     public void 共用ライブラリのBuild参照を非公開にしてもCoreは利用アプリへ渡ります()
     {
@@ -76,6 +92,9 @@ public sealed class MSBuild連携タスクのテスト
             .And.NotContain(["DocumentAsData.CodeGeneration.dll", "DocumentAsData.Build.dll"]);
     }
 
+    /// <summary>
+    /// 共用ライブラリ経由で生成型を使う場合、実行に必要な Core は届き、生成用アセンブリは配布先に含まれないことを確認します。
+    /// </summary>
     [Fact]
     public void 共用ライブラリの利用アプリにはCoreだけが渡り生成用DLLは配布されません()
     {
@@ -98,6 +117,9 @@ public sealed class MSBuild連携タスクのテスト
             .And.NotContain(["DocumentAsData.CodeGeneration.dll", "DocumentAsData.Build.dll"]);
     }
 
+    /// <summary>
+    /// 統合パッケージだけを参照したプロジェクトで、生成型を使って文書を読み書きできることを確認します。
+    /// </summary>
     [Fact]
     public void 統合パッケージだけの参照でコード生成と文書の読み書きができます()
     {
@@ -117,6 +139,9 @@ public sealed class MSBuild連携タスクのテスト
             .And.Contain("after:更新後/大阪府");
     }
 
+    /// <summary>
+    /// 配布する四つのパッケージを開き、識別情報、ライセンス、同梱の説明書を確認します。
+    /// </summary>
     [Fact]
     public void 配布する四パッケージに識別情報とMITライセンスと説明書を含めます()
     {
@@ -149,6 +174,9 @@ public sealed class MSBuild連携タスクのテスト
         }
     }
 
+    /// <summary>
+    /// NuGet の警告をエラーにした状態で参照プロジェクトを含めた梱包が成功することを確認します。
+    /// </summary>
     [Fact]
     public void NuGet警告をエラー扱いにしても三パッケージを作成できます()
     {
@@ -160,6 +188,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>
+    /// ビルド用パッケージに、利用者のビルドへ組み込む props と targets が同梱されることを確認します。
+    /// </summary>
     [Fact]
     public void NuGetパッケージにMSBuild連携のpropsとtargetsを含めます()
     {
@@ -176,6 +207,9 @@ public sealed class MSBuild連携タスクのテスト
             "buildTransitive/Marimo.DocumentAsData.Build.targets"]);
     }
 
+    /// <summary>
+    /// パッケージの参照を追加すると、文書に選べるビルドアクションに DocumentAsData が現れることを確認します。
+    /// </summary>
     [Fact]
     public void パッケージ参照でDocumentAsDataをビルドアクション候補に登録します()
     {
@@ -190,6 +224,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("DocumentAsData");
     }
 
+    /// <summary>
+    /// パッケージ参照で通常ビルドすると、文書型が生成されて利用側のコードから参照できることを確認します。
+    /// </summary>
     [Fact]
     public void パッケージ参照による通常ビルドでコードを自動生成してコンパイルできます()
     {
@@ -205,6 +242,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public partial class BasicStructureDocument : Document");
     }
 
+    /// <summary>
+    /// パッケージ利用時のデザイン時ビルドで、既存の生成物が書き換わらず、元文書との対応が評価されることを確認します。
+    /// </summary>
     [Fact]
     public void パッケージ参照のデザイン時ビルドは再生成せず文書と生成コードを紐づけます()
     {
@@ -236,6 +276,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().NotContain(it => it.EndsWith(".DocumentAsData.g.cs"));
     }
 
+    /// <summary>
+    /// パッケージ利用時に文書を生成対象から外すと、生成済みファイルが残っていてもコンパイルされないことを確認します。
+    /// </summary>
     [Fact]
     public void パッケージ参照で生成対象から外した文書の生成コードはCompileに含めません()
     {
@@ -263,6 +306,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().NotContain(it => it.StartsWith($"{generatedFilePath}|"));
     }
 
+    /// <summary>
+    /// 生成型で読み書きした値を保存後に開き直し、更新前後の値が期待どおりであることを確認します。
+    /// </summary>
     [Fact]
     public void パッケージから生成した型で文書を読み書きして保存後に読み直せます()
     {
@@ -278,6 +324,9 @@ public sealed class MSBuild連携タスクのテスト
             .And.Contain("after:更新後/大阪府");
     }
 
+    /// <summary>
+    /// 利用側で Clean を実行すると生成ソースが削除され、元の文書は保存されることを確認します。
+    /// </summary>
     [Fact]
     public void パッケージ利用プロジェクトのCleanは生成ソースだけを削除して元文書を残します()
     {
@@ -299,6 +348,9 @@ public sealed class MSBuild連携タスクのテスト
         File.Exists(Path.Combine(project.DirectoryPath, "Consumer.cs")).Should().BeTrue();
     }
 
+    /// <summary>
+    /// ビルド用タスク DLL が、利用アプリのアセンブリ参照や配布物に加わらないことを確認します。
+    /// </summary>
     [Fact]
     public void パッケージのビルド用タスクDLLを利用アプリの参照に含めません()
     {
@@ -315,6 +367,9 @@ public sealed class MSBuild連携タスクのテスト
             .And.Contain("DocumentAsData.dll");
     }
 
+    /// <summary>
+    /// SDK 形式プロジェクトのビルドアクションの候補に DocumentAsData が含まれることを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトのビルドアクション候補にDocumentAsDataを登録します()
     {
@@ -329,6 +384,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("DocumentAsData");
     }
 
+    /// <summary>
+    /// PowerShell 経由で dotnet msbuild を起動し、文書の隣に対応する型のソースが出力されることを確認します。
+    /// </summary>
     [Fact]
     public void PowerShellからdotnet_msbuildでコード生成できます()
     {
@@ -343,6 +401,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public partial class BasicStructureDocument : Document");
     }
 
+    /// <summary>
+    /// SDK の通常ビルドだけで文書型を生成し、その型を参照するコードがコンパイルできることを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトの通常ビルドでコードを自動生成してコンパイルできます()
     {
@@ -357,6 +418,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public partial class BasicStructureDocument : Document");
     }
 
+    /// <summary>
+    /// 継承元メンバーの不要な隠蔽に関する警告をエラーにしても、生成ソースをコンパイルできることを確認します。
+    /// </summary>
     [Fact]
     public void 生成コードは不要なnewの警告をエラー扱いにしてもビルドできます()
     {
@@ -369,6 +433,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>
+    /// RootNamespace を設定したプロジェクトで、指定した名前空間に生成型が含まれることを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトのRootNamespaceで生成型を利用できます()
     {
@@ -383,6 +450,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("namespace Sample.Documents;");
     }
 
+    /// <summary>
+    /// 生成対象を登録していない SDK プロジェクトの通常ビルドが成功することを確認します。
+    /// </summary>
     [Fact]
     public void 対象Word文書がないSDK形式プロジェクトも通常ビルドできます()
     {
@@ -394,6 +464,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>
+    /// 生成対象が空ならタスク本体を読み込まなくてもビルドできることを確認します。
+    /// </summary>
     [Fact]
     public void 対象Word文書がなければコード生成タスクを読み込みません()
     {
@@ -410,6 +483,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>
+    /// 通常生成後に辞書を変更してデザイン時コンパイルを実行しても、生成ソースが変わらないことを確認します。
+    /// </summary>
     [Fact]
     public void デザイン時のコンパイルでは辞書が変更されてもコードを再生成しません()
     {
@@ -433,6 +509,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Be(generatedSource);
     }
 
+    /// <summary>
+    /// DesignTimeBuild で既存の生成ソースが Compile に登録されることを確認します。
+    /// </summary>
     [Fact]
     public void PowerShellからdotnet_msbuildのDesignTimeBuildで生成コードを参照できます()
     {
@@ -448,6 +527,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Equal(project.GeneratedFilePathFor(@"Schemas\BasicStructure.docx"));
     }
 
+    /// <summary>
+    /// SDK の既定 Compile と生成ソースの登録が重なっても、評価結果には一件だけ現れることを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトのDesignTimeBuildでは生成コードを既定Compileと重複させません()
     {
@@ -463,6 +545,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Equal(project.GeneratedFilePathFor(@"Schemas\BasicStructure.docx"));
     }
 
+    /// <summary>
+    /// 文書の対象指定を取り消すと、ディスク上に残る生成ソースが Compile から外れることを確認します。
+    /// </summary>
     [Fact]
     public void 生成対象から外した文書の生成コードはコンパイル対象に含めません()
     {
@@ -480,6 +565,9 @@ public sealed class MSBuild連携タスクのテスト
         File.Exists(generatedFilePath).Should().BeTrue();
     }
 
+    /// <summary>
+    /// デザイン時の生成ソースに、親となる文書を示すメタデータが設定されることを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトのDesignTimeBuildでは生成コードを元Word文書へ紐づけます()
     {
@@ -496,6 +584,9 @@ public sealed class MSBuild連携タスクのテスト
                 $"{project.GeneratedFilePathFor(@"Schemas\BasicStructure.docx")}|BasicStructure.docx");
     }
 
+    /// <summary>
+    /// デザイン時に元の文書から対応する生成ソースのファイル名を取得できることを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトのDesignTimeBuildでは元Word文書に生成ファイル名を設定します()
     {
@@ -511,6 +602,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Equal($"{documentFilePath}|BasicStructure.DocumentAsData.g.cs");
     }
 
+    /// <summary>
+    /// 生成済みソースが None と Compile の両方に残らないことを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトのDesignTimeBuildでは生成コードをNone項目と重複させません()
     {
@@ -529,6 +623,9 @@ public sealed class MSBuild連携タスクのテスト
             .And.Contain(documentFilePath);
     }
 
+    /// <summary>
+    /// デザイン時に生成ソースの Content 登録だけが外れ、元文書の登録は維持されることを確認します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトのDesignTimeBuildでは生成コードをContent項目と重複させません()
     {
@@ -546,6 +643,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Equal(documentFilePath);
     }
 
+    /// <summary>
+    /// 通常の項目評価でも生成ソースとその元文書の親子関係を確認できることを検証します。
+    /// </summary>
     [Fact]
     public void SDK形式プロジェクトの通常評価でも生成コードを元Word文書へ紐づけます()
     {
@@ -562,6 +662,9 @@ public sealed class MSBuild連携タスクのテスト
                 $"{project.GeneratedFilePathFor(@"Schemas\BasicStructure.docx")}|BasicStructure.docx");
     }
 
+    /// <summary>
+    /// タスクに渡した文書と同じディレクトリに C# ソースが出力され、結果からそのファイルを取得できることを確認します。
+    /// </summary>
     [Fact]
     public void DocumentAsData項目からWord文書の隣へ生成コードを出力します()
     {
@@ -582,6 +685,9 @@ public sealed class MSBuild連携タスクのテスト
                 "public partial class BasicStructureDocument : Document");
     }
 
+    /// <summary>
+    /// 内容に差がない再生成では出力ファイルの最終更新日時が保たれることを確認します。
+    /// </summary>
     [Fact]
     public void 生成内容が同じ場合は生成ファイルの更新日時を変更しません()
     {
@@ -599,6 +705,9 @@ public sealed class MSBuild連携タスクのテスト
         File.GetLastWriteTimeUtc(generatedFilePath).Should().Be(lastWriteTime);
     }
 
+    /// <summary>
+    /// 生成ファイルの MSBuild 項目から、生成元文書への対応と自動生成フラグを取得できることを確認します。
+    /// </summary>
     [Fact]
     public void 生成コードは元Word文書へ紐づくメタデータを返します()
     {
@@ -615,6 +724,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Be("true");
     }
 
+    /// <summary>
+    /// プロジェクト直下の変換辞書で指定したプロパティ名が生成されることを確認します。
+    /// </summary>
     [Fact]
     public void プロジェクト直下の辞書を使用します()
     {
@@ -636,6 +748,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public string ClientName");
     }
 
+    /// <summary>
+    /// 元文書の隣とプロジェクト直下の辞書に異なる名前がある場合、文書の隣の指定が採用されることを確認します。
+    /// </summary>
     [Fact]
     public void Word文書と同じディレクトリの辞書をプロジェクト直下の辞書より優先します()
     {
@@ -664,6 +779,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public string SameDirectoryClientName");
     }
 
+    /// <summary>
+    /// 辞書だけを書き換えて再生成した場合に、新しいプロパティ名がソースへ反映されることを確認します。
+    /// </summary>
     [Fact]
     public void 辞書を変更して再生成すると生成プロパティ名を更新します()
     {
@@ -695,6 +813,9 @@ public sealed class MSBuild連携タスクのテスト
             .And.NotContain("public string ClientName");
     }
 
+    /// <summary>
+    /// 辞書を削除した後に再生成すると、元名の規定の変換結果に戻ることを確認します。
+    /// </summary>
     [Fact]
     public void 辞書を削除して再生成すると辞書なしのプロパティ名へ戻ります()
     {
@@ -722,6 +843,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.SingleGeneratedSource.Should().Be(sourceWithoutDictionary);
     }
 
+    /// <summary>
+    /// 生成名が衝突するとタスクが失敗し、診断に元文書のパスと衝突情報が含まれることを確認します。
+    /// </summary>
     [Fact]
     public void 生成プロパティ名が衝突した場合は対象文書を示して失敗します()
     {
@@ -739,6 +863,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().BeFalse();
     }
 
+    /// <summary>
+    /// 衝突する元名の片方を辞書で変更すると、エラーなしで別のプロパティを生成できることを確認します。
+    /// </summary>
     [Fact]
     public void 辞書で生成プロパティ名の衝突を解消するとコード生成できます()
     {
@@ -759,6 +886,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.SingleGeneratedSource.Should().Contain("public string CustomerIdDash");
     }
 
+    /// <summary>
+    /// 指定した文書が存在しない場合、タスクが失敗して対象パスをエラーとして報告することを確認します。
+    /// </summary>
     [Fact]
     public void 存在しないWord文書を指定すると対象文書を示して失敗します()
     {
@@ -774,6 +904,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.Errors.Single().Message.Should().NotBeNullOrEmpty();
     }
 
+    /// <summary>
+    /// 名前変換辞書を JSON として読み取れない場合、その辞書のパスがエラーに記録されることを確認します。
+    /// </summary>
     [Fact]
     public void 不正な辞書JSONでは辞書ファイルを示して失敗します()
     {
@@ -790,6 +923,9 @@ public sealed class MSBuild連携タスクのテスト
         tested.Errors.Single().File.Should().Be(dictionaryFilePath);
     }
 
+    /// <summary>
+    /// 異なるフォルダーに同名の文書があっても、それぞれの文書の隣に独立した生成ソースが得られることを確認します。
+    /// </summary>
     [Fact]
     public void 異なるディレクトリにある同名Word文書の生成ファイルは衝突しません()
     {

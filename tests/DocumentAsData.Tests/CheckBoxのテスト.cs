@@ -8,15 +8,20 @@ using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>チェックボックスの識別情報と、保存された状態・表示記号の読み書きを検証します。</summary>
 public class CheckBoxのテスト
 {
+    /// <summary>未チェックのAgreementを持つ固定文書のパスです。</summary>
     static readonly string CheckBoxContentControlPath =
         Path.Combine("TestData", "チェックボックスのContent Control.docx");
+    /// <summary>チェック済みの状態を読み取るための固定文書のパスです。</summary>
     static readonly string CheckedCheckBoxPath =
         Path.Combine("TestData", "チェック済みのチェックボックス.docx");
+    /// <summary>チェックボックスの値をCustom XMLに連結した文書のパスです。</summary>
     static readonly string BoundCheckBoxPath =
         Path.Combine("TestData", "Custom XMLに連結されたチェックボックス.docx");
 
+    /// <summary>列挙したチェックボックスが、開いた文書と同じインスタンスを参照することを確認します。</summary>
     [Fact]
     public void Documentプロパティはチェックボックスが属する文書を取得します()
     {
@@ -28,6 +33,7 @@ public class CheckBoxのテスト
         document.CheckBoxes.Single().Document.Should().BeSameAs(document);
     }
 
+    /// <summary>チェックボックスに付けたAgreementがTagとして読み取れることを確認します。</summary>
     [Fact]
     public void TagプロパティはチェックボックスのTagを取得します()
     {
@@ -39,6 +45,7 @@ public class CheckBoxのテスト
         document.CheckBoxes.Single().Tag.Should().Be("Agreement");
     }
 
+    /// <summary>文字列表現に種類名CheckBoxと、引用符で囲んだAgreementが含まれる書式を確認します。</summary>
     [Fact]
     public void ToStringは種類と引用符で囲んだTagを返します()
     {
@@ -51,6 +58,7 @@ public class CheckBoxのテスト
             "CheckBox { Tag = \"Agreement\" }");
     }
 
+    /// <summary>未チェックの文書ではfalse、チェック済みの文書ではtrueを読み取ることを確認します。</summary>
     [Fact]
     public void IsCheckedプロパティはチェック状態を取得します()
     {
@@ -73,6 +81,7 @@ public class CheckBoxのテスト
         }
     }
 
+    /// <summary>状態要素を持たない有効な文書を開き、チェックボックスがfalseを返すことを確認します。</summary>
     [Fact]
     public void チェック状態要素が省略されたチェックボックスは未チェックです()
     {
@@ -89,6 +98,7 @@ public class CheckBoxのテスト
         document.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
     }
 
+    /// <summary>状態要素があり値だけを省略した有効な文書では、チェックボックスがtrueを返すことを確認します。</summary>
     [Fact]
     public void チェック状態要素の値属性が省略されたチェックボックスはチェック済みです()
     {
@@ -105,6 +115,7 @@ public class CheckBoxのテスト
         document.CheckBoxes["Agreement"].IsChecked.Should().BeTrue();
     }
 
+    /// <summary>Custom XMLに連結されたチェックボックスを読み取るとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結されたチェックボックスの状態は読み取りません()
     {
@@ -117,6 +128,7 @@ public class CheckBoxのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>同じチェックボックスをオン、オフの順に切り替え、それぞれの状態を読み戻せることを確認します。</summary>
     [Fact]
     public void IsCheckedプロパティはチェック状態を設定します()
     {
@@ -133,6 +145,7 @@ public class CheckBoxのテスト
         tested.IsChecked.Should().BeFalse();
     }
 
+    /// <summary>チェック済み記号の値が省略されていても、オンにすると状態がtrueになり、保存先に既定の☒が残ることを確認します。</summary>
     [Fact]
     public void チェック済み表示記号の値属性が省略されていてもチェック状態と既定の表示文字を設定します()
     {
@@ -171,6 +184,7 @@ public class CheckBoxのテスト
         }
     }
 
+    /// <summary>Custom XMLに連結されたチェックボックスの状態を変更するとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結されたチェックボックスの状態は書き込みません()
     {
@@ -184,6 +198,7 @@ public class CheckBoxのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>未チェックの項目をオンにして保存すると、表示文字が文書で指定された☒に変わることを確認します。</summary>
     [Fact]
     public void IsCheckedプロパティはチェック済みの表示文字を設定します()
     {

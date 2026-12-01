@@ -9,17 +9,23 @@ namespace Marimo.DocumentAsData;
 /// </summary>
 sealed class DocumentObjectMapper
 {
+    /// <summary>プロパティの型と、対応する文書項目への読み書きを一組として保持します。</summary>
+    /// <param name="PropertyType">この対応付けで扱うプロパティの型。</param>
+    /// <param name="Read">対象範囲から名前で項目を特定し、その値を返す操作。</param>
+    /// <param name="Write">同じ範囲の項目へ、プロパティから取得した値を設定する操作。</param>
     sealed record ItemMapping(
         Type PropertyType,
         Func<DocumentObjectMapper, string, object> Read,
         Action<DocumentObjectMapper, string, object> Write);
 
+    /// <summary>文字列の読み書きでは、文字列Content ControlのTagとMERGEFIELD名の両方から一致する一件を探します。</summary>
     static readonly ItemMapping stringMapping = new(
         typeof(string),
         (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
         (mapper, name, value) =>
             (mapper.FindValueTarget(name) ?? throw new DocumentMappingException()).Text = (string)value);
 
+    /// <summary>オブジェクトの読み書きで扱う各プロパティ型に、その型の文書項目を読み書きする操作を割り当てます。</summary>
     static readonly ItemMapping[] itemMappings =
     [
         stringMapping,
@@ -89,8 +95,9 @@ sealed class DocumentObjectMapper
     /// </summary>
     /// <typeparam name="T">文書のデータを読み込む型。</typeparam>
     /// <returns>文書内のデータを読み込んだオブジェクト。</returns>
+    /// <exception cref="InvalidOperationException">文字列の読み込み先に対応する項目がないか、名前から対象を一つに決められない場合。</exception>
     /// <exception cref="DocumentMappingException">
-    /// プロパティの型に対応していないか、DateTimeOffsetプロパティに対応する日付選択Content Controlが存在しない場合。
+    /// 未対応のプロパティ型を含む場合、または bool・DateTimeOffset に対応する項目が見つからない場合。
     /// </exception>
     internal T Read<T>()
     {
@@ -111,7 +118,7 @@ sealed class DocumentObjectMapper
     }
 
     /// <summary>
-    /// 同じ名前のContent ControlまたはMERGEFIELDから値を読み込みます。
+    /// 読み込み先のプロパティ型に対応する種類の項目を、指定された名前で読み取ります。
     /// </summary>
     /// <param name="name">読み込む名前。</param>
     /// <param name="propertyType">読み込み先のプロパティ型。</param>
@@ -132,7 +139,7 @@ sealed class DocumentObjectMapper
     /// プロパティの型に対応していない場合。
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// 同じ名前のContent ControlとMERGEFIELDが両方に存在する場合。
+    /// 複数の文書項目がプロパティ名に一致し、対象を一つに決められない場合。
     /// </exception>
     internal void Replace<T>(T data)
     {
@@ -212,11 +219,14 @@ sealed class DocumentObjectMapper
     /// <returns>対応している型の場合は<c>true</c>。</returns>
     static bool IsSupportedPropertyType(Type type) => FindItemMapping(type) is not null;
 
+    /// <summary>型が完全に一致する読み書き規則を取得します。未対応の型をどう扱うかは呼び出し側が決めます。</summary>
+    /// <param name="type">規則を探すプロパティ型または値の実行時型。</param>
+    /// <returns>一致する規則。未対応の型の場合は <see langword="null"/>。</returns>
     static ItemMapping? FindItemMapping(Type type) =>
         itemMappings.FirstOrDefault(it => it.PropertyType == type);
 
     /// <summary>
-    /// 同じ名前の文書項目へ値を書き込みます。
+    /// 値の実行時型から書き込み先の種類を選び、指定された名前の文書項目へ書き込みます。
     /// </summary>
     /// <param name="name">書き込む名前。</param>
     /// <param name="value">書き込む値。</param>

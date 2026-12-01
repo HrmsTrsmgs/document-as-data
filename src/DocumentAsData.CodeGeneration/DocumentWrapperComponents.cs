@@ -303,7 +303,7 @@ static partial class DocumentWrapperComponents
             : $"[DocumentItemName({StringLiteral(itemName)})]{Environment.NewLine}    ";
 
     /// <summary>
-    /// 生成Document型から指定したMERGEFIELDを取得するプロパティ宣言を生成します。
+    /// MERGEFIELDを優先して文書の文字列を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -331,7 +331,7 @@ static partial class DocumentWrapperComponents
         """;
 
     /// <summary>
-    /// 生成Document型から指定したDatePickerを取得するプロパティ宣言を生成します。
+    /// 文書直下の日付入力欄で選択した日時を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -353,7 +353,7 @@ static partial class DocumentWrapperComponents
         """;
 
     /// <summary>
-    /// 生成Document型から指定したCheckBoxを取得するプロパティ宣言を生成します。
+    /// 文書直下のチェックボックスの選択状態を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -375,7 +375,7 @@ static partial class DocumentWrapperComponents
         """;
 
     /// <summary>
-    /// 生成Document型から指定した文字列Content Controlを取得するプロパティ宣言を生成します。
+    /// 文字列Content Controlを優先して文書の文字列を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -430,6 +430,8 @@ static partial class DocumentWrapperComponents
     static string StringLiteral(string value) =>
         "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"").EscapeLineBreaks() + "\"";
 
+    /// <summary>文書の名前をC#の文字列リテラルやXMLコメントに埋め込む際のエスケープを扱います。</summary>
+    /// <param name="self">生成ソースに含める文書の名前またはタグ。</param>
     extension(string self)
     {
         /// <summary>

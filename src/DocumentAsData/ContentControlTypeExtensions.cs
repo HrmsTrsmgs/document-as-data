@@ -10,6 +10,8 @@ namespace Marimo.DocumentAsData;
 /// </summary>
 static class ContentControlTypeExtensions
 {
+    /// <summary>コントロール自身の種類指定に従って、対応する公開コレクションの対象かどうかを判定します。</summary>
+    /// <param name="self">種類を判定するコントロール。</param>
     extension(Wordprocessing.SdtElement self)
     {
         /// <summary>
