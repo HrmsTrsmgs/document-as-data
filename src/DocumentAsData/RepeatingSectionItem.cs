@@ -63,6 +63,11 @@ public class RepeatingSectionItem : ContentControl
     internal void Replace<T>(T data) =>
         objectMapper.Replace(data);
 
+    /// <summary>実行時の型で明細を書き込みます。</summary>
+    /// <param name="data">書き込む明細データ。</param>
+    internal void ReplaceObject(object data) =>
+        objectMapper.Replace(data, data.GetType());
+
     /// <summary>
     /// w15:repeatingSectionItemを持つ明細の枠を内容ごと複製し、各複製を元の明細の直後へ挿入します。
     /// 内側の入力項目だけでなく明細の枠も残すことで、追加分を明細として取得できます。

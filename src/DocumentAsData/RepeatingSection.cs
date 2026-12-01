@@ -58,6 +58,18 @@ public class RepeatingSection : ContentControl
     /// <param name="items">1件以上の、置き換え後の明細データ。</param>
     /// <exception cref="ArgumentException"><paramref name="items"/>に明細データが含まれていません。</exception>
     public void Replace<T>(IEnumerable<T> items)
+        => ReplaceItems(items, (item, data) => item.Replace(data));
+
+    /// <summary>実行時の型を使って明細を置き換えます。</summary>
+    /// <param name="items">置き換え後の明細データ。</param>
+    internal void ReplaceObjects(System.Collections.IEnumerable items) =>
+        ReplaceItems(items.Cast<object>(), (item, data) => item.ReplaceObject(data));
+
+    /// <summary>件数を調整して各明細を書き込みます。</summary>
+    /// <typeparam name="T">明細データの型。</typeparam>
+    /// <param name="items">置き換え後の明細データ。</param>
+    /// <param name="replace">各明細の書き込み操作。</param>
+    void ReplaceItems<T>(IEnumerable<T> items, Action<RepeatingSectionItem, T> replace)
     {
         var dataItems = items.ToArray();
 
@@ -70,7 +82,7 @@ public class RepeatingSection : ContentControl
 
         foreach (var (item, data) in Items.Zip(dataItems))
         {
-            item.Replace(data);
+            replace(item, data);
         }
     }
 

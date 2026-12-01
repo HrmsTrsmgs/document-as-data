@@ -61,6 +61,9 @@ sealed class DocumentObjectMapper
     /// </summary>
     readonly DatePickerCollection datePickers;
 
+    /// <summary>文書全体の繰り返しセクションです。</summary>
+    readonly RepeatingSectionCollection? repeatingSections;
+
     /// <summary>
     /// 指定した文書に対するオブジェクト対応付けを作成します。
     /// </summary>
@@ -68,6 +71,7 @@ sealed class DocumentObjectMapper
     internal DocumentObjectMapper(Document document)
         : this(document.ContentControls, document.MergeFields, document.CheckBoxes, document.DatePickers)
     {
+        repeatingSections = document.RepeatingSections;
     }
 
     /// <summary>
@@ -141,7 +145,12 @@ sealed class DocumentObjectMapper
     /// <exception cref="InvalidOperationException">
     /// 複数の文書項目がプロパティ名に一致し、対象を一つに決められない場合。
     /// </exception>
-    internal void Replace<T>(T data)
+    internal void Replace<T>(T data) => Replace(data, typeof(T));
+
+    /// <summary>指定した型のプロパティを文書へ書き込みます。</summary>
+    /// <param name="data">書き込むデータ。</param>
+    /// <param name="dataType">対応付けるプロパティを持つ型。</param>
+    internal void Replace(object? data, Type dataType)
     {
         // 対応属性で名前が決まらない最初のプロパティを処理するときに、今回の名前解決用の索引を作ります。
         ILookup<string, string>? namesByIdentifier = null;
@@ -155,7 +164,7 @@ sealed class DocumentObjectMapper
         }
 
         var mappings = (
-            from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            from property in dataType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             let attribute = property.GetCustomAttribute<DocumentItemNameAttribute>()
             where attribute is not null || property.GetMethod?.IsPublic == true
             select new
@@ -170,7 +179,8 @@ sealed class DocumentObjectMapper
             throw new DocumentMappingException();
         }
 
-        if (mappings.Any(it => !IsSupportedPropertyType(it.Property.PropertyType)))
+        if (mappings.Any(it => !IsSupportedPropertyType(it.Property.PropertyType)
+            && !(repeatingSections is not null && typeof(System.Collections.IEnumerable).IsAssignableFrom(it.Property.PropertyType))))
         {
             throw new DocumentMappingException();
         }
@@ -182,10 +192,15 @@ sealed class DocumentObjectMapper
 
         foreach (var mapping in mappings)
         {
-            ReplaceValue(
-                mapping.ItemName,
-                // boolとDateTimeOffsetは値型です。stringの実行時のnullも従来どおり書き込み先へ渡します。
-                mapping.Property.GetValue(data)!);
+            if (!IsSupportedPropertyType(mapping.Property.PropertyType))
+            {
+                var items = (System.Collections.IEnumerable)mapping.Property.GetValue(data)!;
+                repeatingSections![mapping.ItemName].ReplaceObjects(items);
+            }
+            else
+            {
+                ReplaceValue(mapping.ItemName, mapping.Property.GetValue(data)!);
+            }
         }
     }
 
