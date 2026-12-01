@@ -7,6 +7,8 @@ namespace Marimo.DocumentAsData.CodeGeneration;
 /// </summary>
 static class CSharpIdentifier
 {
+    /// <summary>文書内の名前を生成用の識別子と衝突判定用の比較キーに変換します。</summary>
+    /// <param name="self">文書上の元名、または比較する生成名。</param>
     extension(string self)
     {
         /// <summary>
@@ -22,7 +24,7 @@ static class CSharpIdentifier
         /// <summary>
         /// 文書内で使用されている名前を、生成コードで使用するC#識別子へ変換します。
         /// </summary>
-        /// <returns>C#識別子として使用できる名前。</returns>
+        /// <returns>生成名の候補。区切り文字だけのASCII名など、単語が残らない場合は空文字列。</returns>
         internal string ToCSharpIdentifier() =>
             EnsureValidIdentifierStart(
                 ContainsNonAscii(self)

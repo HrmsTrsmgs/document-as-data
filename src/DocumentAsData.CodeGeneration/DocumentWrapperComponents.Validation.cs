@@ -2,6 +2,7 @@
 
 namespace Marimo.DocumentAsData.CodeGeneration;
 
+/// <remarks>型付き文書を開く際には、生成元のテンプレートで定義した項目を照合します。その検査コードを <see cref="Validation"/> で組み立てます。</remarks>
 static partial class DocumentWrapperComponents
 {
     /// <summary>

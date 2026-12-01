@@ -39,7 +39,7 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
     /// 指定した名前のMERGEFIELDを取得します。
     /// </summary>
     /// <param name="name">取得するMERGEFIELDの名前。</param>
-    /// <returns>指定した名前のMERGEFIELD。</returns>
+    /// <value>指定した名前で一意に識別できるMERGEFIELD。</value>
     /// <exception cref="KeyNotFoundException">指定した名前のMERGEFIELDが存在しない場合。</exception>
     /// <exception cref="InvalidOperationException">指定した名前のMERGEFIELDが複数存在する場合。</exception>
     public MergeField this[string name] =>
@@ -264,6 +264,7 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
             /// <param name="fieldStart">複合フィールドの開始要素。</param>
             sealed class CollectingInstruction(Wordprocessing.FieldChar fieldStart)
             {
+                /// <summary>命令を読み始めた位置を結果の収集段階へ引き継ぎ、同じフィールドを識別するための開始要素です。</summary>
                 public Wordprocessing.FieldChar FieldStart { get; } = fieldStart;
 
                 /// <summary>

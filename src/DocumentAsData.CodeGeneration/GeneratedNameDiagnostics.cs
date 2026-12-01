@@ -32,9 +32,9 @@ static class GeneratedNameDiagnostics
     /// 開いた文書の生成名を、文書名・プロパティ・明細型名の順に診断します。
     /// </summary>
     /// <param name="filePath">生成元の文書パス。</param>
-    /// <param name="document">診断対象の文書。</param>
+    /// <param name="document">呼び出し元が開いた診断対象の文書。解放は呼び出し元が行います。</param>
     /// <param name="options">名前変換の設定。</param>
-    /// <returns>診断結果。文書の所有権は呼び出し元に残します。</returns>
+    /// <returns>生成名が空の場合や生成先で名前が衝突する場合の診断。</returns>
     internal static CodeGenerationDiagnostic[] Diagnose(
         string filePath,
         Document document,

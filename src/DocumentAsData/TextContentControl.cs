@@ -33,7 +33,7 @@ public class TextContentControl : ContentControl, IDocumentTextItem
     /// プレースホルダー表示中は、表示用文字列ではなく空文字列を返します。
     /// 値を設定すると、プレースホルダー表示状態を解除します。
     /// 読み取り時は、Content Control内の段落をCRLFで区切ります。
-    /// 書き込み時は先頭のテキストの位置に値をまとめ、値の改行は段落内改行として保存します。
+    /// 書き込み時は先頭のテキストの書式で値をまとめ、値の改行は段落内改行として保存します。
     /// 文字列と書式だけの後続段落は除去し、画像や入れ子のコントロールを持つ段落は保持します。
     /// </remarks>
     /// <exception cref="InvalidOperationException">

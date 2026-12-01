@@ -2,8 +2,10 @@
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>繰り返しセクションの列挙順と対象範囲、およびTag検索で一意に特定できる条件を検証します。</summary>
 public class RepeatingSectionCollectionのテスト
 {
+    /// <summary>明細が一件だけでも、外側のItemsが一つの繰り返しセクションとして列挙されることを確認します。</summary>
     [Fact]
     public void RepeatingSectionsは明細が1件でも繰り返しセクションを列挙します()
     {
@@ -19,6 +21,7 @@ public class RepeatingSectionCollectionのテスト
             .Should().Equal("Items");
     }
 
+    /// <summary>ItemsとOptionsが配置されているとき、その順に二つのセクションが列挙されることを確認します。</summary>
     [Fact]
     public void RepeatingSectionsは複数のセクションを文書順に列挙します()
     {
@@ -28,6 +31,7 @@ public class RepeatingSectionCollectionのテスト
         document.RepeatingSections.Select(it => it.Tag).Should().Equal("Items", "Options");
     }
 
+    /// <summary>通常の文字列欄だけを持つ文書では、繰り返しセクションの一覧が空になることを確認します。</summary>
     [Fact]
     public void RepeatingSectionsは通常のContentControlを含めません()
     {
@@ -36,6 +40,7 @@ public class RepeatingSectionCollectionのテスト
         document.RepeatingSections.Should().BeEmpty();
     }
 
+    /// <summary>異なるTagのセクションが並ぶ文書から、Optionsを指定して目的のセクションを選べることを確認します。</summary>
     [Fact]
     public void RepeatingSectionsはTagでセクションを取得します()
     {
@@ -45,6 +50,7 @@ public class RepeatingSectionCollectionのテスト
         document.RepeatingSections["Options"].Tag.Should().Be("Options");
     }
 
+    /// <summary>存在しないTagでセクションを検索するとKeyNotFoundExceptionになることを確認します。</summary>
     [Fact]
     public void RepeatingSectionsは存在しないTagで失敗します()
     {
@@ -56,6 +62,7 @@ public class RepeatingSectionCollectionのテスト
         action.Should().Throw<KeyNotFoundException>();
     }
 
+    /// <summary>同じTagのセクションが複数あると、Tag検索でInvalidOperationExceptionになることを確認します。</summary>
     [Fact]
     public void RepeatingSectionsは同じTagのセクションが複数あると失敗します()
     {
@@ -67,6 +74,7 @@ public class RepeatingSectionCollectionのテスト
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>Tagのないセクションが混在しても、列挙されるのはTagを持つItemsだけであることを確認します。</summary>
     [Fact]
     public void RepeatingSectionsはTagのないセクションを列挙しません()
     {

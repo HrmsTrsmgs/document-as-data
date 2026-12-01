@@ -2,25 +2,33 @@
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>単純・複合形式のMERGEFIELDを文書順に列挙し、フィールド命令から名前を識別して検索する契約を検証します。</summary>
 public class MergeFieldCollectionのテスト
 {
+    /// <summary>CustomerNameとAddressを単純形式で配置した文書のパスです。</summary>
     static readonly string TestFilePath =
         Path.Combine("TestData", "単純形式のMERGEFIELD.docx");
+    /// <summary>CustomerNameを複数配置し、名前から一意に選べない文書のパスです。</summary>
     static readonly string DuplicateMergeFieldsPath =
         Path.Combine("TestData", "同名のMERGEFIELD.docx");
+    /// <summary>名前を引用符で囲み、MERGEFORMATを付けた複合フィールドの文書のパスです。</summary>
     static readonly string StandardComplexMergeFieldPath =
         Path.Combine(
             "TestData",
             "Word標準の書式維持スイッチを持つ複合MERGEFIELD.docx");
+    /// <summary>引用符のない名前の後にMERGEFORMATが続く複合フィールドの文書のパスです。</summary>
     static readonly string UnquotedComplexMergeFieldPath =
         Path.Combine(
             "TestData",
             "引用符なしの書式維持スイッチを持つ複合MERGEFIELD.docx");
+    /// <summary>CustomerNameとAddressを複合形式で順番に配置した文書のパスです。</summary>
     static readonly string MultipleComplexMergeFieldsPath =
         Path.Combine("TestData", "複数の複合MERGEFIELD.docx");
+    /// <summary>差し込み項目と区別するためのDATEフィールドを持つ文書のパスです。</summary>
     static readonly string DateFieldPath =
         Path.Combine("TestData", "DATEフィールド.docx");
 
+    /// <summary>単純形式の文書からCustomerName、Addressの順に名前を取得できることを確認します。</summary>
     [Fact]
     public void MergeFieldsは文書内のMERGEFIELDを列挙します()
     {
@@ -31,6 +39,7 @@ public class MergeFieldCollectionのテスト
             .Should().Equal("CustomerName", "Address");
     }
 
+    /// <summary>名前の一部として記録した引用符を保持し、CustomerとNameの間に引用符を一つ読み取ることを確認します。</summary>
     [Fact]
     public void MergeFieldsは引用符を含む名前を読み取ります()
     {
@@ -41,6 +50,7 @@ public class MergeFieldCollectionのテスト
         document.MergeFields.Single().Name.Should().Be("Customer\"Name");
     }
 
+    /// <summary>CustomerNameを指定して取得した項目の名前がCustomerNameであることを確認します。</summary>
     [Fact]
     public void MergeFieldsは名前からMERGEFIELDを取得します()
     {
@@ -49,6 +59,7 @@ public class MergeFieldCollectionのテスト
         document.MergeFields["CustomerName"].Name.Should().Be("CustomerName");
     }
 
+    /// <summary>列挙したCustomerNameを名前で引き直したとき、同じインスタンスが返ることを確認します。</summary>
     [Fact]
     public void MergeFieldsは列挙と名前検索で同じMERGEFIELDを返します()
     {
@@ -62,6 +73,7 @@ public class MergeFieldCollectionのテスト
         document.MergeFields["CustomerName"].Should().BeSameAs(enumerated);
     }
 
+    /// <summary>指定した名前のフィールドがなければKeyNotFoundExceptionになることを確認します。</summary>
     [Fact]
     public void MergeFieldsは存在しない名前を指定した場合に失敗します()
     {
@@ -72,6 +84,7 @@ public class MergeFieldCollectionのテスト
         action.Should().Throw<KeyNotFoundException>();
     }
 
+    /// <summary>CustomerNameが複数ある文書で名前を検索するとInvalidOperationExceptionになることを確認します。</summary>
     [Fact]
     public void MergeFieldsは同名のMERGEFIELDが複数存在する場合に失敗します()
     {
@@ -82,6 +95,7 @@ public class MergeFieldCollectionのテスト
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>引用符で囲んだ名前の後にMERGEFORMATが続いても、名前はCustomerNameだけであることを確認します。</summary>
     [Fact]
     public void MergeFieldsはMERGEFORMATスイッチをMERGEFIELD名に含めません()
     {
@@ -96,6 +110,7 @@ public class MergeFieldCollectionのテスト
         document.MergeFields.Single().Name.Should().Be("CustomerName");
     }
 
+    /// <summary>引用符なしのCustomerNameにMERGEFORMATが続いても、スイッチが名前に含まれないことを確認します。</summary>
     [Fact]
     public void MergeFieldsは引用符なしの名前にMERGEFORMATスイッチを含めません()
     {
@@ -109,6 +124,7 @@ public class MergeFieldCollectionのテスト
         document.MergeFields.Single().Name.Should().Be("CustomerName");
     }
 
+    /// <summary>複合形式のCustomerNameとAddressが、配置した順に別々の項目として返ることを確認します。</summary>
     [Fact]
     public void MergeFieldsは複数の複合MERGEFIELDを文書内の順序で列挙します()
     {
@@ -125,6 +141,7 @@ public class MergeFieldCollectionのテスト
             .Should().Equal("CustomerName", "Address");
     }
 
+    /// <summary>DATEフィールドだけの文書からはMERGEFIELDが列挙されないことを確認します。</summary>
     [Fact]
     public void MergeFieldsはDATEフィールドを列挙しません()
     {

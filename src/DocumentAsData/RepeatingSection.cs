@@ -45,13 +45,14 @@ public class RepeatingSection : ContentControl
     /// 各明細の名前付き項目を、指定した型へ対応付けて読み込みます。
     /// </summary>
     /// <typeparam name="T">明細1件分のデータを読み込む型。</typeparam>
-    /// <returns>文書順に読み込んだ明細データ。</returns>
+    /// <returns>呼び出し時の明細を対象とし、列挙時に各明細の値を文書順に読み取るシーケンス。</returns>
     public IEnumerable<T> Read<T>() =>
         from item in Items
         select item.Read<T>();
 
     /// <summary>
     /// 明細の内容と件数を、指定したデータで置き換えます。
+    /// 件数を増やす場合は既存の最後の明細をひな型にし、減らす場合は末尾から取り除きます。
     /// </summary>
     /// <typeparam name="T">明細1件分のデータを保持する型。</typeparam>
     /// <param name="items">1件以上の、置き換え後の明細データ。</param>

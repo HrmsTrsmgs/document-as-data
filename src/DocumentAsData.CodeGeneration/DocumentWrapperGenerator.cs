@@ -9,8 +9,11 @@ public static class DocumentWrapperGenerator
     /// 指定したWord文書からC#ソースコードを生成します。
     /// </summary>
     /// <param name="filePath">生成元のWord文書のパス。</param>
-    /// <param name="configure">コード生成設定を変更する処理。</param>
-    /// <returns>生成されたC#ソースコード。</returns>
+    /// <param name="configure">名前空間や名前の対応表を設定する処理。省略すると既定の設定を使います。</param>
+    /// <returns>生成したソースファイルごとのC#コード。文書型と対応するデータ型を含みます。</returns>
+    /// <remarks>生成名を事前に診断するには、同じ文書と設定で <see cref="GenerateDiagnostics"/> を呼び出します。</remarks>
+    /// <exception cref="FileNotFoundException">指定した文書ファイルが見つからない場合。</exception>
+    /// <exception cref="InvalidDataException">指定した文書ファイルが空の場合。</exception>
     public static string[] GenerateSources(
         string filePath,
         Action<CodeGenerationOptions>? configure = null)
@@ -26,11 +29,13 @@ public static class DocumentWrapperGenerator
     }
 
     /// <summary>
-    /// 指定したWord文書を解析し、コード生成前に検出できる問題を診断します。
+    /// 生成する型やプロパティの名前について、空の生成名やメンバー名の衝突を診断します。
     /// </summary>
     /// <param name="filePath">診断対象のWord文書のパス。</param>
-    /// <param name="configure">コード生成設定を変更する処理。</param>
-    /// <returns>検出された診断情報。</returns>
+    /// <param name="configure">名前空間や名前の対応表を設定する処理。省略すると既定の設定を使います。</param>
+    /// <returns>検出した名前ごとの診断。問題が見つからなければ空の配列。</returns>
+    /// <exception cref="FileNotFoundException">指定した文書ファイルが見つからない場合。</exception>
+    /// <exception cref="InvalidDataException">指定した文書ファイルが空の場合。</exception>
     public static CodeGenerationDiagnostic[] GenerateDiagnostics(
         string filePath,
         Action<CodeGenerationOptions>? configure = null)

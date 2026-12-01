@@ -7,6 +7,8 @@ namespace Marimo.DocumentAsData;
 /// </summary>
 static class ContentControlTagExtensions
 {
+    /// <summary>コントロール自身に付いた Tag を使って、列挙対象の選別と名前検索を行います。</summary>
+    /// <param name="self">Tag の有無または値を調べるコントロール。</param>
     extension(Wordprocessing.SdtElement self)
     {
         /// <summary>
@@ -18,7 +20,7 @@ static class ContentControlTagExtensions
         /// <summary>
         /// このContent ControlのTagを取得します。
         /// </summary>
-        /// <returns>Tagの値。</returns>
+        /// <value>このコントロールのTag文字列。</value>
         /// <exception cref="InvalidOperationException">
         /// Tagの値が欠落しているか、Tagが複数存在する場合。
         /// </exception>

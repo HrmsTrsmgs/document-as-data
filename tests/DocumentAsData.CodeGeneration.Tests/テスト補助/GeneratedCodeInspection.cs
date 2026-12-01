@@ -43,6 +43,10 @@ static class GeneratedCodeInspection
     internal static Assembly AssemblyFrom(IEnumerable<string> sources) =>
         GeneratedSourceCompiler.Compile(sources);
 
+    /// <summary>
+    /// コンパイルした結果から、既定の名前空間に生成された型を取得するための拡張です。
+    /// </summary>
+    /// <param name="self">生成コードをコンパイルしたアセンブリ。</param>
     extension(Assembly self)
     {
         /// <summary>
@@ -50,11 +54,16 @@ static class GeneratedCodeInspection
         /// </summary>
         /// <param name="typeName">既定名前空間を除いた生成型名。</param>
         /// <returns>指定した生成型。</returns>
+        /// <exception cref="InvalidOperationException">既定の名前空間に指定した型が存在しない場合。</exception>
         internal Type GeneratedType(string typeName) =>
             self.GetType($"{NamespaceName}.{typeName}")
                 ?? throw new InvalidOperationException(typeName);
     }
 
+    /// <summary>
+    /// 生成した型の公開静的メソッドを、コンパイル時に型名を持たないテストから呼び出すための拡張です。
+    /// </summary>
+    /// <param name="self">テスト対象の生成型。</param>
     extension(Type self)
     {
         /// <summary>
@@ -64,6 +73,7 @@ static class GeneratedCodeInspection
         /// <param name="methodName">呼び出すメソッド名。</param>
         /// <param name="arguments">メソッドへ渡す引数。</param>
         /// <returns>指定した型として扱う呼び出し結果。</returns>
+        /// <exception cref="InvalidOperationException">呼び出しの結果を指定した型として取得できない場合。</exception>
         internal T InvokeStaticMethod<T>(
             string methodName,
             params object?[] arguments) =>

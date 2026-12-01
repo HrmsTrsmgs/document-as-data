@@ -9,16 +9,21 @@ using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>日付選択欄が保持する日時と時差、および文書の書式や言語に従って保存する表示文字列を検証します。</summary>
 public class DatePickerのテスト
 {
+    /// <summary>DeliveryDateに入力済みの日時がある文書のパスです。</summary>
     static readonly string DatePickerContentControlPath =
         Path.Combine("TestData", "日付選択のContent Control.docx");
 
+    /// <summary>日時にUTCとの時差が明記された日付選択欄を持つ文書のパスです。</summary>
     static readonly string OffsetDatePickerContentControlPath =
         Path.Combine("TestData", "時差付き日付選択Content Control.docx");
+    /// <summary>日付選択欄の値をCustom XMLに連結した文書のパスです。</summary>
     static readonly string BoundDatePickerPath =
         Path.Combine("TestData", "Custom XMLに連結された日付選択Content Control.docx");
 
+    /// <summary>列挙した日付選択欄が開いた文書と同じインスタンスを参照することを確認します。</summary>
     [Fact]
     public void Documentプロパティは日付選択ContentControlが属する文書を取得します()
     {
@@ -30,6 +35,7 @@ public class DatePickerのテスト
         document.DatePickers.Single().Document.Should().BeSameAs(document);
     }
 
+    /// <summary>文書に付けたDeliveryDateが日付選択欄のTagとして読み取れることを確認します。</summary>
     [Fact]
     public void Tagプロパティは日付選択ContentControlのTagを取得します()
     {
@@ -41,6 +47,7 @@ public class DatePickerのテスト
         document.DatePickers.Single().Tag.Should().Be("DeliveryDate");
     }
 
+    /// <summary>文字列表現が種類名DatePickerと引用符で囲んだDeliveryDateを示すことを確認します。</summary>
     [Fact]
     public void ToStringは種類と引用符で囲んだTagを返します()
     {
@@ -53,6 +60,7 @@ public class DatePickerのテスト
             "DatePicker { Tag = \"DeliveryDate\" }");
     }
 
+    /// <summary>保存済みの日時を読み取ると、2026年9月4日午前0時（UTC）に対応する値が返ることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付選択ContentControlの日時を取得します()
     {
@@ -73,6 +81,7 @@ public class DatePickerのテスト
                     TimeSpan.Zero));
     }
 
+    /// <summary>Custom XMLに連結された日付選択欄を読み取るとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結された日付選択の日時は読み取りません()
     {
@@ -85,6 +94,7 @@ public class DatePickerのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>UTCより9時間進んだ日時を読み取ったとき、元の瞬間と時差の両方が維持されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティはfullDateの時差を保持します()
     {
@@ -109,6 +119,7 @@ public class DatePickerのテスト
         actual.Offset.Should().Be(expected.Offset);
     }
 
+    /// <summary>日時の設定直後に読み戻すと、設定した瞬間と時差の両方が維持されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付選択ContentControlの日時を設定します()
     {
@@ -132,6 +143,7 @@ public class DatePickerのテスト
         tested.SelectedDateTime.Offset.Should().Be(value.Offset);
     }
 
+    /// <summary>Custom XMLに連結された日付選択欄の日時を変更するとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結された日付選択の日時は書き込みません()
     {
@@ -146,6 +158,7 @@ public class DatePickerのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>日時も表示文字列も空の欄に初めて日時を設定し、その値を取得できることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは未入力のコントロールに日時を設定できます()
     {
@@ -164,6 +177,7 @@ public class DatePickerのテスト
         tested.SelectedDateTime.Should().Be(value);
     }
 
+    /// <summary>案内文だけの欄に日時を入力して保存すると、日時と時差、日付の表示文字列が残り、案内表示が解除されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティはプレースホルダー表示中の未入力欄に日時を保存してプレースホルダー状態を解除します()
     {
@@ -220,6 +234,7 @@ public class DatePickerのテスト
         }
     }
 
+    /// <summary>MM-YYYY書式に2026年12月を設定すると、保存した表示文字列が「12-2026」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティはMMYYYY形式の年を四桁で表示します()
     {
@@ -234,6 +249,7 @@ public class DatePickerのテスト
             .Should().Be("12-2026");
     }
 
+    /// <summary>単一引用符で囲んだYYYYはそのまま残り、引用符の外のYYYYは2026になることを保存先で確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは引用された文字列を残して大文字の年指定を表示します()
     {
@@ -248,6 +264,7 @@ public class DatePickerのテスト
             .Should().Be("YYYY 2026/12/31");
     }
 
+    /// <summary>yyyy/MM/ddの欄に2026年12月31日を設定すると、保存先の表示が「2026/12/31」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示形式に従った日付文字列を設定します()
     {
@@ -259,6 +276,8 @@ public class DatePickerのテスト
             .Should().Be("2026/12/31");
     }
 
+    /// <summary>yyとYYのいずれでも、2006年の表示に先頭のゼロを含む「06」が保存されることを確認します。</summary>
+    /// <param name="fileName">対象の表示書式を持つ固定文書のファイル名です。</param>
     [Theory]
     [InlineData("表示形式が小文字の二桁年の日付選択Content Control.docx")]
     [InlineData("表示形式が大文字の二桁年の日付選択Content Control.docx")]
@@ -274,6 +293,7 @@ public class DatePickerのテスト
             .Should().Be("06");
     }
 
+    /// <summary>YYYY/MM/DDの大文字のDDが日として解釈され、保存した表示が「2026/12/31」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは大文字の日指定を日として表示します()
     {
@@ -287,6 +307,9 @@ public class DatePickerのテスト
             .Should().Be("2026/12/31");
     }
 
+    /// <summary>英語表示でDDDを指定した木曜日がThu、DDDDを指定した木曜日がThursdayとして保存されることを確認します。</summary>
+    /// <param name="fileName">対象の表示書式を持つ固定文書のファイル名です。</param>
+    /// <param name="expectedText">設定後に文書へ保存される表示文字列です。</param>
     [Theory]
     [InlineData("表示形式がDDDで英語の曜日を表示する日付選択Content Control.docx", "Thu")]
     [InlineData("表示形式がDDDDで英語の曜日を表示する日付選択Content Control.docx", "Thursday")]
@@ -302,6 +325,7 @@ public class DatePickerのテスト
             .Should().Be(expectedText);
     }
 
+    /// <summary>M/dとMM/ddで同じ2月3日を表示し、「2/3 02/03」と保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは月と日の桁数指定に従ってゼロ埋めします()
     {
@@ -315,6 +339,7 @@ public class DatePickerのテスト
             .Should().Be("2/3 02/03");
     }
 
+    /// <summary>英語の2月をMMMとMMMMで表示すると、略称と正式名が「Feb February」と並ぶことを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示言語に従った月名を表示します()
     {
@@ -328,6 +353,7 @@ public class DatePickerのテスト
             .Should().Be("Feb February");
     }
 
+    /// <summary>日本語の木曜日をdddとddddで表示すると、略称と正式名が「木 木曜日」と並ぶことを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示言語に従った曜日名を表示します()
     {
@@ -341,6 +367,9 @@ public class DatePickerのテスト
             .Should().Be("木 木曜日");
     }
 
+    /// <summary>午前5時と午後5時をh、hh、H、HHで表示し、時間制と桁数をそれぞれ反映することを確認します。</summary>
+    /// <param name="hour">設定する時刻の時を24時間制で指定します。</param>
+    /// <param name="expectedText">設定後に文書へ保存される表示文字列です。</param>
     [Theory]
     [InlineData(5, "5 05 5 05")]
     [InlineData(17, "5 05 17 17")]
@@ -356,6 +385,7 @@ public class DatePickerのテスト
             .Should().Be(expectedText);
     }
 
+    /// <summary>月のMと分のmを区別し、分と秒の繰り返し数に応じて「2 4 04 5 05」と保存することを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは分と秒の桁数指定に従って表示します()
     {
@@ -369,6 +399,9 @@ public class DatePickerのテスト
             .Should().Be("2 4 04 5 05");
     }
 
+    /// <summary>am/pmとAM/PMのどちらでも、5時には「午前」、17時には「午後」が保存されることを確認します。</summary>
+    /// <param name="hour">設定する時刻の時を24時間制で指定します。</param>
+    /// <param name="expectedText">設定後に文書へ保存される表示文字列です。</param>
     [Theory]
     [InlineData(5, "午前 午前")]
     [InlineData(17, "午後 午後")]
@@ -385,6 +418,9 @@ public class DatePickerのテスト
             .Should().Be(expectedText);
     }
 
+    /// <summary>書式がd、M、hの一文字なら、指定した日、月、時だけが保存先に表示されることを確認します。</summary>
+    /// <param name="fileName">対象の表示書式を持つ固定文書のファイル名です。</param>
+    /// <param name="expectedText">設定後に文書へ保存される表示文字列です。</param>
     [Theory]
     [InlineData("日だけを一文字の書式で表示する日付選択Content Control.docx", "3")]
     [InlineData("月だけを一文字の書式で表示する日付選択Content Control.docx", "2")]
@@ -401,6 +437,7 @@ public class DatePickerのテスト
             .Should().Be(expectedText);
     }
 
+    /// <summary>ドイツ語の欄でも、yyyy/MM/ddに明記したスラッシュが保存先に残ることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式のスラッシュを地域別の区切り文字へ変更しません()
     {
@@ -414,6 +451,7 @@ public class DatePickerのテスト
             .Should().Be("2026/12/31");
     }
 
+    /// <summary>フィンランド語の欄でも、HH:mm:ssに明記したコロンが保存先に残ることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは時刻書式のコロンを地域別の区切り文字へ変更しません()
     {
@@ -427,6 +465,7 @@ public class DatePickerのテスト
             .Should().Be("17:04:05");
     }
 
+    /// <summary>対にならない単一引用符が文字として残り、それに続くyyが二桁の年として表示されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式内の閉じられていない単一引用符を表示します()
     {
@@ -441,6 +480,7 @@ public class DatePickerのテスト
             .Should().Be("17:04 Dec-31, '26");
     }
 
+    /// <summary>単一引用符で囲んだパスのバックスラッシュが、そのまま保存先の文字列に残ることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の単一引用符内のバックスラッシュを表示します()
     {
@@ -455,6 +495,7 @@ public class DatePickerのテスト
             .Should().Be(@"C:\Temp 2027");
     }
 
+    /// <summary>日付の区切りに指定したバックスラッシュが残り、続く月・日の記号も数値になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の引用符外のバックスラッシュを表示します()
     {
@@ -468,6 +509,7 @@ public class DatePickerのテスト
             .Should().Be(@"2027\12\31");
     }
 
+    /// <summary>YYYYを囲む二重引用符が表示に残り、その内側の年も2027に置き換わることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の二重引用符を表示し内側の年も変換します()
     {
@@ -482,6 +524,7 @@ public class DatePickerのテスト
             .Should().Be("\"2027\" 2027");
     }
 
+    /// <summary>MMMMMで12月を表示すると、英語の月名に月番号を続けたDecember12が保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは五つの月書式記号で月名と月番号を続けて表示します()
     {
@@ -495,6 +538,7 @@ public class DatePickerのテスト
             .Should().Be("December12");
     }
 
+    /// <summary>MMMMMMで2月を表示すると、英語の月名に二桁の番号を続けたFebruary02が保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは六つの月書式記号で月名と二桁の月番号を続けて表示します()
     {
@@ -508,6 +552,7 @@ public class DatePickerのテスト
             .Should().Be("February02");
     }
 
+    /// <summary>dddddで水曜日の3日を表示すると、曜日名に日を続けたWednesday3が保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは五つの日書式記号で曜日名と日番号を続けて表示します()
     {
@@ -521,6 +566,7 @@ public class DatePickerのテスト
             .Should().Be("Wednesday3");
     }
 
+    /// <summary>DDDDDでも、水曜日の3日が正式な曜日名と日の組み合わせWednesday3になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは五つの大文字の日書式記号で曜日名と日番号を続けて表示します()
     {
@@ -534,6 +580,7 @@ public class DatePickerのテスト
             .Should().Be("Wednesday3");
     }
 
+    /// <summary>ddddddで水曜日の3日を表示すると、曜日名に二桁の日を続けたWednesday03が保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは六つの日書式記号で曜日名と二桁の日番号を続けて表示します()
     {
@@ -547,6 +594,7 @@ public class DatePickerのテスト
             .Should().Be("Wednesday03");
     }
 
+    /// <summary>DDDDDDでも、水曜日の3日が正式な曜日名と二桁の日の組み合わせWednesday03になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは六つの大文字の日書式記号で曜日名と二桁の日番号を続けて表示します()
     {
@@ -560,6 +608,7 @@ public class DatePickerのテスト
             .Should().Be("Wednesday03");
     }
 
+    /// <summary>日付の区切りに指定したパーセント記号が、年月日の間にそのまま保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式のパーセントを表示に残します()
     {
@@ -573,6 +622,7 @@ public class DatePickerのテスト
             .Should().Be("2027%02%03");
     }
 
+    /// <summary>日付書式の末尾のfが、そのまま小文字のfとして保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の小文字fを表示に残します()
     {
@@ -592,6 +642,7 @@ public class DatePickerのテスト
     // Wordのカレンダーから2026-09-03を選択し、fullDateの更新とw:tの表示を確認しています。
     // 固定DOCXには同じ設定の最小OOXMLを保存し、公開APIから設定・保存した表示文字列を検証します。
 
+    /// <summary>yyyyyで2027年を表示すると、四桁年と下二桁を連結した「202727」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは五つの小文字年記号で四桁年と下二桁を続けて表示します()
     {
@@ -604,6 +655,7 @@ public class DatePickerのテスト
             .Should().Be("202727");
     }
 
+    /// <summary>YYYYYでも、2027年が四桁年と下二桁の組み合わせ「202727」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは五つの大文字年記号で四桁年と下二桁を続けて表示します()
     {
@@ -616,6 +668,7 @@ public class DatePickerのテスト
             .Should().Be("202727");
     }
 
+    /// <summary>午前0時のhhhは十二時間制のhhとhの組み合わせとなり、保存先の表示が「1212」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは三つの十二時間制の時記号で二桁と一桁の時を続けて表示します()
     {
@@ -628,6 +681,7 @@ public class DatePickerのテスト
             .Should().Be("1212");
     }
 
+    /// <summary>午前0時のHHHは二十四時間制のHHとHの組み合わせとなり、保存先の表示が「000」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは三つの二十四時間制の時記号で二桁と一桁の時を続けて表示します()
     {
@@ -640,6 +694,7 @@ public class DatePickerのテスト
             .Should().Be("000");
     }
 
+    /// <summary>0分のmmmはmmとmの組み合わせとなり、保存先の表示が「000」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは三つの分記号で二桁と一桁の分を続けて表示します()
     {
@@ -652,6 +707,7 @@ public class DatePickerのテスト
             .Should().Be("000");
     }
 
+    /// <summary>0秒のsssはssとsの組み合わせとなり、保存先の表示が「000」になることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは三つの秒記号で二桁と一桁の秒を続けて表示します()
     {
@@ -664,6 +720,7 @@ public class DatePickerのテスト
             .Should().Be("000");
     }
 
+    /// <summary>日付書式の末尾のFが、そのまま大文字のFとして保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の大文字Fを表示に残します()
     {
@@ -676,6 +733,7 @@ public class DatePickerのテスト
             .Should().Be("2027-02-03 F");
     }
 
+    /// <summary>日付書式の末尾のKが、時差に変換されず文字Kとして保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の大文字Kを表示に残します()
     {
@@ -688,6 +746,7 @@ public class DatePickerのテスト
             .Should().Be("2027-02-03 K");
     }
 
+    /// <summary>日付書式の末尾のzzzが、時差に変換されず三文字とも保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の三つの小文字zを表示に残します()
     {
@@ -700,6 +759,7 @@ public class DatePickerのテスト
             .Should().Be("2027-02-03 zzz");
     }
 
+    /// <summary>日付書式の末尾のtが、午前午後の記号に変換されず文字tとして保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の小文字tを表示に残します()
     {
@@ -712,6 +772,7 @@ public class DatePickerのテスト
             .Should().Be("2027-02-03 t");
     }
 
+    /// <summary>日付書式の末尾のttが、午前午後の記号に変換されず二文字とも保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日付書式の二つの小文字tを表示に残します()
     {
@@ -724,6 +785,7 @@ public class DatePickerのテスト
             .Should().Be("2027-02-03 tt");
     }
 
+    /// <summary>書式を省略した日本語の欄では、2027年2月3日が「2027/02/03」と保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示形式を省略すると日本語の短い日付形式で表示します()
     {
@@ -736,6 +798,7 @@ public class DatePickerのテスト
             .Should().Be("2027/02/03");
     }
 
+    /// <summary>書式を省略した英語の欄では、2027年2月3日が「2/3/2027」と保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示形式を省略すると英語の短い日付形式で表示します()
     {
@@ -748,6 +811,7 @@ public class DatePickerのテスト
             .Should().Be("2/3/2027");
     }
 
+    /// <summary>欄の表示言語を省略したとき、表示文字を置くrunの英語指定に従い2月がFebruaryになることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示言語を省略するとrunの言語で月名を表示します()
     {
@@ -760,6 +824,7 @@ public class DatePickerのテスト
             .Should().Be("February");
     }
 
+    /// <summary>欄とrunの言語を省略したとき、文字スタイルの英語指定に従い2月がFebruaryになることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示言語を省略すると文字スタイルの言語で月名を表示します()
     {
@@ -772,6 +837,7 @@ public class DatePickerのテスト
             .Should().Be("February");
     }
 
+    /// <summary>欄、run、文字スタイルに言語がないとき、文書の既定言語に従い2月がFebruaryになることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示言語を省略すると文書既定の言語で月名を表示します()
     {
@@ -794,6 +860,7 @@ public class DatePickerのテスト
         }
     }
 
+    /// <summary>暦の指定がなくても、西暦の書式を指定した欄に「2027/02/03」が保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは暦を省略しても西暦の年月日を表示します()
     {
@@ -806,6 +873,7 @@ public class DatePickerのテスト
             .Should().Be("2027/02/03");
     }
 
+    /// <summary>日本の暦を指定した欄でも、西暦の年月日書式には「2027/02/03」が保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは日本の暦を指定しても西暦の書式で年月日を表示します()
     {
@@ -818,6 +886,7 @@ public class DatePickerのテスト
             .Should().Be("2027/02/03");
     }
 
+    /// <summary>表示形式の属性が空文字でも、英語の短い日付形式「2/3/2027」が保存されることを確認します。</summary>
     [Fact]
     public void SelectedDateTimeプロパティは表示形式が空文字なら表示言語の短い日付形式を使います()
     {
@@ -833,6 +902,9 @@ public class DatePickerのテスト
     /// <summary>
     /// 日付選択の日時を設定して別ファイルへ保存し、本文のw:tに記録された表示を読み取ります。
     /// </summary>
+    /// <param name="sourcePath">日付選択欄と表示文字列が一つずつある固定文書のパスです。</param>
+    /// <param name="selectedDateTime">欄に設定する時差付きの日時です。</param>
+    /// <returns>別名で保存した文書の本文から取得した表示文字列です。</returns>
     static string ReadSavedDisplayText(string sourcePath, DateTimeOffset selectedDateTime)
     {
         var outputPath = TestDocument.CreateOutputPath();

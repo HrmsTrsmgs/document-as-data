@@ -2,47 +2,68 @@
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>文字列Content Controlを列挙・検索する範囲と、他の種類や重複するTagの扱いを検証します。</summary>
 public class ContentControlCollectionのテスト
 {
+    /// <summary>どのTagも検索で見つからない空の文書のパスです。</summary>
     static readonly string EmptyDocumentPath =
         Path.Combine("TestData", "空の文書.docx");
+    /// <summary>文字列欄CustomerNameを一件だけ持つ文書のパスです。</summary>
     static readonly string ContentControlPath =
         Path.Combine("TestData", "単一のContent Control.docx");
+    /// <summary>CustomerNameとAddressがこの順に並ぶ文書のパスです。</summary>
     static readonly string ContentControlsPath =
         Path.Combine("TestData", "複数のContent Control.docx");
+    /// <summary>Tagの有無が異なる文字列欄を一緒に列挙するための文書のパスです。</summary>
     static readonly string ContentControlsWithoutTagPath =
         Path.Combine("TestData", "Tagなしを含むContent Control.docx");
+    /// <summary>Outerの中にInnerがある文書のパスです。</summary>
     static readonly string NestedContentControlsPath =
         Path.Combine("TestData", "ネストしたContent Control.docx");
+    /// <summary>文字列欄のTagを一意に特定できない文書のパスです。</summary>
     static readonly string DuplicateContentControlsPath =
         Path.Combine("TestData", "同じTagのContent Control.docx");
+    /// <summary>チェックボックスを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string CheckBoxContentControlPath =
         Path.Combine("TestData", "チェックボックスのContent Control.docx");
+    /// <summary>日付選択欄を含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string DateContentControlPath =
         Path.Combine("TestData", "日付選択のContent Control.docx");
+    /// <summary>画像欄を含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string PictureContentControlPath =
         Path.Combine("TestData", "画像のContent Control.docx");
+    /// <summary>ドロップダウンリストを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string DropDownListContentControlPath =
         Path.Combine("TestData", "ドロップダウンリストのContent Control.docx");
+    /// <summary>コンボボックスを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string ComboBoxContentControlPath =
         Path.Combine("TestData", "コンボボックスのContent Control.docx");
+    /// <summary>ItemNameを含む繰り返しセクションを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string RepeatingSectionContentControlPath =
         Path.Combine("TestData", "繰り返しセクションのContent Control.docx");
+    /// <summary>数式欄を含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string EquationContentControlPath =
         Path.Combine("TestData", "数式のContent Control.docx");
+    /// <summary>引用欄を含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string CitationContentControlPath =
         Path.Combine("TestData", "引用のContent Control.docx");
+    /// <summary>CustomerNameを含むグループを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string GroupContentControlPath =
         Path.Combine("TestData", "グループのContent Control.docx");
+    /// <summary>文献目録を含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string BibliographyContentControlPath =
         Path.Combine("TestData", "文献目録のContent Control.docx");
+    /// <summary>組み込み文書パーツを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string DocumentPartContentControlPath =
         Path.Combine("TestData", "組み込み文書パーツのContent Control.docx");
+    /// <summary>文書パーツギャラリーを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string DocumentPartListContentControlPath =
         Path.Combine("TestData", "文書パーツギャラリーのContent Control.docx");
+    /// <summary>エンティティピッカーを含み、文字列欄の列挙範囲を調べる文書のパスです。</summary>
     static readonly string EntityPickerContentControlPath =
         Path.Combine("TestData", "エンティティピッカーのContent Control.docx");
 
+    /// <summary>二つの文字列欄がある文書から両方が列挙されることを確認します。</summary>
     [Fact]
     public void ContentControlsは文書内のContentControlを列挙します()
     {
@@ -51,6 +72,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().HaveCount(2);
     }
 
+    /// <summary>文書に配置したCustomerName、Addressの順にTagが返ることを確認します。</summary>
     [Fact]
     public void ContentControlsは文書内の順序で列挙します()
     {
@@ -61,6 +83,7 @@ public class ContentControlCollectionのテスト
             .Should().Equal("CustomerName", "Address");
     }
 
+    /// <summary>CustomerNameを指定すると、そのTagの文字列欄を取得できることを確認します。</summary>
     [Fact]
     public void ContentControlsはTagからContentControlを取得します()
     {
@@ -69,6 +92,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls["CustomerName"].Tag.Should().Be("CustomerName");
     }
 
+    /// <summary>列挙した文字列欄をTagで引き直したとき、同じインスタンスが返ることを確認します。</summary>
     [Fact]
     public void ContentControlsは列挙とTag検索で同じContentControlを返します()
     {
@@ -78,6 +102,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls["CustomerName"].Should().BeSameAs(enumerated);
     }
 
+    /// <summary>空の文書でTagを検索するとKeyNotFoundExceptionになることを確認します。</summary>
     [Fact]
     public void ContentControlsは存在しないTagを指定した場合に失敗します()
     {
@@ -88,6 +113,7 @@ public class ContentControlCollectionのテスト
         action.Should().Throw<KeyNotFoundException>();
     }
 
+    /// <summary>同じTagの文字列欄が複数あると、検索時にInvalidOperationExceptionになることを確認します。</summary>
     [Fact]
     public void ContentControlsは同じTagのContentControlが複数存在する場合に失敗します()
     {
@@ -98,6 +124,7 @@ public class ContentControlCollectionのテスト
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>Tagのない文字列欄が混在しても、列挙されるのはCustomerNameだけであることを確認します。</summary>
     [Fact]
     public void ContentControlsはTagのないContentControlを列挙しません()
     {
@@ -106,6 +133,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Single().Tag.Should().Be("CustomerName");
     }
 
+    /// <summary>外側のOuterと内側のInnerを、それぞれ一つの文字列欄として文書順に取得できることを確認します。</summary>
     [Fact]
     public void ContentControlsはネストしたContentControlをそれぞれ列挙します()
     {
@@ -116,6 +144,7 @@ public class ContentControlCollectionのテスト
             .Should().Equal("Outer", "Inner");
     }
 
+    /// <summary>チェックボックスだけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsはチェックボックスを列挙しません()
     {
@@ -127,6 +156,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>日付選択欄だけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsは日付選択ContentControlを列挙しません()
     {
@@ -138,6 +168,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>画像欄だけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsは画像ContentControlを列挙しません()
     {
@@ -149,6 +180,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>ドロップダウンリストだけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsはドロップダウンリストを列挙しません()
     {
@@ -160,6 +192,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>コンボボックスだけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsはコンボボックスを列挙しません()
     {
@@ -171,6 +204,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>繰り返しセクションでは、その内部の文字列欄ItemNameだけが列挙されることを確認します。</summary>
     [Fact]
     public void ContentControlsは繰り返しセクションのコンテナを列挙しません()
     {
@@ -184,6 +218,7 @@ public class ContentControlCollectionのテスト
             .Should().Equal("ItemName");
     }
 
+    /// <summary>明細が一件なら文書全体からItemNameを検索して「商品A」を読み取れることを確認します。</summary>
     [Fact]
     public void ContentControlsは繰り返し内に1件だけあるTagを文書全体から取得できます()
     {
@@ -192,6 +227,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls["ItemName"].Text.Should().Be("商品A");
     }
 
+    /// <summary>同じTagが別々の明細にあると、文書全体からの検索でInvalidOperationExceptionになることを確認します。</summary>
     [Fact]
     public void ContentControlsは繰り返し内の複数の明細に同じTagがあると失敗します()
     {
@@ -203,6 +239,7 @@ public class ContentControlCollectionのテスト
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>数式欄だけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsは数式を列挙しません()
     {
@@ -213,6 +250,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>引用欄だけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsは引用を列挙しません()
     {
@@ -223,6 +261,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>グループ内の文字列欄CustomerNameだけが列挙されることを確認します。</summary>
     [Fact]
     public void ContentControlsはグループのコンテナを列挙しません()
     {
@@ -235,6 +274,7 @@ public class ContentControlCollectionのテスト
             .Should().Equal("CustomerName");
     }
 
+    /// <summary>文献目録だけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsは文献目録を列挙しません()
     {
@@ -245,6 +285,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>組み込み文書パーツだけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsは組み込み文書パーツを列挙しません()
     {
@@ -255,6 +296,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>文書パーツギャラリーだけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsは文書パーツギャラリーを列挙しません()
     {
@@ -265,6 +307,7 @@ public class ContentControlCollectionのテスト
         document.ContentControls.Should().BeEmpty();
     }
 
+    /// <summary>エンティティピッカーだけがある文書で、文字列Content Controlの一覧が空になることを確認します。</summary>
     [Fact]
     public void ContentControlsはエンティティピッカーを列挙しません()
     {

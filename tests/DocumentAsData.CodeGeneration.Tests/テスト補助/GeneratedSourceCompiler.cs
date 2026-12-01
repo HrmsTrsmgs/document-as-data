@@ -15,6 +15,7 @@ static class GeneratedSourceCompiler
     /// </summary>
     /// <param name="sources">コンパイルするC#ソースコード。</param>
     /// <returns>コンパイルしたアセンブリ。</returns>
+    /// <exception cref="InvalidOperationException">ソースのコンパイルに失敗した場合。メッセージにコンパイラーのエラーを含みます。</exception>
     internal static Assembly Compile(IEnumerable<string> sources)
     {
         var syntaxTrees =
