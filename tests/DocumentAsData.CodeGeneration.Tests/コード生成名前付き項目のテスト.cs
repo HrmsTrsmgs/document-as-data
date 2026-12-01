@@ -1043,7 +1043,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         replace.Should().Throw<DocumentMappingException>();
     }
 
-    [Fact(Skip = "項目の互換性 03: 後続のRedとして保留。欠落を許すReplaceで書き込み先の曖昧さを検証するときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceはOpenで欠落を許しても書き込み先の候補が複数ある場合は失敗します()
     {
         var assembly = GeneratedCodeInspection
