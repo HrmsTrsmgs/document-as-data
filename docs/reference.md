@@ -94,17 +94,18 @@ document.SaveAs("output.docx");
 生成Documentの `Open` は、ファイルパスとStreamのどちらでも既定で必須項目を検査します。
 生成元に対応する項目が不足していれば `DocumentMappingException` を投げ、例外メッセージに不足した名前と種類を含めます。
 
-現在のソースで生成する型では、ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、この検査を省略できます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目、CheckBox、DatePickerについて、存在する対応先へ書き込み、欠けた対応先を飛ばします。
+現在のソースで生成する型では、ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、生成元にあった項目の欠落を許して開けます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目、CheckBox、DatePickerについて、存在する対応先へ書き込み、欠けた対応先を飛ばします。
 
 ```csharp
 using var document = TemplateDocument.Open("variant.docx", allowMissingTargets: true);
 ```
 
-検査を省略して開いた場合も、`Read()` に必要な項目が不足していれば読み込みは失敗します。
+欠落を許して開いた場合も、`Read()` に必要な項目が不足していれば読み込みは失敗します。
 
 文字列項目については、同名のMERGEFIELDと文字列Content Controlを互換として扱います。
 生成プロパティは生成元と同じ種類を優先し、存在しない場合だけもう一方を使用します。
 CheckBoxとDatePickerは、それぞれ同じTagの同じ種類が必要です。
+`allowMissingTargets: true` でも、文書直下で互換な対応先がなく、別の種類の通常項目だけが同じ名前で存在する場合は `DocumentMappingException` になります。
 
 生成型の `Read()`・`Replace(data)` は、通常のオブジェクト対応付けを使います。
 生成プロパティの「元の種類を優先する」挙動とは異なり、同名のMERGEFIELDと文字列Content Controlが両方あると対応先を決められず例外になります。

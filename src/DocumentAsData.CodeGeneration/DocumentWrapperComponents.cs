@@ -181,10 +181,7 @@ static partial class DocumentWrapperComponents
 
                 try
                 {
-                    if (!allowMissingTargets)
-                    {
-                        document.{{ValidateRequiredItemsName}}();
-                    }
+                    document.{{ValidateRequiredItemsName}}(allowMissingTargets);
                     return document;
                 }
                 catch

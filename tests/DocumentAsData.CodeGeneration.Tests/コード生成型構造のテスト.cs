@@ -466,22 +466,27 @@ public sealed class コード生成型構造のテスト
         tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
     }
 
-    [Fact(Skip = "項目の互換性 01: 後続のRedとして保留。欠落を許すOpenで同じTagの種類違いを検証するときに解除。")]
-    public void 生成されたDocument型は欠落を許しても同じTagの項目が別の種類ならOpenに失敗します()
+    /// <summary>欠落を許して開く場合も、同名で互換性のない項目を検出します。</summary>
+    [Theory]
+    [InlineData("AmpersandCheckBox.docx", "R&D.docx", "R&D")]
+    [InlineData("LFを含むTagのCheckBox.docx", "名前に改行を含むMERGEFIELD.docx", "Customer\nName")]
+    [InlineData("LFを含むTagの文字列ContentControl.docx", "LFを含むTagのCheckBox.docx", "Customer\nName")]
+    [InlineData("LFを含むTagの文字列ContentControl.docx", "LFを含むTagのDatePicker.docx", "Customer\nName")]
+    public void 生成されたDocument型は欠落を許しても同名の項目が互換性のない種類ならOpenに失敗します(
+        string 生成元文書, string 開く文書, string 項目名)
     {
-        // 両方の文書のTagはR&Dです。生成元ではCheckBox、開く文書では文字列Content Controlです。
         var documentType = GeneratedCodeInspection
             .AssemblyFrom(
                 GeneratedCodeInspection.GenerateSources(
-                    @"TestData\コード生成\AmpersandCheckBox.docx",
-                    options => options.NameMappings["R&D"] = "Research"))
-            .GeneratedType("AmpersandCheckBoxDocument");
+                    Path.Combine(@"TestData\コード生成", 生成元文書),
+                    options => options.NameMappings[項目名] = "Item"))
+            .DefinedTypes.Single(type => type.IsSubclassOf(typeof(Document)));
         const bool allowMissingTargets = true;
 
         var open = () =>
         {
             using var document = documentType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\R&D.docx", allowMissingTargets);
+                "Open", Path.Combine(@"TestData\コード生成", 開く文書), allowMissingTargets);
         };
 
         open.Should().Throw<TargetInvocationException>().WithInnerException<DocumentMappingException>();
