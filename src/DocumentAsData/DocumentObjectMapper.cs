@@ -18,7 +18,7 @@ sealed class DocumentObjectMapper
         typeof(string),
         (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
         (mapper, name, value) =>
-            mapper.ValidateWriteTarget(mapper.FindValueTarget(name))?.Text = (string)value);
+            mapper.ValidateTypedWriteTarget(mapper.FindValueTarget(name), name)?.Text = (string)value);
 
     static readonly ItemMapping[] itemMappings =
     [
@@ -27,7 +27,7 @@ sealed class DocumentObjectMapper
             typeof(bool),
             (mapper, name) => (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
             (mapper, name, value) =>
-                mapper.ValidateWriteTarget(mapper.checkBoxes.FindByTag(name))?.IsChecked = (bool)value),
+                mapper.ValidateTypedWriteTarget(mapper.checkBoxes.FindByTag(name), name)?.IsChecked = (bool)value),
         new(
             typeof(DateTimeOffset),
             (mapper, name) => (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
@@ -257,6 +257,27 @@ sealed class DocumentObjectMapper
     TTarget? ValidateWriteTarget<TTarget>(TTarget? target)
         where TTarget : class =>
         target ?? (allowMissingTargets ? null : throw new DocumentMappingException());
+
+    /// <summary>
+    /// 値を書き込むとき、書き込み先の欠落が別種類の項目との名前衝突でないことを確認します。
+    /// </summary>
+    /// <typeparam name="TTarget">書き込み先の項目型。</typeparam>
+    /// <param name="target">文書で見つかった書き込み先。</param>
+    /// <param name="name">書き込み対象の名前。</param>
+    /// <returns>書き込み先。欠落を許可しており対応先がない場合はnull。</returns>
+    /// <exception cref="DocumentMappingException">同名の別種類項目が存在する場合。</exception>
+    TTarget? ValidateTypedWriteTarget<TTarget>(TTarget? target, string name)
+        where TTarget : class
+    {
+        var writeTarget = ValidateWriteTarget(target);
+
+        if (writeTarget is null && GetItemNames().Contains(name))
+        {
+            throw new DocumentMappingException();
+        }
+
+        return writeTarget;
+    }
 
     /// <summary>
     /// 同じ名前のContent ControlとMERGEFIELDから、一件だけある読み書き対象を取得します。

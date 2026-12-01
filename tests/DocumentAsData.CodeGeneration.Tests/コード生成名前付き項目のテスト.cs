@@ -1030,7 +1030,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         tested.MergeFields["Address"].Text.Should().Be("東京都");
     }
 
-    [Fact(Skip = "項目の互換性 02: 後続のRedとして保留。欠落を許すReplaceで書き込み先の種類違いを検証するときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceはOpenで欠落を許しても書き込み先の種類が異なる場合は失敗します()
     {
         var documentType = CompileDocumentType(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
@@ -1066,7 +1066,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     /// <summary>
     /// 欠落を許して開いた文書で、チェック状態の書き込み先と同名の文字列項目がある場合を検証します。
     /// </summary>
-    [Fact(Skip = "項目の互換性 04: 後続のRedとして保留。欠落を許すReplaceでboolの書き込み先と同名の別種類項目を検出するときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceはOpenで欠落を許しても同名の文字列項目にチェック状態を指定すると失敗します()
     {
         var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
