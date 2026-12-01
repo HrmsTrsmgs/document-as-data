@@ -18,15 +18,7 @@ sealed class DocumentObjectMapper
         typeof(string),
         (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
         (mapper, name, value) =>
-        {
-            var target = mapper.FindValueTarget(name);
-            if (mapper.allowMissingTargets && target is null)
-            {
-                return;
-            }
-
-            (target ?? throw new DocumentMappingException()).Text = (string)value;
-        });
+            mapper.ValidateWriteTarget(mapper.FindValueTarget(name))?.Text = (string)value);
 
     static readonly ItemMapping[] itemMappings =
     [
@@ -35,15 +27,7 @@ sealed class DocumentObjectMapper
             typeof(bool),
             (mapper, name) => (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
             (mapper, name, value) =>
-            {
-                var target = mapper.checkBoxes.FindByTag(name);
-                if (mapper.allowMissingTargets && target is null)
-                {
-                    return;
-                }
-
-                (target ?? throw new DocumentMappingException()).IsChecked = (bool)value;
-            }),
+                mapper.ValidateWriteTarget(mapper.checkBoxes.FindByTag(name))?.IsChecked = (bool)value),
         new(
             typeof(DateTimeOffset),
             (mapper, name) => (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
@@ -255,6 +239,17 @@ sealed class DocumentObjectMapper
     void ReplaceValue(string name, object value) =>
         // nullは文字列の書き込み先へ従来どおり渡します。
         (FindItemMapping(value?.GetType() ?? typeof(string)) ?? stringMapping).Write(this, name, value!);
+
+    /// <summary>
+    /// 書き込み先が必須の場合に、欠落をエラーにします。
+    /// </summary>
+    /// <typeparam name="TTarget">書き込み先の項目型。</typeparam>
+    /// <param name="target">文書で見つかった書き込み先。</param>
+    /// <returns>書き込み先。欠落を許可しており対応先がない場合はnull。</returns>
+    /// <exception cref="DocumentMappingException">欠落を許可しておらず、書き込み先が存在しない場合。</exception>
+    TTarget? ValidateWriteTarget<TTarget>(TTarget? target)
+        where TTarget : class =>
+        target ?? (allowMissingTargets ? null : throw new DocumentMappingException());
 
     /// <summary>
     /// 同じ名前のContent ControlとMERGEFIELDから、一件だけある読み書き対象を取得します。
