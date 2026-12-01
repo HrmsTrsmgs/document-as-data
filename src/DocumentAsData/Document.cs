@@ -7,7 +7,7 @@ using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 namespace Marimo.DocumentAsData;
 
 /// <summary>
-/// DOCXファイルとして開いた文書を表します。
+/// ファイルまたはストリームから開いたDOCXの名前付き項目を読み書きします。
 /// </summary>
 public class Document : IDisposable
 {
@@ -54,11 +54,12 @@ public class Document : IDisposable
     /// <summary>
     /// 派生した型付き文書から、指定したストリーム上のDOCX文書を開きます。
     /// </summary>
-    /// <param name="stream">現在位置からDOCX文書を読み取れるストリーム。</param>
+    /// <param name="stream">現在位置からDOCXを同期読み取りできる、呼び出し側所有のストリーム。</param>
     /// <exception cref="InvalidDataException">現在位置以降にデータがない場合。</exception>
     /// <remarks>
-    /// 元ストリームの内容は変更せず、ストリーム自体も閉じません。Saveは使用できません。
-    /// 読み取り専用・非シークの入力も使用できます。現在位置を文書の先頭として扱います。
+    /// 入力の現在位置を文書の先頭として扱います。読み取り専用・非シークの入力も使用できます。
+    /// 入力の内容は変更しません。文書を閉じるまで入力を開いておき、使用後は呼び出し側で破棄してください。
+    /// <see cref="Save"/> を呼ぶと <see cref="NotSupportedException"/> が発生します。編集結果は別のファイルまたはストリームへ <c>SaveAs</c> で保存してください。
     /// </remarks>
     protected Document(Stream stream)
         : this(stream, allowMissingTargets: false)
@@ -109,7 +110,7 @@ public class Document : IDisposable
     /// 指定したDOCXファイルを、保存元を変更しない作業コピーとして開きます。
     /// </summary>
     /// <param name="filePath">開くDOCXファイルのパス。</param>
-    /// <returns>開いた文書。</returns>
+    /// <returns>元ファイルを開いたまま保持する文書。使用後は破棄してください。</returns>
     /// <exception cref="InvalidDataException">ファイルの内容が0バイトの場合。</exception>
     public static Document Open(string filePath) =>
         new(filePath);
@@ -119,7 +120,7 @@ public class Document : IDisposable
     /// </summary>
     /// <param name="filePath">開くDOCXファイルのパス。</param>
     /// <param name="validate">開く文書をOpen XMLとして検証する場合は<c>true</c>。</param>
-    /// <returns>開いた文書。</returns>
+    /// <returns>元ファイルを開いたまま保持する文書。使用後は破棄してください。</returns>
     /// <exception cref="InvalidDataException">
     /// ファイルの内容が0バイト、または<paramref name="validate" />が<c>true</c>で文書にOpen XML検証エラーがある場合。
     /// </exception>
@@ -129,12 +130,13 @@ public class Document : IDisposable
     /// <summary>
     /// 指定したストリーム上のDOCX文書を開きます。
     /// </summary>
-    /// <param name="stream">現在位置からDOCX文書を読み取れるストリーム。</param>
+    /// <param name="stream">現在位置からDOCXを同期読み取りできる、呼び出し側所有のストリーム。</param>
     /// <returns>開いた文書。</returns>
     /// <exception cref="InvalidDataException">現在位置以降にデータがない場合。</exception>
     /// <remarks>
-    /// 元ストリームの内容は変更せず、ストリーム自体も閉じません。Saveは使用できません。
-    /// 読み取り専用・非シークの入力も使用できます。現在位置を文書の先頭として扱います。
+    /// 入力の現在位置を文書の先頭として扱います。読み取り専用・非シークの入力も使用できます。
+    /// 入力の内容は変更しません。文書を閉じるまで入力を開いておき、使用後は呼び出し側で破棄してください。
+    /// <see cref="Save"/> を呼ぶと <see cref="NotSupportedException"/> が発生します。編集結果は別のファイルまたはストリームへ <c>SaveAs</c> で保存してください。
     /// </remarks>
     public static Document Open(Stream stream) =>
         new(stream);
@@ -142,15 +144,16 @@ public class Document : IDisposable
     /// <summary>
     /// 指定したストリーム上のDOCX文書を開きます。
     /// </summary>
-    /// <param name="stream">現在位置からDOCX文書を読み取れるストリーム。</param>
+    /// <param name="stream">現在位置からDOCXを同期読み取りできる、呼び出し側所有のストリーム。</param>
     /// <param name="validate">開く文書をOpen XMLとして検証する場合は<c>true</c>。</param>
     /// <returns>開いた文書。</returns>
     /// <exception cref="InvalidDataException">
     /// 現在位置以降にデータがない、または<paramref name="validate" />が<c>true</c>で文書にOpen XML検証エラーがある場合。
     /// </exception>
     /// <remarks>
-    /// 元ストリームの内容は変更せず、ストリーム自体も閉じません。Saveは使用できません。
-    /// 読み取り専用・非シークの入力も使用できます。現在位置を文書の先頭として扱います。
+    /// 入力の現在位置を文書の先頭として扱います。読み取り専用・非シークの入力も使用できます。
+    /// 入力の内容は変更しません。文書を閉じるまで入力を開いておき、使用後は呼び出し側で破棄してください。
+    /// <see cref="Save"/> を呼ぶと <see cref="NotSupportedException"/> が発生します。編集結果は別のファイルまたはストリームへ <c>SaveAs</c> で保存してください。
     /// </remarks>
     public static Document Open(Stream stream, bool validate) =>
         ValidateIfRequested(Open(stream), validate);
@@ -180,12 +183,15 @@ public class Document : IDisposable
     /// <remarks>
     /// DocumentItemName属性に指定した元名を優先します。属性がない場合は文書内の名前・Tagを
     /// C#識別子へ変換してプロパティ名と照合し、該当がなければプロパティ名をそのまま使います。
-    /// 読み込み先はpublicなインスタンスプロパティに限定し、staticプロパティは変更しません。
+    /// 読み込み先には、値を設定できる引数なしの public インスタンスプロパティを用意してください。
+    /// string には文字列Content ControlまたはMERGEFIELD、bool にはチェックボックス、DateTimeOffset には日付選択が対応します。
     /// </remarks>
-    /// <typeparam name="T">文書のデータを読み込む型。</typeparam>
+    /// <typeparam name="T">引数なしでインスタンスを生成できる読み込み先の型。</typeparam>
     /// <returns>文書内のデータを読み込んだオブジェクト。</returns>
+    /// <exception cref="InvalidOperationException">文字列に対応する項目が見つからないか、対象を一つに決められない場合。</exception>
+    /// <exception cref="NotSupportedException">読み込むコントロールまたは親の繰り返しセクションがWordのXMLマッピングを使用している場合。</exception>
     /// <exception cref="DocumentMappingException">
-    /// プロパティの型に対応していないか、DateTimeOffsetプロパティに対応する日付選択Content Controlが存在しない場合。
+    /// 未対応のプロパティ型を含む場合、または bool・DateTimeOffset に対応する項目が見つからない場合。
     /// </exception>
     public T Read<T>() =>
         objectMapper.Read<T>();
@@ -207,34 +213,35 @@ public class Document : IDisposable
     /// DocumentItemName属性を指定したプロパティにpublicなgetterがないか、
     /// プロパティの型に対応していない場合。
     /// </exception>
+    /// <exception cref="NotSupportedException">書き込むコントロールまたは親の繰り返しセクションがWordのXMLマッピングを使用している場合。</exception>
     /// <exception cref="InvalidOperationException">
-    /// 同じ名前のContent ControlとMERGEFIELDが両方に存在する場合。
+    /// 複数の文書項目がプロパティ名に一致し、対象を一つに決められない場合。
     /// </exception>
     public void Replace<T>(T data) =>
         objectMapper.Replace(data);
 
     /// <summary>
-    /// 文書内のMERGEFIELDを取得するコレクションを取得します。
+    /// 本文のMERGEFIELDを名前で検索・列挙するためのコレクションです。
     /// </summary>
     public MergeFieldCollection MergeFields { get; }
 
     /// <summary>
-    /// 文書内の文字列Content Controlを取得するコレクションを取得します。
+    /// 本文の文字列Content ControlをTagで検索・列挙するためのコレクションです。
     /// </summary>
     public ContentControlCollection ContentControls { get; }
 
     /// <summary>
-    /// 文書内のチェックボックスを取得するコレクションを取得します。
+    /// 本文のチェックボックスをTagで検索・列挙するためのコレクションです。
     /// </summary>
     public CheckBoxCollection CheckBoxes { get; }
 
     /// <summary>
-    /// 文書内の日付選択Content Controlを取得するコレクションを取得します。
+    /// 本文の日付選択Content ControlをTagで検索・列挙するためのコレクションです。
     /// </summary>
     public DatePickerCollection DatePickers { get; }
 
     /// <summary>
-    /// 文書内の繰り返しセクションを取得します。
+    /// 本文にある繰り返しセクションをTagで検索・列挙するためのコレクションです。
     /// </summary>
     public RepeatingSectionCollection RepeatingSections { get; }
 
@@ -249,7 +256,8 @@ public class Document : IDisposable
     /// <summary>
     /// 保存元を変更せず、文書を別のDOCXファイルとして保存します。
     /// </summary>
-    /// <param name="filePath">保存先のファイルパス。</param>
+    /// <param name="filePath">保存元とは別のDOCXファイルのパス。</param>
+    /// <exception cref="ObjectDisposedException">文書が既に閉じられている場合。</exception>
     public void SaveAs(string filePath) =>
         session.SaveAs(filePath);
 
@@ -258,6 +266,8 @@ public class Document : IDisposable
     /// 現在位置にかかわらず先頭から全体を置き換え、出力先は閉じません。
     /// </summary>
     /// <param name="destination">入力とは別の、同期書き込み・シーク・長さ変更が可能な出力先。</param>
+    /// <exception cref="ObjectDisposedException">文書が既に閉じられている場合。</exception>
+    /// <exception cref="NotSupportedException">出力先が書き込み、シーク、長さ変更のいずれかをサポートしない場合、または固定容量の <see cref="MemoryStream"/> に文書が収まらない場合。</exception>
     /// <remarks>
     /// 保存後の位置は末尾です。読み直す場合は呼び出し側で先頭へ戻してください。
     /// 出力先への書き込みに失敗すると、出力先は途中まで変更される場合があります。

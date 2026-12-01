@@ -1,9 +1,9 @@
 ﻿using System.Runtime.CompilerServices;
 
+using AwesomeAssertions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
-using FluentAssertions;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
 using Word2013 = DocumentFormat.OpenXml.Office2013.Word;
@@ -11,8 +11,10 @@ using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>繰り返し明細と利用側のデータ型との対応、件数変更を含む置換、および保存後の明細構造を検証します。</summary>
 public class RepeatingSectionのテスト
 {
+    /// <summary>文書を生かしたままでも、削除済み明細のフィールドは強参照を手放すと回収されることを確認します。</summary>
     [Fact]
     public void 削除した明細のMERGEFIELDは参照を手放すと回収されます()
     {
@@ -27,6 +29,9 @@ public class RepeatingSectionのテスト
         GC.KeepAlive(document);
     }
 
+    /// <summary>二件目のCodeへの弱参照を作ってから明細を一件に戻し、呼び出し元で回収の可否を調べられるようにします。</summary>
+    /// <param name="section">Codeを持つ明細の件数を増減するセクションです。</param>
+    /// <returns>削除した二件目の項目を観測する弱参照です。</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     static WeakReference 削除した明細のMERGEFIELDを取得する(RepeatingSection section)
     {
@@ -36,6 +41,7 @@ public class RepeatingSectionのテスト
         return field;
     }
 
+    /// <summary>明細が一件だけの文書でも、Itemsコレクションにその一件が含まれることを確認します。</summary>
     [Fact]
     public void Itemsは明細が1件でもコレクションとして取得できます()
     {
@@ -45,6 +51,7 @@ public class RepeatingSectionのテスト
         document.RepeatingSections["Items"].Items.Should().ContainSingle();
     }
 
+    /// <summary>セクションの内外に同名項目があっても、Readが「商品A」「商品B」の二つを明細順に返すことを確認します。</summary>
     [Fact]
     public void Readは明細ごとに自作クラスへ対応付けて文書順に読み取ります()
     {
@@ -56,6 +63,7 @@ public class RepeatingSectionのテスト
             .Should().Equal("商品A", "商品B");
     }
 
+    /// <summary>プロパティ名とTagが異なるとき、属性で指定したItemNameから各明細の商品名を読み取れることを確認します。</summary>
     [Fact]
     public void Readは属性で指定した明細内のTagを使用します()
     {
@@ -67,6 +75,7 @@ public class RepeatingSectionのテスト
             .Should().Equal("商品A", "商品B");
     }
 
+    /// <summary>いずれかの明細に対応する項目がないと、Readの結果を列挙した時点でInvalidOperationExceptionになることを確認します。</summary>
     [Fact]
     public void Readはある明細で必要な項目が不足すると失敗します()
     {
@@ -78,6 +87,7 @@ public class RepeatingSectionのテスト
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>二件の明細を入力順に置き換えても、セクション外の同じTagの値は元のままであることを確認します。</summary>
     [Fact]
     public void Replaceは同じ件数の明細を順番に変更しセクション外の項目を保持します()
     {
@@ -91,6 +101,7 @@ public class RepeatingSectionのテスト
             .Should().Equal("文書全体の商品名", "商品C", "商品D");
     }
 
+    /// <summary>属性で別名を指定したプロパティから、各明細のItemNameに「商品C」「商品D」を順に書き込めることを確認します。</summary>
     [Fact]
     public void Replaceは属性で指定した明細内のTagへ書き込みます()
     {
@@ -103,6 +114,7 @@ public class RepeatingSectionのテスト
         document.ContentControls.Select(it => it.Text).Should().Equal("商品C", "商品D");
     }
 
+    /// <summary>二件の行データから、各明細の差し込み項目CodeにC001、D001を順に書き込めることを確認します。</summary>
     [Fact]
     public void Replaceは明細内のMERGEFIELDへ対応するプロパティを書き込みます()
     {
@@ -116,6 +128,7 @@ public class RepeatingSectionのテスト
             .Should().Equal("C001", "D001");
     }
 
+    /// <summary>二件の行データのbool値が、それぞれの明細のチェック状態にfalse、trueの順で反映されることを確認します。</summary>
     [Fact]
     public void Replaceは明細内のチェックボックスへboolプロパティを書き込みます()
     {
@@ -129,6 +142,7 @@ public class RepeatingSectionのテスト
             .Should().Equal(false, true);
     }
 
+    /// <summary>二件の行データに指定した日時が、各明細の日付選択欄に同じ順で反映されることを確認します。</summary>
     [Fact]
     public void Replaceは明細内の日付選択へ日時プロパティを書き込みます()
     {
@@ -147,6 +161,7 @@ public class RepeatingSectionのテスト
                 new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero));
     }
 
+    /// <summary>一件のセクションに二件のデータを渡すと明細が増え、両方の商品名を順に読めることを確認します。</summary>
     [Fact]
     public void Replaceは入力データに合わせて明細を増やします()
     {
@@ -160,6 +175,7 @@ public class RepeatingSectionのテスト
             .Select(it => it.ItemName).Should().Equal("商品C", "商品D");
     }
 
+    /// <summary>二件のセクションに一件のデータを渡すと、読み戻せる明細が「商品C」の一件になることを確認します。</summary>
     [Fact]
     public void Replaceは入力データに合わせて明細を減らします()
     {
@@ -172,6 +188,7 @@ public class RepeatingSectionのテスト
             .Select(it => it.ItemName).Should().Equal("商品C");
     }
 
+    /// <summary>置換後に同じセクションから二件目だけを編集し、一件目を保持したまま再度読み取れることを確認します。</summary>
     [Fact]
     public void Replace後も同じセクションから明細を取得して再度変更できます()
     {
@@ -185,6 +202,7 @@ public class RepeatingSectionのテスト
         tested.Read<ItemData>().Select(it => it.ItemName).Should().Equal("商品C", "商品E");
     }
 
+    /// <summary>二件に増やした明細をストリームへ保存し、開き直しても商品名と並び順が保たれることを確認します。</summary>
     [Fact]
     public void Replaceした明細の件数と値は保存後も保持されます()
     {
@@ -204,6 +222,7 @@ public class RepeatingSectionのテスト
             .Select(it => it.ItemName).Should().Equal("商品C", "商品D");
     }
 
+    /// <summary>表の明細を三件に増やすと、見出し・後書き・太字を保ち、保存した文書の構造も検証に通ることを確認します。</summary>
     [Fact]
     public void Replaceで増やした明細は表行の構造と書式を保持します()
     {
@@ -233,6 +252,8 @@ public class RepeatingSectionのテスト
             .Validate(saved, TestCancellation.Token).Should().BeEmpty();
     }
 
+    /// <summary>二件の明細を四件に増やすと、元の識別IDが残り、新しいIDにも欠落や重複がないことを確認します。</summary>
+    /// <param name="fileName">通常のID、または整数の上下限を含むIDを持つ固定文書のファイル名です。</param>
     [Theory]
     [InlineData("表行を繰り返す2件の明細.docx")]
     [InlineData("識別IDが整数の上下限を含む2件の明細.docx")]
@@ -269,12 +290,15 @@ public class RepeatingSectionのテスト
     }
 
     /// <summary>保存された本文からContent Controlの識別IDを取得します。</summary>
+    /// <param name="document">変更前または明細を増やした後のWord文書です。</param>
+    /// <returns>値が欠けているIDも識別できるよう、文書順に取得したIDの配列です。</returns>
     static int?[] ContentControlIds(WordprocessingDocument document) =>
     [
         .. from id in document.RequiredDocument.Descendants<Wordprocessing.SdtId>()
            select id.Val?.Value
     ];
 
+    /// <summary>XMLに連結されたセクションでは、明細を行データとして読み取ろうとするとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void ReadはXMLマッピングされたセクションを拒否します()
     {
@@ -286,6 +310,7 @@ public class RepeatingSectionのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>XMLに連結されたセクションでは、行データで明細を置き換えようとするとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void ReplaceはXMLマッピングされたセクションを拒否します()
     {
@@ -298,6 +323,7 @@ public class RepeatingSectionのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>空の列での置換はitemsを指すArgumentExceptionになり、変更前の二件の商品名が維持されることを確認します。</summary>
     [Fact]
     public void Replaceは0件の入力を拒否して既存の明細を保持します()
     {

@@ -17,7 +17,7 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
     public ITaskItem[] DocumentFiles { get; set; } = [];
 
     /// <summary>
-    /// 対象プロジェクトのディレクトリを取得または設定します。
+    /// 文書と同じディレクトリに名前変換辞書がない場合に、同名の辞書を探すプロジェクトディレクトリです。
     /// </summary>
     [Required]
     public string ProjectDirectory { get; set; } = "";
@@ -28,7 +28,7 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
     public string RootNamespace { get; set; } = CodeGenerationOptions.DefaultNamespace;
 
     /// <summary>
-    /// 生成したC#ソースファイルを取得します。
+    /// 生成したC#ソースファイルをMSBuild項目として返します。各項目は元文書を <c>DependentUpon</c> に持ちます。
     /// </summary>
     [Output]
     public ITaskItem[] GeneratedFiles { get; set; } = [];

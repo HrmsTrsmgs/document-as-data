@@ -31,7 +31,7 @@ public class CheckBox : ContentControl
     /// チェックボックスがチェックされているかを取得または設定します。
     /// </summary>
     /// <remarks>
-    /// 設定時は、文書に定義されたチェック状態の表示文字も更新します。
+    /// 設定時は状態に合わせて表示文字も更新します。チェック済みの表示文字の指定がなければ「☒」を使用します。
     /// </remarks>
     /// <exception cref="NotSupportedException">
     /// このContent Controlまたは親の繰り返しセクションがWordのXMLマッピングを使用している場合。

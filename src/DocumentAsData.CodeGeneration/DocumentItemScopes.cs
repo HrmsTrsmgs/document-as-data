@@ -10,9 +10,13 @@ static class DocumentItemScopes
     /// </summary>
     internal enum ItemKind
     {
+        /// <summary>フィールド名で識別する文字列の差し込み項目です。</summary>
         MergeField,
+        /// <summary>タグで識別する文字列の入力欄です。</summary>
         TextContentControl,
+        /// <summary>チェック状態を真偽値で扱う入力欄です。</summary>
         CheckBox,
+        /// <summary>選択した日時を保持する日付入力欄です。</summary>
         DatePicker
     }
 

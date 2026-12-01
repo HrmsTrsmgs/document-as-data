@@ -18,8 +18,14 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 /// </summary>
 sealed class MSBuild連携テストプロジェクト : IDisposable
 {
+    /// <summary>
+    /// 文書の基本構造から型やメンバーを生成するための固定テンプレート。
+    /// </summary>
     const string BasicStructureDocumentFilePath =
         @"TestData\コード生成\BasicStructure.docx";
+    /// <summary>
+    /// 辞書で顧客名の生成プロパティ名を変更するための固定文書。
+    /// </summary>
     const string CustomerDataDocumentFilePath =
         @"TestData\コード生成\customerData.docx";
 
@@ -58,8 +64,8 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         "Marimo.DocumentAsData.Build.targets");
 
     /// <summary>
-    /// テストと同じ構成でビルド済みのタスクを、一時ディレクトリへパッケージ化します。
-    /// restoreと再ビルドは行わず、パッケージの公開もしません。
+    /// テストと同じ構成でビルド済みのプロジェクトを、一時配布元へ梱包するスクリプトを用意します。
+    /// スクリプトは復元と再ビルドを省き、パッケージをローカルに出力します。
     /// </summary>
     /// <returns>パッケージを作成するPowerShellスクリプトのパス。</returns>
     /// <param name="includeProjectReferences">利用側のrestoreに必要な参照プロジェクトも梱包する場合はtrue。</param>
@@ -87,7 +93,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     }
 
     /// <summary>
-    /// 作成済みパッケージを参照し、明示的なImportなしで項目評価または通常ビルドを実行します。
+    /// 作成済みパッケージを参照する利用側プロジェクトと、明示的な Import なしで項目評価やビルドを行うスクリプトを用意します。
     /// 復元先をテスト内へ分離し、外部依存は本リポジトリの復元済みキャッシュから取得します。
     /// DOCUMENTASDATA_TEST_MSBUILDを指定すると、そのMSBuild.exeで同じ利用者テストを実行できます。
     /// </summary>
@@ -138,6 +144,8 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <summary>
     /// 選択したローカルパッケージのマニフェストから、プロジェクトが参照するIDとバージョンを読みます。
     /// </summary>
+    /// <param name="packageFilePattern">一時配布元のパッケージを一件に特定するファイル名パターン。</param>
+    /// <returns>利用プロジェクトの参照に使うパッケージ ID とバージョン。</returns>
     (string Id, string Version) ReadPackageIdentity(string packageFilePattern)
     {
         using var package = ZipFile.OpenRead(
@@ -171,6 +179,12 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <summary>
     /// 利用者プロジェクトに文書の生成条件とMSBuild項目を観測するターゲットを書き込みます。
     /// </summary>
+    /// <param name="package">参照するローカルパッケージの ID とバージョン。</param>
+    /// <param name="build">文書をビルド時の生成対象にできる構成を用意する場合は true。</param>
+    /// <param name="run">単独アプリとして実行可能な構成を用意する場合は true。</param>
+    /// <param name="designTimeBuild">コンパイラーの実行を省くデザイン時ビルドを用意する場合は true。</param>
+    /// <param name="includeDocument">ビルド構成に固定文書を登録する場合は true。</param>
+    /// <param name="sharedLibrary">パッケージを参照するプロジェクトをアプリ用の共用ライブラリにする場合は true。</param>
     void WritePackageReferenceProject(
         (string Id, string Version) package,
         bool build,
@@ -218,6 +232,9 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <summary>
     /// 検証する構成に応じて生成型を使うコードと、共用ライブラリを参照するアプリを配置します。
     /// </summary>
+    /// <param name="sharedLibrary">共用ライブラリを参照する別のアプリを用意する場合は true。</param>
+    /// <param name="build">生成した文書型を参照するコンパイル用ソースを用意する場合は true。</param>
+    /// <param name="run">生成型を実際に使用するエントリーポイントを用意する場合は true。</param>
     void WritePackageConsumerFiles(bool sharedLibrary, bool build, bool run)
     {
         if (sharedLibrary)
@@ -754,28 +771,33 @@ sealed class RecordingBuildEngine : IBuildEngine
     internal List<BuildErrorEventArgs> Errors { get; } = [];
 
     /// <summary>
-    /// タスクエラー後も処理を継続するかどうかを取得します。
+    /// タスクエラーでテストのビルドが失敗する設定を表します。
     /// </summary>
     public bool ContinueOnError => false;
 
     /// <summary>
-    /// テスト用のタスク要素行番号を取得します。
+    /// プロジェクトファイル上の行を割り当てていないため、0 を返します。
     /// </summary>
     public int LineNumberOfTaskNode => 0;
 
     /// <summary>
-    /// テスト用のタスク要素列番号を取得します。
+    /// プロジェクトファイル上の列を割り当てていないため、0 を返します。
     /// </summary>
     public int ColumnNumberOfTaskNode => 0;
 
     /// <summary>
-    /// テスト用のプロジェクトファイル名を取得します。
+    /// タスクを単独で実行するため、プロジェクトファイル名として空文字列を返します。
     /// </summary>
     public string ProjectFileOfTaskNode => "";
 
     /// <summary>
     /// このテスト補助では別のMSBuildプロジェクトをビルドしません。
     /// </summary>
+    /// <param name="projectFileName">要求されたビルド対象のプロジェクト。</param>
+    /// <param name="targetNames">要求されたターゲット名。</param>
+    /// <param name="globalProperties">ビルドに渡されたグローバルプロパティ。</param>
+    /// <param name="targetOutputs">ターゲットの出力を受け取る辞書。</param>
+    /// <exception cref="NotImplementedException">単体テスト用のエンジンで別プロジェクトのビルドを要求した場合。</exception>
     public bool BuildProjectFile(
         string projectFileName,
         string[] targetNames,
@@ -784,30 +806,34 @@ sealed class RecordingBuildEngine : IBuildEngine
         throw new NotImplementedException();
 
     /// <summary>
-    /// カスタムイベントを受け取ります。
+    /// 診断の検証には使わないカスタムイベントを読み捨てます。
     /// </summary>
+    /// <param name="e">タスクが通知したイベント。</param>
     public void LogCustomEvent(CustomBuildEventArgs e)
     {
     }
 
     /// <summary>
-    /// エラーイベントを記録します。
+    /// タスクのエラーを、発生順にテストから参照できるよう記録します。
     /// </summary>
+    /// <param name="e">タスクが通知したイベント。</param>
     public void LogErrorEvent(BuildErrorEventArgs e)
     {
         Errors.Add(e);
     }
 
     /// <summary>
-    /// メッセージイベントを受け取ります。
+    /// 警告・エラーに含まれない情報メッセージを読み捨てます。
     /// </summary>
+    /// <param name="e">タスクが通知したイベント。</param>
     public void LogMessageEvent(BuildMessageEventArgs e)
     {
     }
 
     /// <summary>
-    /// 警告イベントを記録します。
+    /// タスクの警告を、発生順にテストから参照できるよう記録します。
     /// </summary>
+    /// <param name="e">タスクが通知したイベント。</param>
     public void LogWarningEvent(BuildWarningEventArgs e)
     {
         Warnings.Add(e);

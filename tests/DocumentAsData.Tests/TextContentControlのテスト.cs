@@ -1,26 +1,34 @@
-﻿using DocumentFormat.OpenXml.Packaging;
-using FluentAssertions;
+﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml.Packaging;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
 using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>文字列Content Controlの識別、入力とプレースホルダーの区別、保存後の文字列と周囲の要素を検証します。</summary>
 public class TextContentControlのテスト
 {
+    /// <summary>入力済みのCustomerNameを一件持つ固定文書のパスです。</summary>
     static readonly string ContentControlPath =
         Path.Combine("TestData", "単一のContent Control.docx");
+    /// <summary>CustomerNameの表示文字が複数の文字列要素に分割された文書のパスです。</summary>
     static readonly string SplitContentControlTextPath =
         Path.Combine("TestData", "複数の文字列要素を持つContent Control.docx");
+    /// <summary>Tag要素の値だけが欠落している不正文書のパスです。</summary>
     static readonly string InvalidContentControlWithoutTagValuePath =
         Path.Combine("TestData", "Tagの値が欠落した不正なContent Control.docx");
+    /// <summary>CustomerNameに入力案内が表示され、値が未入力である文書のパスです。</summary>
     static readonly string PlaceholderContentControlPath =
         Path.Combine("TestData", "プレースホルダー表示中のContent Control.docx");
+    /// <summary>タブや改行を含む値を設定する複数行の文字列欄を持つ文書のパスです。</summary>
     static readonly string MultilineContentControlPath =
         Path.Combine("TestData", "複数行のContent Control.docx");
+    /// <summary>文字列欄の値をCustom XMLに連結した文書のパスです。</summary>
     static readonly string BoundContentControlPath =
         Path.Combine("TestData", "Custom XMLに連結された文字列Content Control.docx");
 
+    /// <summary>列挙した文字列欄が、開いた文書と同じインスタンスを参照することを確認します。</summary>
     [Fact]
     public void DocumentプロパティはContentControlが属する文書を取得します()
     {
@@ -31,6 +39,7 @@ public class TextContentControlのテスト
         document.ContentControls.Single().Document.Should().BeSameAs(document);
     }
 
+    /// <summary>文書内の文字列欄に付けたCustomerNameをTagとして読み取れることを確認します。</summary>
     [Fact]
     public void TagプロパティはContentControlのTagを取得します()
     {
@@ -41,6 +50,7 @@ public class TextContentControlのテスト
         document.ContentControls.Single().Tag.Should().Be("CustomerName");
     }
 
+    /// <summary>文字列表現が種類名TextContentControlと引用符で囲んだCustomerNameを示すことを確認します。</summary>
     [Fact]
     public void ToStringは種類と引用符で囲んだTagを返します()
     {
@@ -52,6 +62,7 @@ public class TextContentControlのテスト
             "TextContentControl { Tag = \"CustomerName\" }");
     }
 
+    /// <summary>Tagのバックスラッシュと直後の引用符が、文字列表現でそれぞれエスケープされることを確認します。</summary>
     [Fact]
     public void ToStringはTagのバックスラッシュに続く引用符をそれぞれエスケープします()
     {
@@ -61,6 +72,7 @@ public class TextContentControlのテスト
             """TextContentControl { Tag = "C:\\temp\\\"document" }""");
     }
 
+    /// <summary>Tag要素があっても値が欠けた不正文書では、Tagを取得するとInvalidOperationExceptionになることを確認します。</summary>
     [Fact]
     public void Tagプロパティは不正なOOXMLでTagに値がない場合に失敗します()
     {
@@ -74,6 +86,7 @@ public class TextContentControlのテスト
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>入力済みのCustomerNameから、表示されている「山田太郎」を読み取れることを確認します。</summary>
     [Fact]
     public void TextプロパティはContentControlの値を取得します()
     {
@@ -84,6 +97,7 @@ public class TextContentControlのテスト
         document.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
     }
 
+    /// <summary>Custom XMLに連結された文字列欄の読み取りがNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結されたContentControlの文字列は読み取りません()
     {
@@ -97,6 +111,7 @@ public class TextContentControlのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>Custom XMLに連結された文字列欄への書き込みがNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結されたContentControlの文字列は書き込みません()
     {
@@ -110,6 +125,7 @@ public class TextContentControlのテスト
         action.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>「山田」と「太郎」が別の文字列要素に分かれていても、一続きの「山田太郎」として読めることを確認します。</summary>
     [Fact]
     public void Textプロパティは複数の文字列要素からContentControlの値を取得します()
     {
@@ -122,6 +138,7 @@ public class TextContentControlのテスト
             .Should().Be("山田太郎");
     }
 
+    /// <summary>二つの段落に分かれた「前半」と「後半」が、CRLFを一つ挟んだ値として返ることを確認します。</summary>
     [Fact]
     public void TextプロパティはContentControl内の段落を改行で区切って取得します()
     {
@@ -137,6 +154,7 @@ public class TextContentControlのテスト
         document.ContentControls["CustomerName"].Text.Should().Be("前半\r\n後半");
     }
 
+    /// <summary>二段落から読み取った値をそのまま書き戻しても、「前半」と「後半」の間のCRLFが一つであることを確認します。</summary>
     [Fact]
     public void Textプロパティは複数段落から読み取った値を再設定しても改行を増やしません()
     {
@@ -154,6 +172,7 @@ public class TextContentControlのテスト
         tested.Text.Should().Be("前半\r\n後半");
     }
 
+    /// <summary>複数段落の値を書き換えても、後続段落にある画像が一つ残り、保存先の文書が構造検証に通ることを確認します。</summary>
     [Fact]
     public void Textプロパティは後続段落にある画像を保存後も保持します()
     {
@@ -182,6 +201,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>外側を書き換えた後でも内側を編集でき、保存先に両方のTagと内側の新しい値が残ることを確認します。</summary>
     [Fact]
     public void Textプロパティは外側を書き換えても内側のContentControlを引き続き編集できます()
     {
@@ -208,6 +228,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>CustomerNameに「変更後」を設定すると、同じTagから新しい値を読み戻せることを確認します。</summary>
     [Fact]
     public void TextプロパティはContentControlの値を設定します()
     {
@@ -220,6 +241,7 @@ public class TextContentControlのテスト
         document.ContentControls["CustomerName"].Text.Should().Be("変更後");
     }
 
+    /// <summary>案内文が表示されている未入力の欄からは、空文字列を読み取ることを確認します。</summary>
     [Fact]
     public void Textプロパティはプレースホルダー表示中なら空文字列を取得します()
     {
@@ -231,6 +253,7 @@ public class TextContentControlのテスト
         document.ContentControls["CustomerName"].Text.Should().BeEmpty();
     }
 
+    /// <summary>プレースホルダー表示の値がfalseなら、「入力済みの値」をそのまま読み取れることを確認します。</summary>
     [Fact]
     public void Textプロパティはプレースホルダー表示がfalseなら入力値を取得します()
     {
@@ -242,6 +265,7 @@ public class TextContentControlのテスト
         document.ContentControls["CustomerName"].Text.Should().Be("入力済みの値");
     }
 
+    /// <summary>案内文を表示している欄に「変更後」を入力すると、その値を読み戻せることを確認します。</summary>
     [Fact]
     public void Textプロパティはプレースホルダー表示中のContentControlへ値を設定します()
     {
@@ -255,6 +279,7 @@ public class TextContentControlのテスト
         document.ContentControls["CustomerName"].Text.Should().Be("変更後");
     }
 
+    /// <summary>文字列欄に空文字列を設定して保存し、文書を開き直しても値が空であることを確認します。</summary>
     [Fact]
     public void 保存したContentControlから空文字列を取得します()
     {
@@ -278,6 +303,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>両端に空白がある値を文字列欄に設定すると、開き直した文書でも空白を含めて一致することを確認します。</summary>
     [Fact]
     public void 保存したContentControlは値の前後の空白を保持します()
     {
@@ -302,6 +328,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>複数行の欄にタブとCRLFを含む値を入力すると、開き直した文書でも同じ値を読み取れることを確認します。</summary>
     [Fact]
     public void 保存した複数行ContentControlは値の改行とタブを保持します()
     {
@@ -327,6 +354,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>タブと改行を含む値を別の文字列に置き換えると、区切りや以前の値が残らないことを確認します。</summary>
     [Fact]
     public void Textプロパティは改行とタブを含むContentControlへ再設定したとき最後の値だけを取得します()
     {
@@ -341,6 +369,7 @@ public class TextContentControlのテスト
         tested.Text.Should().Be("再設定");
     }
 
+    /// <summary>値を一度空にした後でも、同じ欄に「再設定」を書き込んで読み戻せることを確認します。</summary>
     [Fact]
     public void Textプロパティは空文字列を設定したContentControlへ値を再設定します()
     {
@@ -355,6 +384,8 @@ public class TextContentControlのテスト
         tested.Text.Should().Be("再設定");
     }
 
+    /// <summary>入力がタブ、CRLF、LFだけのいずれの場合でも、その後で設定した「再設定」だけが返ることを確認します。</summary>
+    /// <param name="value">最初に欄へ書き込むタブまたは改行です。</param>
     [Theory]
     [InlineData("\t")]
     [InlineData("\r\n")]
@@ -374,6 +405,7 @@ public class TextContentControlのテスト
         tested.Text.Should().Be("再設定");
     }
 
+    /// <summary>複数の文字列要素に分かれた値を置き換えて保存すると、開き直した欄から新しい値だけを読み取れることを確認します。</summary>
     [Fact]
     public void 保存したContentControlは分割されていた古い値を残しません()
     {
@@ -398,6 +430,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>文字列の前後に空白があるとき、保存した文字列要素に空白保持の指定が付くことを確認します。</summary>
     [Fact]
     public void TextプロパティはContentControlの空白を保持する属性を設定します()
     {
@@ -429,6 +462,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>タブと改行を一つずつ設定すると、保存した文字列欄にそれぞれの専用要素が一つずつできることを確認します。</summary>
     [Fact]
     public void TextプロパティはContentControlの改行とタブを専用要素で保存します()
     {
@@ -463,6 +497,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>入力したLFが一つの改行要素になり、前後の二行が別々の文字列として保存されることを確認します。</summary>
     [Fact]
     public void TextプロパティはLF改行をContentControlの改行要素で保存します()
     {
@@ -496,6 +531,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>表示値を分けていた二つの文字列要素のうち、先頭に新しい値を置き、後続の文字列を空にすることを確認します。</summary>
     [Fact]
     public void Textプロパティは複数の文字列要素の先頭へ値を設定して残りを空にします()
     {
@@ -527,6 +563,7 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>案内文を表示していた欄に値を保存すると、案内表示の印が消え、入力文字列だけが残ることを確認します。</summary>
     [Fact]
     public void Textプロパティはプレースホルダー表示状態を解除します()
     {

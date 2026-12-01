@@ -63,12 +63,17 @@ public class RepeatingSectionItem : ContentControl
     internal void Replace<T>(T data) =>
         objectMapper.Replace(data);
 
+    /// <summary>実行時の型で明細を書き込みます。</summary>
+    /// <param name="data">書き込む明細データ。</param>
+    internal void ReplaceObject(object data) =>
+        objectMapper.Replace(data, data.GetType());
+
     /// <summary>
     /// 置換前に、明細内の必須書き込み先を確認します。
     /// </summary>
-    /// <typeparam name="T">明細へ書き込むデータの型。</typeparam>
-    internal void ValidateRequiredTargets<T>() =>
-        objectMapper.ValidateRequiredTargets<T>();
+    /// <param name="dataType">明細へ書き込むデータの型。</param>
+    internal void ValidateRequiredTargets(Type dataType) =>
+        objectMapper.ValidateRequiredTargets(dataType);
 
     /// <summary>
     /// w15:repeatingSectionItemを持つ明細の枠を内容ごと複製し、各複製を元の明細の直後へ挿入します。

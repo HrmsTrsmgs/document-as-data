@@ -9,12 +9,12 @@ public sealed class CodeGenerationOptions
     internal const string DefaultNamespace = "Generated";
 
     /// <summary>
-    /// 生成するC#型を配置する名前空間を取得または設定します。
+    /// 生成する文書型とデータ型の名前空間を取得または設定します。既定値は <c>Generated</c> です。
     /// </summary>
     public string Namespace { get; set; } = DefaultNamespace;
 
     /// <summary>
-    /// 文書内の名前から生成後のC#名への対応表を取得または設定します。
+    /// 文書名、項目名、タグに対応するC#名を指定します。辞書にない名前には通常の識別子変換を適用します。
     /// </summary>
     public Dictionary<string, string> NameMappings { get; set; } = [];
 }

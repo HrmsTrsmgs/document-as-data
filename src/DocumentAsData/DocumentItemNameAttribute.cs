@@ -1,9 +1,9 @@
 ﻿namespace Marimo.DocumentAsData;
 
 /// <summary>
-/// プロパティに対応する文書項目の名前を指定します。
+/// 文書項目の元の名前を指定し、プロパティ名からの自動照合より優先して読み書きします。
 /// </summary>
-/// <param name="name">文書項目の名前。</param>
+/// <param name="name">Wordで指定したContent ControlのTagまたはMERGEFIELD名。</param>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class DocumentItemNameAttribute(string name) : Attribute
 {

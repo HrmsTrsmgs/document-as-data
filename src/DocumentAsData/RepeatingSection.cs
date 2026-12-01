@@ -45,18 +45,35 @@ public class RepeatingSection : ContentControl
     /// 各明細の名前付き項目を、指定した型へ対応付けて読み込みます。
     /// </summary>
     /// <typeparam name="T">明細1件分のデータを読み込む型。</typeparam>
-    /// <returns>文書順に読み込んだ明細データ。</returns>
+    /// <returns>呼び出し時の明細を対象とし、列挙時に各明細の値を文書順に読み取るシーケンス。</returns>
     public IEnumerable<T> Read<T>() =>
         from item in Items
         select item.Read<T>();
 
     /// <summary>
     /// 明細の内容と件数を、指定したデータで置き換えます。
+    /// 件数を増やす場合は既存の最後の明細をひな型にし、減らす場合は末尾から取り除きます。
     /// </summary>
     /// <typeparam name="T">明細1件分のデータを保持する型。</typeparam>
     /// <param name="items">1件以上の、置き換え後の明細データ。</param>
     /// <exception cref="ArgumentException"><paramref name="items"/>に明細データが含まれていません。</exception>
     public void Replace<T>(IEnumerable<T> items)
+        => ReplaceItems(items, _ => typeof(T), (item, data) => item.Replace(data));
+
+    /// <summary>実行時の型を使って明細を置き換えます。</summary>
+    /// <param name="items">置き換え後の明細データ。</param>
+    internal void ReplaceObjects(System.Collections.IEnumerable items) =>
+        ReplaceItems(items.Cast<object>(), it => it.GetType(), (item, data) => item.ReplaceObject(data));
+
+    /// <summary>件数を調整して各明細を書き込みます。</summary>
+    /// <typeparam name="T">明細データの型。</typeparam>
+    /// <param name="items">置き換え後の明細データ。</param>
+    /// <param name="getDataType">対応付けに使う明細データの型を取得する操作。</param>
+    /// <param name="replace">各明細の書き込み操作。</param>
+    void ReplaceItems<T>(
+        IEnumerable<T> items,
+        Func<T, Type> getDataType,
+        Action<RepeatingSectionItem, T> replace)
     {
         var dataItems = items.ToArray();
 
@@ -65,16 +82,16 @@ public class RepeatingSection : ContentControl
             throw new ArgumentException("明細データを1件以上指定してください。", nameof(items));
         }
 
-        foreach (var item in Items.Take(dataItems.Length))
+        foreach (var (item, data) in Items.Zip(dataItems))
         {
-            item.ValidateRequiredTargets<T>();
+            item.ValidateRequiredTargets(getDataType(data));
         }
 
         ResizeItems(dataItems.Length);
 
         foreach (var (item, data) in Items.Zip(dataItems))
         {
-            item.Replace(data);
+            replace(item, data);
         }
     }
 

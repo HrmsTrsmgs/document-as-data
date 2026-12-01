@@ -1,12 +1,21 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
+/// <summary>
+/// 固定文書から生成したソースのコンパイル、生成先の名前空間、生成結果の再現性を検証します。
+/// </summary>
 public sealed class コード生成統合のテスト
 {
+    /// <summary>
+    /// 複数種類の名前付き項目をまとめて扱う固定テンプレート。
+    /// </summary>
     const string IntegratedDocumentFilePath = @"TestData\コード生成\統合.docx";
 
+    /// <summary>
+    /// 固定の Word 文書から得たソースをまとめてコンパイルし、生成アセンブリを取得できることを確かめます。
+    /// </summary>
     [Fact]
     public void 基本的なWord文書からコンパイルできるソースを生成します()
     {
@@ -17,6 +26,9 @@ public sealed class コード生成統合のテスト
             .Should().NotBeNull();
     }
 
+    /// <summary>
+    /// 名前空間を指定したとき、その名前空間にすべての生成型が収まることを確かめます。
+    /// </summary>
     [Fact]
     public void 指定した名前空間へすべての型を生成します()
     {
@@ -35,6 +47,9 @@ public sealed class コード生成統合のテスト
             .Should().OnlyContain(it => it.Namespace == "Generated.Custom");
     }
 
+    /// <summary>
+    /// 同じテンプレートと設定で生成を繰り返しても、返るソースの内容と並びが一致することを確かめます。
+    /// </summary>
     [Fact]
     public void 同じWord文書と設定から同じ生成結果を返します()
     {
@@ -44,6 +59,9 @@ public sealed class コード生成統合のテスト
                 IntegratedDocumentFilePath));
     }
 
+    /// <summary>
+    /// 有効なテンプレートに対する診断にエラーが含まれないことを確かめます。
+    /// </summary>
     [Fact]
     public void 正常なWord文書ではエラー診断を返しません()
     {

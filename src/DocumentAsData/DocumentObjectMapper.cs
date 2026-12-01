@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections;
+using System.Reflection;
 
 using Marimo.DocumentAsData.CodeGeneration;
 
@@ -9,20 +10,23 @@ namespace Marimo.DocumentAsData;
 /// </summary>
 sealed class DocumentObjectMapper
 {
+    /// <summary>プロパティの型と、対応する文書項目への読み書きを一組として保持します。</summary>
+    /// <param name="PropertyType">この対応付けで扱うプロパティの型。</param>
+    /// <param name="Read">対象範囲から名前で項目を特定し、その値を返す操作。</param>
+    /// <param name="Write">同じ範囲の項目へ、プロパティから取得した値を設定する操作。</param>
     sealed record ItemMapping(
         Type PropertyType,
         Func<DocumentObjectMapper, string, object> Read,
         Action<DocumentObjectMapper, string, object> Write);
 
-    static readonly ItemMapping stringMapping = new(
-        typeof(string),
-        (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
-        (mapper, name, value) =>
-            mapper.ValidateTypedWriteTarget(mapper.FindValueTarget(name), name)?.Text = (string)value);
-
+    /// <summary>オブジェクトの読み書きで扱う各プロパティ型に、その型の文書項目を読み書きする操作を割り当てます。</summary>
     static readonly ItemMapping[] itemMappings =
     [
-        stringMapping,
+        new(
+            typeof(string),
+            (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
+            (mapper, name, value) =>
+                mapper.ValidateTypedWriteTarget(mapper.FindValueTarget(name), name)?.Text = (string)value),
         new(
             typeof(bool),
             (mapper, name) => (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
@@ -55,6 +59,9 @@ sealed class DocumentObjectMapper
     /// </summary>
     readonly DatePickerCollection datePickers;
 
+    /// <summary>文書全体の繰り返しセクションです。</summary>
+    readonly RepeatingSectionCollection? repeatingSections;
+
     /// <summary>
     /// 対応する文書項目がない場合に書き込みを飛ばすかを保持します。
     /// </summary>
@@ -78,6 +85,7 @@ sealed class DocumentObjectMapper
             document.DatePickers,
             allowMissingTargets)
     {
+        repeatingSections = document.RepeatingSections;
     }
 
     /// <summary>
@@ -108,8 +116,9 @@ sealed class DocumentObjectMapper
     /// </summary>
     /// <typeparam name="T">文書のデータを読み込む型。</typeparam>
     /// <returns>文書内のデータを読み込んだオブジェクト。</returns>
+    /// <exception cref="InvalidOperationException">文字列の読み込み先に対応する項目がないか、名前から対象を一つに決められない場合。</exception>
     /// <exception cref="DocumentMappingException">
-    /// プロパティの型に対応していないか、DateTimeOffsetプロパティに対応する日付選択Content Controlが存在しない場合。
+    /// 未対応のプロパティ型を含む場合、または bool・DateTimeOffset に対応する項目が見つからない場合。
     /// </exception>
     internal T Read<T>()
     {
@@ -130,7 +139,7 @@ sealed class DocumentObjectMapper
     }
 
     /// <summary>
-    /// 同じ名前のContent ControlまたはMERGEFIELDから値を読み込みます。
+    /// 読み込み先のプロパティ型に対応する種類の項目を、指定された名前で読み取ります。
     /// </summary>
     /// <param name="name">読み込む名前。</param>
     /// <param name="propertyType">読み込み先のプロパティ型。</param>
@@ -151,34 +160,38 @@ sealed class DocumentObjectMapper
     /// プロパティの型に対応していない場合。
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// 同じ名前のContent ControlとMERGEFIELDが両方に存在する場合。
+    /// 複数の文書項目がプロパティ名に一致し、対象を一つに決められない場合。
     /// </exception>
-    internal void Replace<T>(T data)
-    {
-        var mappings = GetReplacementMappings<T>();
+    internal void Replace<T>(T data) => Replace(data, typeof(T));
 
-        foreach (var (property, itemName) in mappings)
+    /// <summary>指定した型のプロパティを文書へ書き込みます。</summary>
+    /// <param name="data">書き込むデータ。</param>
+    /// <param name="dataType">対応付けるプロパティを持つ型。</param>
+    internal void Replace(object? data, Type dataType)
+    {
+        var mappings = GetReplacementMappings(dataType);
+
+        foreach (var (property, itemName, write) in mappings)
         {
-            ReplaceValue(
-                itemName,
-                // boolとDateTimeOffsetは値型です。stringの実行時のnullも従来どおり書き込み先へ渡します。
-                property.GetValue(data)!);
+            // 未対応の型は検証済みで、nullの値も書き込み先へそのまま渡します。
+            write!(this, itemName, property.GetValue(data)!);
         }
     }
 
     /// <summary>
     /// 指定されたデータ型の書き込み先を、この明細内で確認します。
     /// </summary>
-    /// <typeparam name="T">明細へ書き込むデータの型。</typeparam>
-    internal void ValidateRequiredTargets<T>() =>
-        _ = GetReplacementMappings<T>();
+    /// <param name="dataType">明細へ書き込むデータの型。</param>
+    internal void ValidateRequiredTargets(Type dataType) =>
+        _ = GetReplacementMappings(dataType);
 
     /// <summary>
     /// 書き込み前に名前・型・必須書き込み先を検証した対応付けを取得します。
     /// </summary>
-    /// <typeparam name="T">文書へ書き込むデータの型。</typeparam>
-    /// <returns>検証済みのプロパティと文書項目名。</returns>
-    (PropertyInfo Property, string ItemName)[] GetReplacementMappings<T>()
+    /// <param name="dataType">文書へ書き込むデータの型。</param>
+    /// <returns>検証済みのプロパティ、文書項目名、書き込み操作。</returns>
+    (PropertyInfo Property, string ItemName, Action<DocumentObjectMapper, string, object>? Write)[]
+        GetReplacementMappings(Type dataType)
     {
         // 対応属性で名前が決まらない最初のプロパティを処理するときに、今回の名前解決用の索引を作ります。
         ILookup<string, string>? namesByIdentifier = null;
@@ -192,11 +205,12 @@ sealed class DocumentObjectMapper
         }
 
         var mappings = (
-            from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            from property in dataType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             let attribute = property.GetCustomAttribute<DocumentItemNameAttribute>()
             where attribute is not null || property.GetMethod?.IsPublic == true
             select (Property: property,
-                ItemName: attribute?.Name ?? ResolveReplacementItemName(property.Name))
+                ItemName: attribute?.Name ?? ResolveReplacementItemName(property.Name),
+                Write: FindPropertyWriter(property.PropertyType))
         ).ToArray();
 
         if (mappings.Any(it => it.Property.GetMethod?.IsPublic != true))
@@ -204,7 +218,7 @@ sealed class DocumentObjectMapper
             throw new DocumentMappingException();
         }
 
-        if (mappings.Any(it => !IsSupportedPropertyType(it.Property.PropertyType)))
+        if (mappings.Any(it => it.Write is null))
         {
             throw new DocumentMappingException();
         }
@@ -216,7 +230,7 @@ sealed class DocumentObjectMapper
 
         if (!allowMissingTargets)
         {
-            var (missingProperty, missingItemName) =
+            var (missingProperty, missingItemName, _) =
                 mappings.FirstOrDefault(
                     it =>
                         it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
@@ -256,24 +270,31 @@ sealed class DocumentObjectMapper
     ];
 
     /// <summary>
-    /// オブジェクトとの対応付けで扱えるプロパティ型かを取得します。
+    /// プロパティの型と対象範囲に対応する書き込み操作を取得します。
+    /// 明細リストは繰り返しセクションを検索できる文書全体の対応付けで扱います。
     /// </summary>
-    /// <param name="type">確認するプロパティ型。</param>
-    /// <returns>対応している型の場合は<c>true</c>。</returns>
-    static bool IsSupportedPropertyType(Type type) => FindItemMapping(type) is not null;
+    /// <param name="type">対応付けるプロパティの型。</param>
+    /// <returns>書き込み操作。未対応の型の場合は<see langword="null"/>。</returns>
+    Action<DocumentObjectMapper, string, object>? FindPropertyWriter(Type type)
+    {
+        if (FindItemMapping(type) is { } mapping)
+        {
+            return mapping.Write;
+        }
 
+        if (repeatingSections is { } sections && typeof(IEnumerable).IsAssignableFrom(type))
+        {
+            return (_, name, value) => sections[name].ReplaceObjects((IEnumerable)value);
+        }
+
+        return null;
+    }
+
+    /// <summary>型が完全に一致する読み書き規則を取得します。未対応の型をどう扱うかは呼び出し側が決めます。</summary>
+    /// <param name="type">規則を探すプロパティ型。</param>
+    /// <returns>一致する規則。未対応の型の場合は <see langword="null"/>。</returns>
     static ItemMapping? FindItemMapping(Type type) =>
         itemMappings.FirstOrDefault(it => it.PropertyType == type);
-
-    /// <summary>
-    /// 同じ名前の文書項目へ値を書き込みます。
-    /// </summary>
-    /// <param name="name">書き込む名前。</param>
-    /// <param name="value">書き込む値。</param>
-    /// <exception cref="DocumentMappingException">対応する文書項目が存在しない場合。</exception>
-    void ReplaceValue(string name, object value) =>
-        // nullは文字列の書き込み先へ従来どおり渡します。
-        (FindItemMapping(value?.GetType() ?? typeof(string)) ?? stringMapping).Write(this, name, value!);
 
     /// <summary>
     /// 書き込み先が必須の場合に、欠落をエラーにします。

@@ -1,22 +1,46 @@
 ﻿using System.Reflection;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
+/// <summary>
+/// 生成したアセンブリの型とメソッドの契約、および型付き文書を開く際のテンプレート項目の検証を確かめます。
+/// </summary>
 public sealed class コード生成型構造のテスト
 {
+    /// <summary>
+    /// 文書の基本構造から型やメンバーを生成するための固定テンプレート。
+    /// </summary>
     const string BasicStructureDocumentFilePath = @"TestData\コード生成\BasicStructure.docx";
+    /// <summary>
+    /// 複数種類の名前付き項目をまとめて扱う固定テンプレート。
+    /// </summary>
     const string IntegratedDocumentFilePath = @"TestData\コード生成\統合.docx";
+    /// <summary>
+    /// 文書データ型の文字列プロパティを生成する差し込みフィールド付きテンプレート。
+    /// </summary>
     const string MergeFieldDocumentFilePath = @"TestData\コード生成\MERGEFIELD.docx";
     const string SingleMergeFieldDocumentFilePath = @"TestData\コード生成\単一項目.docx";
+    /// <summary>
+    /// Tag で特定した文字列を読み書きする固定テンプレート。
+    /// </summary>
     const string TextContentControlDocumentFilePath =
         @"TestData\コード生成\文字列ContentControl.docx";
+    /// <summary>
+    /// チェック状態を真偽値として取得できる固定テンプレート。
+    /// </summary>
     const string CheckBoxDocumentFilePath =
         @"TestData\コード生成\チェック済みCheckBox.docx";
+    /// <summary>
+    /// 日付選択項目をオフセット付き日時として扱う固定テンプレート。
+    /// </summary>
     const string DatePickerDocumentFilePath =
         @"TestData\コード生成\日付選択ContentControl.docx";
 
+    /// <summary>
+    /// 通常項目に同名の項目が残っていても、セクション自体の不足が DocumentMappingException になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は同名項目が通常項目に残っていても必要なセクションがなければOpenに失敗します()
     {
@@ -35,6 +59,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 明細に同名 Tag があっても、通常の文字列項目が不足した文書を Open が拒否することを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は明細内に同名が残っていても通常の文字列ContentControlが不足するとOpenに失敗します()
     {
@@ -53,6 +80,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 明細の同名フィールドでは、生成型が要求する通常の差し込みフィールドを補えないことを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は明細内に同名が残っていても通常のMERGEFIELDが不足するとOpenに失敗します()
     {
@@ -71,6 +101,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 明細のチェックボックスだけが残ったとき、Open が通常項目の不足を検出することを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は明細内に同名が残っていても通常のCheckBoxが不足するとOpenに失敗します()
     {
@@ -89,6 +122,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 明細の日付選択項目だけが残ったとき、Open が通常項目の不足を検出することを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は明細内に同名が残っていても通常のDatePickerが不足するとOpenに失敗します()
     {
@@ -107,6 +143,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 最初の明細にコードがあっても、次の明細に必要な差し込みフィールドがなければ Open が失敗することを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は2件目の明細だけMERGEFIELDが不足するとOpenに失敗します()
     {
@@ -126,6 +165,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 最初の明細にチェックボックスがあっても、次の明細で不足すると Open が失敗することを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は2件目の明細だけCheckBoxが不足するとOpenに失敗します()
     {
@@ -145,6 +187,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 最初の明細に日付選択項目があっても、次の明細で不足すると Open が失敗することを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は2件目の明細だけDatePickerが不足するとOpenに失敗します()
     {
@@ -164,6 +209,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 一方の明細の商品名だけが差し込みフィールドに置き換わっても、両方の商品名を順に読めることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は一部の明細の文字列ContentControlをMERGEFIELDで代用してOpenできます()
     {
@@ -181,6 +229,9 @@ public sealed class コード生成型構造のテスト
         items.Select(it => it.ItemName as object).Should().Equal("商品A", "商品B");
     }
 
+    /// <summary>
+    /// 一方の明細のコードだけが文字列 Content Control に置き換わっても、両方のコードを順に読めることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は一部の明細のMERGEFIELDを文字列ContentControlで代用してOpenできます()
     {
@@ -198,6 +249,9 @@ public sealed class コード生成型構造のテスト
         items.Select(it => it.Code as object).Should().Equal("A001", "B001");
     }
 
+    /// <summary>
+    /// テンプレートで定義した繰り返しセクションを欠く文書を開くと、DocumentMappingException になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は必要な繰り返しセクションが不足するとOpenに失敗します()
     {
@@ -214,6 +268,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// セクションが存在しても、一部の明細に必須の項目がなければ型付きで開けないことを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は一部の明細で必要な項目が不足するとOpenに失敗します()
     {
@@ -232,6 +289,11 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// テンプレートのファイル名に対応した文書型が生成アセンブリに含まれることを確かめます。
+    /// </summary>
+    /// <param name="documentFilePath">型の生成元にする固定 Word 文書のパス。</param>
+    /// <param name="generatedTypeName">生成アセンブリに含まれるはずの文書型名。</param>
     [Theory]
     [InlineData(BasicStructureDocumentFilePath, "BasicStructureDocument")]
     [InlineData(IntegratedDocumentFilePath, "統合Document")]
@@ -247,6 +309,9 @@ public sealed class コード生成型構造のテスト
             .Should().Contain(generatedTypeName);
     }
 
+    /// <summary>
+    /// 生成した文書型を共通の Document 型として扱えることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型はDocumentを継承します()
     {
@@ -258,6 +323,9 @@ public sealed class コード生成型構造のテスト
             .Should().BeAssignableTo<Document>();
     }
 
+    /// <summary>
+    /// 文書型とともに、テンプレート名に対応する文書全体のデータ型が生成されることを確かめます。
+    /// </summary>
     [Fact]
     public void Word文書全体のデータを表す型を生成します()
     {
@@ -270,6 +338,11 @@ public sealed class コード生成型構造のテスト
             .Should().Contain("BasicStructureData");
     }
 
+    /// <summary>
+    /// 文字列項目から生成したデータ型の顧客名が string プロパティであることを確かめます。
+    /// </summary>
+    /// <param name="documentFilePath">型の生成元にする固定 Word 文書のパス。</param>
+    /// <param name="dataTypeName">文字列プロパティを確認する生成データ型名。</param>
     [Theory]
     [InlineData(
         MergeFieldDocumentFilePath,
@@ -291,6 +364,9 @@ public sealed class コード生成型構造のテスト
         tested.PropertyType.Should().Be<string>();
     }
 
+    /// <summary>
+    /// チェックボックスから生成したデータ型の同意欄が bool プロパティであることを確かめます。
+    /// </summary>
     [Fact]
     public void CheckBoxを文書データ型のboolプロパティとして生成します()
     {
@@ -305,6 +381,9 @@ public sealed class コード生成型構造のテスト
         tested.PropertyType.Should().Be<bool>();
     }
 
+    /// <summary>
+    /// 日付選択項目から生成したデータ型の配送日が DateTimeOffset プロパティであることを確かめます。
+    /// </summary>
     [Fact]
     public void DatePickerを文書データ型のDateTimeOffsetプロパティとして生成します()
     {
@@ -319,6 +398,9 @@ public sealed class コード生成型構造のテスト
         tested.PropertyType.Should().Be<DateTimeOffset>();
     }
 
+    /// <summary>
+    /// 生成型に引数なしの非ジェネリックな Read があり、文書全体のデータ型を返すことを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は文書データ型を返すReadメソッドを公開します()
     {
@@ -341,6 +423,9 @@ public sealed class コード生成型構造のテスト
         tested.ReturnType.Should().Be(dataType);
     }
 
+    /// <summary>
+    /// 明細型と文書データ型の名前が同じ場合にも、Read の戻り値が文書全体のデータ型になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型のReadは明細データ型が同名でも文書全体のデータ型を返します()
     {
@@ -362,6 +447,9 @@ public sealed class コード生成型構造のテスト
         tested.ReturnType.Should().Be(generatedAssembly.GeneratedType("RepeatingTemplateData"));
     }
 
+    /// <summary>
+    /// 生成型の Replace が文書全体のデータ型を引数に取り、戻り値を持たないことを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は文書データ型を受け取るReplaceメソッドを公開します()
     {
@@ -384,6 +472,9 @@ public sealed class コード生成型構造のテスト
         tested.ReturnType.Should().Be(typeof(void));
     }
 
+    /// <summary>
+    /// 明細型と文書データ型が同名でも、Replace の引数が文書全体のデータ型になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型のReplaceは明細データ型が同名でも文書全体のデータ型を受け取ります()
     {
@@ -412,6 +503,9 @@ public sealed class コード生成型構造のテスト
             generatedAssembly.GeneratedType("RepeatingTemplateData"));
     }
 
+    /// <summary>
+    /// パスを受け取る静的な Open の戻り値が、生成した文書型自身であることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は型付きの静的Openと欠落許容のオーバーロードを公開します()
     {
@@ -528,6 +622,9 @@ public sealed class コード生成型構造のテスト
         tested.MergeFields["CustomerName"].Text.Should().Be("変更後の氏名");
     }
 
+    /// <summary>
+    /// テンプレートで必要な差し込みフィールドがない文書を開くと、DocumentMappingException になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は必要なMERGEFIELDが不足した文書をOpenすると例外になります()
     {
@@ -550,6 +647,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 項目不足で Open が例外を返した後、同じファイルを排他的に開けることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は項目の検証でOpenに失敗するとファイルを解放します()
     {
@@ -575,6 +675,9 @@ public sealed class コード生成型構造のテスト
         }).Should().NotThrow();
     }
 
+    /// <summary>
+    /// 不足した差し込みフィールドの種類と、CustomerName・Address の両方が例外の説明に含まれることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型のOpenで不足したMERGEFIELDの名前と種類を例外メッセージで確認できます()
     {
@@ -598,6 +701,9 @@ public sealed class コード生成型構造のテスト
             .Which.Message.Should().ContainAll("MERGEFIELD", "CustomerName", "Address");
     }
 
+    /// <summary>
+    /// 必須の文字列 Content Control がない文書を開くと、DocumentMappingException になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は必要な文字列ContentControlが不足した文書をOpenすると例外になります()
     {
@@ -620,6 +726,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 文字列項目が不足したとき、例外の説明に項目の種類と Tag の CustomerName が含まれることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型のOpenで不足した文字列ContentControlのTagと種類を例外メッセージで確認できます()
     {
@@ -643,6 +752,9 @@ public sealed class コード生成型構造のテスト
             .Which.Message.Should().ContainAll("文字列Content Control", "CustomerName");
     }
 
+    /// <summary>
+    /// 必須のチェックボックスがない文書を開くと、DocumentMappingException になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は必要なCheckBoxが不足した文書をOpenすると例外になります()
     {
@@ -665,6 +777,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// チェックボックスが不足したとき、例外の説明から種類と Agreement の Tag を識別できることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型のOpenで不足したCheckBoxのTagと種類を例外メッセージで確認できます()
     {
@@ -688,6 +803,9 @@ public sealed class コード生成型構造のテスト
             .Which.Message.Should().ContainAll("CheckBox", "Agreement");
     }
 
+    /// <summary>
+    /// 必須の日付選択項目がない文書を開くと、DocumentMappingException になることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は必要なDatePickerが不足した文書をOpenすると例外になります()
     {
@@ -710,6 +828,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 日付選択項目が不足したとき、例外の説明から種類と DeliveryDate の Tag を識別できることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型のOpenで不足したDatePickerのTagと種類を例外メッセージで確認できます()
     {
@@ -733,6 +854,9 @@ public sealed class コード生成型構造のテスト
             .Which.Message.Should().ContainAll("DatePicker", "DeliveryDate");
     }
 
+    /// <summary>
+    /// 生成型の Stream 用 Open から、その文書型のインスタンスを取得できることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型はStreamから開けます()
     {
@@ -751,6 +875,9 @@ public sealed class コード生成型構造のテスト
         tested.GetType().Should().Be(generatedType);
     }
 
+    /// <summary>
+    /// 入力ストリームから読んだ値を置き換えて出力ストリームに保存し、再度開いて変更を読めることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型はStreamだけでReadとReplaceと保存ができます()
     {
@@ -773,6 +900,9 @@ public sealed class コード生成型構造のテスト
         (savedAccessor.Read().CustomerName as object).Should().Be("変更後");
     }
 
+    /// <summary>
+    /// パス入力と同様に、必要な差し込みフィールドがない Stream を型付き Open が拒否することを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は必要なMERGEFIELDが不足したStreamをOpenすると例外になります()
     {
@@ -798,6 +928,9 @@ public sealed class コード生成型構造のテスト
             .WithInnerException<DocumentMappingException>();
     }
 
+    /// <summary>
+    /// 必須項目の検証に失敗した後も、入力に渡した Stream を呼び出し側で読めることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は項目の検証でOpenに失敗しても呼び出し側のStreamを閉じません()
     {
@@ -818,6 +951,9 @@ public sealed class コード生成型構造のテスト
         stream.CanRead.Should().BeTrue();
     }
 
+    /// <summary>
+    /// 生成した文書型に、別ソースの partial 宣言で追加したメンバーが組み込まれることを確かめます。
+    /// </summary>
     [Fact]
     public void 生成されたDocument型は別ファイルのpartial定義と共にコンパイルできます()
     {

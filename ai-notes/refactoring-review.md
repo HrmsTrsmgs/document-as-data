@@ -2,7 +2,7 @@
 
 ## 現在の対応状況
 
-2026-11-05確認。現在状態はこの表で更新します。再開位置と最新の検証結果は[current.md](current.md)、仕様と設計判断は[docs](../docs/design-decisions.md)を参照してください。
+仕様と設計判断は[設計判断の記録](../docs/design-decisions.md)を参照してください。
 以下の観測・検証は各レビュー時点の記録であり、修正後の現状を表すものではありません。行番号も調査時点のものです。
 
 | 指摘 | 状態・解決コミット |
@@ -13,28 +13,29 @@
 | B04 | 元Tagの対応付けを修正：`a6abc44`。コメント整理：`91a89df` |
 | B05 | checked要素省略：`c336842`、val省略：`84632e3`。テスト表記整理：`bb17762`。setterの要素省略は未確認 |
 | B06 | checkedStateのval省略を修正：`0055208`。unchecked側・要素全体省略は別の未確認事項 |
-| B07 | 保留。ユーザーが2026-11-05にWord操作復旧まで修正しないと決定。実機確認を省いて先行する案は不採用。復旧後にWordで表示・保存を観測してからRedへ |
+| B07 | 保留。ユーザーが2026-11-05にWord操作復旧まで修正しないと決定。実機確認を省いて先行する案は不採用。Wordでの表示・保存の確認が判断の前提 |
 | B08 | 日付設定時のplaceholder解除：`f8dd2a0`。解除処理の共通化：`9a601d5` |
-| B09 | `29a77e2` でIDの重複を修正した。2026-11-28の再点検ではIDの一意性を維持し、整数の上下限を含む入力で既存IDの保持と一意性を確認する。具体的な採番値と順序は固定しない |
-| B10 | 明細内の生成名衝突は `d179403`、Refactorは `da59e99`。明細型名との衝突は `4c76f7d`、Refactorは `14a086b`。外側の明細型名とセクション名の衝突は `f68548e` で修正済み（コミットメッセージは誤り）。明細CheckBoxと文字列項目の衝突は `f3c23dd`、Refactorは `5421fb9`。明細の日付選択と文字列項目の衝突は `e26caa1` で修正済み、Refactorは変更なし。明細の `Read` は `aaf3559` で許可、文書型では予約維持。Refactorは変更なし。他ケースは未着手 |
+| B09 | ID重複の修正は `29a77e2`。採番値や順序を固定せずに既存IDの保持・一意性を検証する整理は [PR #14](https://github.com/HrmsTrsmgs/document-as-data/pull/14) |
+| B10 | 明細内の生成名衝突は `d179403`、Refactorは `da59e99`。明細型名との衝突は `4c76f7d`、Refactorは `14a086b`。外側の明細型名とセクション名の衝突は `f68548e` で修正済み（コミットメッセージは誤り）。明細CheckBoxと文字列項目の衝突は `f3c23dd`、Refactorは `5421fb9`。明細の日付選択と文字列項目の衝突は `e26caa1` で修正済み。明細の `Read` は `aaf3559` で許可、文書型では予約を維持。別の衝突条件は下記の再現記録を参照 |
 | B11 | CR入りCheckBox Tagは `4195d95`、文字列Content ControlのU+2028は `4eb5ac9`、U+2029は `e815eef` で修正済み。Refactorは `58a6d57`。U+0085は `ca18a5b` で修正済み |
 | B12 | CheckBoxのTag中のアンパサンドは `a5c3a8f` で修正済み。文字列Content ControlのTag中の小なり記号は `3096211` で修正済み、コメント変換のRefactorは `963759b`。他ケースは下記の再現記録を参照 |
-| V01 | Git取得失敗時の正規化検査は `4219dc1` で修正済み、Refactorは変更なし |
-| V02 | Visual Studio追加検証の選択漏れは `0ffff06` で修正済み。テストのRefactorは `d97b1d2` でコミット済み |
+| V01 | Git取得失敗時の正規化検査は `4219dc1` で修正済み |
+| V02 | Visual Studio追加検証の選択漏れは `0ffff06` で修正済み。テストの整理は `d97b1d2` |
 | V03 | SDK設定の引き継ぎは `108f120`、Refactorは `67076f8` |
-| V04 | Releaseの解析ビルドを非増分にし、formatの情報診断も梱包前に確認する。既存のSkipは保留仕様のままリリースを止める。最新の検証は[現在の作業](current.md)を参照 |
-| V05 | MSBuild連携テストのPowerShell待機に期限を設け、期限超過時の診断を検証。[現在の作業](current.md)を参照 |
+| V04 | Releaseの非増分ビルドとformatの情報診断は[リリース準備スクリプト](../scripts/Prepare-Release.ps1)を参照 |
+| V05 | MSBuild連携テストのPowerShell待機に期限を設けた変更は `66e091b` |
 | R01 | MSBuildの生成名診断とソース生成で同じ文書と設定を共有：`8777eed`。速度は未計測 |
 | R02 | 必須項目の検査コード生成で先頭明細を一度だけ取得：`fd17c20` |
 | R03 | MSBuild連携テストのサンプル準備を用途別に分割：`c9643ce` |
 | P01〜P02 | 本体の性能計測候補。記載を実装許可とみなさない |
-| D01 | 記録の配置・現在状態と履歴の整理を実施中。公開文書・既存コメントとの整合確認は未完了 |
+| D01 | 公開文書・既存コメントとの整合については下記の調査を参照 |
 | D02 | 記録先と主担当／工程担当の入口はAGENTSで指定。下記のその他の指示差異は今回再検証していない |
 
 ## 実用性の再点検（2026-11-28）
 
 * 日付書式6件の削除案は撤回した。追跡対象DOCX内では専用の検証データに限られたが、Wordの日付選択で実際に使え、書き込み後の表示結果が変わる。使用頻度や互換性への影響を調べずに対象外とする根拠にはならない。[Wordでの確認記録](../docs/date-format-compatibility.md#入力を固定した19件の完了記録)
 * 繰り返し明細は [OOXMLが要求する識別IDの一意性と既存IDの維持](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.sdtid?view=openxml-3.0.1) を保つ。通常のDOCXと既存IDが整数の上下限を含むDOCXの両方で、複数追加後に既存IDが保持され、すべてのIDが一意であることを検証する。
+* 採番整理時の独立検証では、整数の両端を含む文書と、さらにID 1が使用済みの文書を2明細から4明細へ増やした。両方でOffice 2013の検証エラーは0件。既存IDと値・順序を保持し、保存後のIDは9個すべて一意だった。採番メソッドの計測はシーケンスポイント10/10、分岐8/8。資料は作業ツリー `codex/prune-unneeded-edge-cases` の `artifacts/edge-coverage/` にある。
 * 日付・チェック状態の省略、破損ファイルの解放、複合フィールドと同じrunにある本文の保持、生成C#を壊す文字のエスケープは残した。形式上正当な既定値、実際の利用経路、または文書の破損防止を確認しているため。テスト除外で通らなくなった経路も、通常の利用で起こるかを確認して判断した。[チェックボックスの既定値](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-docx/d4682d85-ae4d-48a7-8376-ec2448ae7e35)
 
 ## DRY再点検（2026-11-26、2026-11-29再確認）
@@ -50,13 +51,13 @@
 | DatePickerのタグが `A&B` | 0件 | 文書型とデータ型のXMLコメントで `CS1570` が計2件。プロパティの検索式にある元のタグ文字列は正しい |
 | 繰り返しセクションが `Lines`、本文の文字列項目が `LinesData` | 0件 | 生成された文書型に同名のプロパティと明細クラスがあり、`CS0102` が1件。B10の「別のセクション名と明細型名の衝突」とは入力が異なる |
 
-再現用DOCX・生成C#・実行コードはローカルの `artifacts/dry-recheck-4bb40a5/` にある。修正の着手順は未決定。着手する場合は、XMLコメントのエスケープと生成名の衝突診断を別のRedにする。
+再現用DOCX・生成C#・実行コードはローカルの `artifacts/dry-recheck-4bb40a5/` にある。
 
 初回に挙がったその他の共通化候補は、DTOの名前解決、本文と明細のコレクション構成、名前検索、OOXMLの種類判定、表示値の分類、MERGEFIELDの取得と更新、型付きプロパティの検索式、日付表示の書式変換、梱包先TFM。今回は再評価しておらず、実施可否は未決定。
 
 ## 過去の調査と判断の根拠
 
-完了した整理の理由・不採用案と、未着手の再現条件を保持しています。過去の「次のRed」「未対応」は当時の提案です。作業順序や完了状態には上表を使用してください。
+整理の理由、不採用案、再現条件は調査時点の記録です。
 
 # 次版準備のリファクタリング精査
 
@@ -100,7 +101,6 @@
 ## 振る舞いの判断が必要な残課題
 
 [繰り返しセクションの残課題](repeating-sections-plan.md#精査で確認した残課題)を引き続き管理元とします。
-RS-03は完了済みで、RS-01の失敗時の部分変更、RS-02の残る診断範囲、RS-04〜07、0件の契約は今回変更していません。
 
 今回のコード確認で気付いた次の点も、リファクタリングへ修正を混ぜていません。
 
@@ -115,8 +115,8 @@ Core、CodeGeneration、Build・テスト補助を分担して読み直し、親
 ### 複合MERGEFIELDを別の検索範囲から取得した場合の不整合
 
 0.4.0の公開準備で対応しました。固定DOCX「明細内に複合MERGEFIELDを持つ繰り返しセクション.docx」と、
-[MergeFieldの回帰テスト](../tests/DocumentAsData.Tests/MergeFieldのテスト.cs)を追加してRedを確認後、同じOOXML要素のMERGEFIELDを文書単位で共有してGreenにしました。
-Release全体テストは595件成功、Skip 1件です。以下は修正前の精査記録です。
+[MergeFieldの回帰テスト](../tests/DocumentAsData.Tests/MergeFieldのテスト.cs)を追加し、同じOOXML要素のMERGEFIELDを文書単位で共有するようにしました。
+以下は修正前の精査記録です。
 
 * `MergeFieldCollection.MergeFieldReader`のキャッシュはコレクション単位です。文書全体と明細内のコレクションは、同じOOXML要素に対して別の`MergeField`を作ります。
 * 複合形式の`ComplexFieldContent`は表示要素の一覧を保持します。一方のオブジェクトから書き換えると、他方の一覧には削除済みの要素が残ります。
@@ -130,18 +130,9 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 * `MSBuild連携テストプロジェクト.AddPowerShellPackageReferenceSample`は、パッケージ情報の取得、復元設定、利用プロジェクト、共用ライブラリ利用アプリ、実行用コード、PowerShellの準備を一つのメソッドに含みます。汎用ビルダーにはせず、復元設定や利用アプリの作成を個別のメソッドへ分けると、呼び出し元から準備の流れを追いやすくなります。テスト本文の仕様やサンプル種別は隠しません。
 * `コード生成名前付き項目のテスト.cs`のCRを含むTagのテストには、Red時点の「現状は…生の改行が入ります」というコメントが残っています。現在はエスケープ済みなので、確認している仕様の説明へ訂正する候補です。
 
-再精査ではコード・テストを変更せず、この記録のみ更新しました。新たな不具合の修正をリファクタリングへ混ぜていません。ビルド・全体テストは以下の前回結果を参照し、同じコードに対しては再実行していません。
+## 当時の同等性確認
 
-## 検証
-
-* 変更前の全体テスト：594件成功、失敗0件、Skip 1件。制限付き実行ではNuGet設定へのアクセス拒否でMSBuild連携16件が失敗したため、必要なアクセス権で再実行して確認しました。
-* 段階別：日付選択関連68件、文字列Content Control30件、名前診断42件、MSBuild連携以外のコード生成244件が成功しました。
-* アクセサー部品の共通化前後で、固定DOCX 146件の生成結果を比較しました。生成できた144件のC#ソースはSHA-256が一致し、不正入力2件の例外型も一致しました。これは既存入力での同等性確認であり、未検証入力の正しさの証明ではありません。
-* 最終の全体テスト：`dotnet test DocumentAsData.slnx --no-build --no-restore`で594件成功、失敗0件、Skip 1件（Core 309件、コード生成・MSBuild連携285件）。残るSkipは明細0件の契約メモです。
-* 最終の診断ビルド：`--no-incremental -p:UseSharedCompilation=false -p:EnforceCodeStyleInBuild=true -p:RunAnalyzersDuringBuild=true -p:ErrorLog=obj/ide-diagnostics.sarif`を付けて実行。約14秒、警告・エラー0件でした。全プロジェクトのSARIFを確認し、変更箇所への新しい指摘はありません。
-* `dotnet format DocumentAsData.slnx --no-restore --verify-no-changes --severity info`は既存のCA1816（Document.Dispose）とxUnit1004（仕様未決定のSkip）により終了コード1です。成功扱いにはしていません。SARIFには、これらに加えて正規表現の生成ソースと意図的なテスト用インスタンスプロパティに対する抑制済み診断が残ります。
-* 改行・BOMの正規化と`git diff --check`も実施しました。バージョン変更・push・公開は行っていません。
-* Wordでの画面・編集確認は実施していません。今回はDOCXの処理規則を変えていません。
+アクセサー部品の共通化前後で固定DOCX 146件を比較しました。生成できた144件のC#ソースはSHA-256が一致し、不正入力2件の例外型も一致しました。Wordでの表示・編集は確認していません。
 
 ## 全体レビュー（2026-10-23）
 
@@ -153,7 +144,7 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 
 * 製品C#全36ファイル・4,085行、テスト／テスト補助C#全28ファイル・12,055行を分担して全行確認しました。関連するプロジェクト、props/targets、スクリプト、CI、README、チュートリアル、仕様・計画・AI指示、直近のGit履歴も照合しました。
 * 観点は、公開契約、境界値・例外、副作用・所有権、OOXMLの意味、コード生成と診断、配布・ビルド、テストの観測範囲、責務・重複・読みやすさ、性能、文書と開発再開の整合です。
-* 全テストは613件成功、失敗0件、Skip 5件でした。それとは別に、既存テストにない入力で読み取り値・生成型・リソース解放などの問題を再現しました。
+* 既存テストにない入力で読み取り値・生成型・リソース解放などの問題を再現しました。
 * 大規模な継承再編や公開抽象化を増やす根拠は見つかりませんでした。まず振る舞いの不足をRedで扱い、その後に小さな共通化を行う順序が適切です。
 
 優先度は、P1＝次の修正で優先したい誤った結果・解放漏れ、P2＝対応範囲内の境界や品質保証、P3＝整理・計測候補です。
@@ -166,35 +157,35 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 * 対象：[Document.cs](../src/DocumentAsData/Document.cs) の57–72行、312行付近。
 * ZIPとして成立するDOCXの `word/document.xml` だけを途中で切断して開くと、`XmlException` の直後に排他Openが `IOException` になります。Documentが返らないため、呼び出し側からDisposeできません。
 * `DocumentSession.Open` の完了後、Documentの初期化でXMLを遅延読み込みする際の例外に解放経路がありません。プロセス終了後には排他Openできました。永久リークやGC後も残るとは断定しません。
-* 次のRed：破損XMLによるOpen失敗直後にも排他Openできること。既存の空ファイル・検証エラー時の解放テストを弱めず、例外の発生段階を追加します。
+* 検証観点：破損XMLによるOpen失敗直後にも排他Openできること。既存の空ファイル・検証エラー時の解放テストを弱めず、例外の発生段階を追加します。
 * 関連する未確認箇所：131行付近のValidator自体が例外を投げる経路。同じ解放不足がコード上にありますが、こちらの実行再現は完了していません。
 
 #### B02 / P1：明細型が文書全体のData型を隠す — 既知RS-02の実害を新たに再現
 
 * 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の103、139、153行付近。
 * `repeatingTemplate.docx` で `NameMappings["Items"] = "RepeatingTemplate"` とすると、診断なしでコンパイルできます。しかし `Read()` の戻り型と `Replace()` の引数型が、外側の `Generated.RepeatingTemplateData` ではなく、文書型内の同名明細型になります。実際のRead結果も明細の `ItemName` を持ちます。
-* 次のRed：この名前配置でも、生成文書のReadが文書全体のData型を返すこと。名前衝突を拒否する契約にする場合は、その判断を先に確認します。コンパイル成功だけでは検証できない項目です。
+* 検証観点：この名前配置でも、生成文書のReadが文書全体のData型を返すこと。名前衝突を拒否する契約にする場合は、その判断を先に確認します。コンパイル成功だけでは検証できない項目です。
 
 #### B03 / P1：placeholder=falseの内容を空として読む — 新規・再現済み
 
 * 対象：[TextContentControl.cs](../src/DocumentAsData/TextContentControl.cs) の169–170行。
 * 値のある文字列Content Controlへ `<w:showingPlcHdr w:val="false"/>` を付けると、Validatorエラー0件でも `Text` は空文字です。現在は要素の存在だけを見ています。
 * [ShowingPlaceholderの規則](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.showingplaceholder?view=openxml-3.0.1)では、trueの場合だけplaceholderとして扱います。
-* 次のRed：false指定では元の文字列を取得すること。要素省略・trueの既存契約は維持します。
+* 検証観点：false指定では元の文字列を取得すること。要素省略・trueの既存契約は維持します。
 
 #### B04 / P2：`@`付きの元Tagと生成名が同じ場合に対応付け属性が欠ける — 新規・再現済み
 
 * 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の316–320行。
 * Tagを `@CustomerName` とし、辞書でも同じ生成名を指定すると、直接プロパティは値を読めますが、生成Data経由のReadは `InvalidOperationException` になります。診断・コンパイルは成功します。
 * ソース上の名前が等しいため属性を省略しますが、C#のメタデータ上では `@` が除かれます。既存のUnicode書式文字への対処では捕捉できません。
-* 次のRed：この名前設定で生成Dataへ値を読み込めること。Replaceも同じ対応付けを使うことはコード確認済みですが、今回の実行はReadです。
+* 検証観点：この名前設定で生成Dataへ値を読み込めること。Replaceも同じ対応付けを使うことはコード確認済みですが、今回の実行はReadです。
 
 #### B05 / P2：CheckBoxの合法な状態省略を読めない — 新規・再現済み
 
 * 対象：[CheckBox.cs](../src/DocumentAsData/CheckBox.cs) の44、65–66、101–103行。
 * `w14:checked` 要素なしではgetterが例外、`<w14:checked/>` のval省略ではfalseになります。どちらの入力もOffice 2010のValidatorエラーは0件です。
 * [CT_SdtCheckbox](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-docx/d4682d85-ae4d-48a7-8376-ec2448ae7e35)では要素省略がfalse、[CT_OnOff](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-docx/173a98b1-92a5-4dd8-a0be-0614b1cb6606)では要素あり・val省略がtrueです。
-* 次のRed：この二つの入力を別々に確認します。要素省略時のsetterは追加の確認対象であり、今回実行済みではありません。
+* 検証観点：この二つの入力を別々に確認します。要素省略時のsetterは追加の確認対象であり、今回実行済みではありません。
 
 #### B06 / P2：CheckBoxの表示記号省略で状態だけ変更して失敗する — 新規・再現済み
 
@@ -202,7 +193,7 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 * 対象：[CheckBox.cs](../src/DocumentAsData/CheckBox.cs) の49–53、79–94行。
 * 未チェックの入力で `checkedState` のvalを省略しtrue設定すると、例外を投げますが、チェック状態はtrue、保存表示は `☐` のままです。入力のValidatorエラーは0件でした。
 * [CheckedStateの規則](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.office2010.word.checkedstate?view=openxml-3.0.1)には省略時の記号U+2612が定義されています。
-* 次のRed：この合法な省略入力への設定が成功し、状態と表示がtrue／`☒`になること。unchecked側と要素全体の省略は別の未確認観点です。任意の例外に対する完全なロールバックをここから要求するものではありません。
+* 検証観点：この合法な省略入力への設定が成功し、状態と表示がtrue／`☒`になること。unchecked側と要素全体の省略は別の未確認観点です。任意の例外に対する完全なロールバックをここから要求するものではありません。
 
 #### B07 / P2：CheckBoxの表示記号用フォントを反映しない — XMLで再現、Word表示は未確認
 
@@ -210,7 +201,7 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 * 対象：[CheckBox.cs](../src/DocumentAsData/CheckBox.cs) の52、79–83行。
 * checkedStateを `font="Wingdings", val="00FC"`、元の表示runをMS Gothicとしてtrue設定すると、保存文字はU+00FCの `ü`、runのフォントはMS Gothicのままです。入力のValidatorエラーは0件です。
 * 表示記号はコードポイントとフォントの組で指定されます。[CheckedStateのfont属性](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.office2010.word.checkedstate?view=openxml-3.0.1)
-* 次の確認：Wordが保存値をどう補正・表示するかを確認し、異なる記号フォントを持つ入力の切替結果をRedへします。文字だけの更新と、保存表示の整合を区別します。
+* 未確認：異なる記号フォントを持つ入力について、Wordが保存値をどう補正・表示するか。文字だけの更新と、保存表示の整合を区別します。
 
 #### B08 / P2：日付設定後にもplaceholder指定が残る — 未保証範囲を具体化
 
@@ -218,14 +209,14 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 * 対象：[DatePicker.cs](../src/DocumentAsData/DatePicker.cs) の62–65行。
 * 未入力の日付選択へ `w:showingPlcHdr` を付けて日時設定すると、fullDateと表示文字は更新されますが、placeholder指定はtrueのままです。入力のValidatorエラーは0件でした。
 * 既存の未入力テストはコメントでplaceholderを対象外としています。既存テストの期待値違反とせず、公開説明の「未入力でも設定できる」に関連する保証の不足として扱います。
-* 次の確認：対応範囲を確認後、日時・表示・placeholder解除を保存XMLで観測するRed。Word上の表示・編集結果はまだ確認していません。[placeholder指定の意味](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.showingplaceholder?view=openxml-3.0.1)
+* 検証観点：保存XMLの日時・表示・placeholder解除。Word上の表示・編集結果は調査時点で未確認です。[placeholder指定の意味](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.showingplaceholder?view=openxml-3.0.1)
 
 #### B09 / P2：明細複製時にIDがオーバーフローし重複する — 既知の上限候補を再現済みに更新
 
 
 * 対象：[RepeatingSectionItem.cs](../src/DocumentAsData/RepeatingSectionItem.cs) の74–78行。
 * 既存IDに `2147483647` と `-2147483648` がある2明細を3明細へ増やすと、加算で負数へ回り、既存の `-2147483648` と重複しました。入力・出力ともOffice 2013のValidatorエラーは0件です。
-* 次のRed：この入力でも保存後のIDが一意であること。既存のID一意性契約の境界値であり、任意構造の複製対応を広げる話ではありません。
+* 検証観点：この入力でも保存後のIDが一意であること。既存のID一意性契約の境界値であり、任意構造の複製対応を広げる話ではありません。
 
 #### B10 / P2：生成先スコープと名前診断の範囲が一致しない — 一部既知RS-02・再現済み
 
@@ -239,19 +230,19 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 | `repeatingTemplate.docx`、`ItemName → Read` | 予約名エラー | 明細DataのReadプロパティは警告なしでコンパイル可能 |
 
 明細の診断は文字列Content Controlだけを対象としますが、生成は4種類を扱います。また、文書型の予約名を明細型にも一律に適用しています。
-次のRedは、生成先・衝突の種類ごとに分けます。明細のReadもポリシーとして一律予約したいのかは確認し、C#上の衝突があることと混同しません。
+生成先と衝突の種類は独立した検証条件です。明細のReadもポリシーとして一律予約したいのかは確認し、C#上の衝突があることと混同しません。
 
 #### B11 / P2：項目名の改行で生成C#が壊れる — 一部既知・再現済み
 
 * 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の282、303、334、362、384、447–463行付近。
 * CheckBoxのTag `Agree\rment` はコメントの行を分断し、CS1519等になります。文字列Content ControlのTagにU+0085・U+2028・U+2029を含めた3ケースも、文字列リテラル等が分断されCS1010等になります。診断APIはいずれもエラーなしでした。
-* 次のRed：CRのあるCheckBox名と、Unicode改行のある文字列項目名を区別して生成・読み取りを確認します。CR差は以前の未検証指摘、Unicode改行は今回の追加確認です。
+* 検証観点：CRのあるCheckBox名と、Unicode改行のある文字列項目名を区別して生成・読み取りを確認します。CR差は以前の未検証指摘、Unicode改行は今回の追加確認です。
 
 #### B12 / P3：生成XMLコメントのエスケープと検証が不十分 — 一部既知・再現済み
 
 * 対象：[DocumentWrapperComponents.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.cs) の282、406、468行付近、[GeneratedSourceCompiler.cs](../tests/DocumentAsData.CodeGeneration.Tests/テスト補助/GeneratedSourceCompiler.cs) の20–40行。
 * CheckBoxの `Agree&ment`、文字列Content Controlの `Customer<Name` は、XMLコメント診断を有効にするとCS1570になります。通常のコンパイルは成功するため、警告を見ない生成テストでは見逃します。
-* 次のRed：既存のコメントテストの方法で診断を確認します。C#リテラルとXMLコメントは異なる出力形式です。必要なケースを固定した後、それぞれの用途内で処理を共通化します。
+* 検証観点：既存のコメントテストの方法で診断を確認します。C#リテラルとXMLコメントは異なる出力形式です。必要なケースを固定した後、それぞれの用途内で処理を共通化します。
 
 ### ビルド・検証の改善候補
 
@@ -270,10 +261,8 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 
 #### D01 / P2：現在状態と履歴を分けて同期する — 確認済み
 
-* [繰り返し計画](repeating-sections-plan.md) の107–122、202–212行付近には、RS-05/06の実装済み項目を未対応／Skipとして扱う記述があります。現在の作業ツリーでは該当テストは有効で、今回成功しました。残るSkipはRS-07の4件と0件契約メモ1件です。
 * [機能リファレンス](../docs/reference.md) の420行には0.4.0時点の制約が残ります。公開済み0.4.0の説明と開発中の対応状況を明示的に分け、過去のCHANGELOGを現状へ書き換えないようにします。
 * `DocumentItemScopes` のクラス説明、Validationの76・111行付近、コード生成名前付き項目テストの653行付近にも、現行コードと異なる説明があります。
-* 開発コンテキストは、コミット済みのAI-DLC作業を未コミットとしていました。今回のレビュー終了状態だけは本作業で更新し、それ以外の文書・コメント修正は候補として残します。
 
 #### D02 / P2：AI指示の参照先・担当範囲を整理する — 確認済みの記述差
 
@@ -309,11 +298,10 @@ Release全体テストは595件成功、Skip 1件です。以下は修正前の�
 ### 今回の検証結果と限界
 
 * **成功：診断ビルド。** 指定SDK 10.0.302はこのPCになく、標準のSDK選択は失敗しました。global.jsonは変更せず、インストール済み10.0.401のMSBuild.dllを直接指定し、Rebuild・共有コンパイラー無効・コードスタイル解析・SARIF出力を有効にして全プロジェクトを検証しました。指定SDKでの再現確認ではありません。
-* **成功：全体テスト。** 同じSDKでMSBuildのVSTestを直列実行。CodeGeneration／MSBuild 303件、Core 310件の計613件成功、失敗0件。CoreのSkipは5件です。制限環境内の初回はtesthost接続タイムアウトで中止し、必要な権限で再実行して成功しました。初回を成功扱いにはしていません。
+* MSBuildのVSTestを直列実行した際、制限環境内ではtesthostとの接続がタイムアウトしました。必要な権限で再実行すると接続できました。
 * **確認済み：SARIF。** 未抑制の情報診断はCA1816（Document.Dispose）とxUnit1004（5件のSkip）。生成された正規表現のCS0162/CS0164、意図的なテスト用メンバーのCA1822にはソース内抑制があります。隠れた警告を無視して「診断が全てゼロ」とはしていません。
 * **実行できず：format検査。** `--verify-no-changes --severity info` は、制限環境内ではパイプ接続拒否、権限を変えた再試行では指定SDK不足で解析開始前に失敗しました。書式検査成功とは報告しません。SDK導入・設定変更は本レビューでは行いません。
 * **成功：独立した再現確認。** Coreの8ケースとコード生成の13ケースで上記結果を確認しました。Coreのstyles破損の補助ケース1件は入力準備に失敗したため、証拠に使っていません。入力は既存固定DOCXの一時コピーだけを変更しました。これらは調査用プログラムであり、正式な回帰テストを追加したことにはなりません。
-* **成功：差分・文書参照。** `git diff --check` とMarkdownの相対リンク先ファイルの存在確認を実施しました。開始時の未コミットテスト変更は保全しています。
 * **確認済み：サンプルの静的整合。** READMEとチュートリアルの全19コードブロックをAPIと照合し、参照する3固定DOCXの項目名・初期値も一致しました。サンプルそのものの実コンパイル・実行、公開NuGetとURLの現在状態は未確認です。
 * **未実施：** 全158固定DOCXの全XML要素・Word表示を個別に確認する作業、Word／LibreOfficeの描画・編集確認、性能・メモリ測定、OS横断・Blazor実機検証、外部の脆弱性データベースによる依存監査、GitHub上のCI再実行。ソース全行確認は、全入力や全実行環境を網羅したという意味ではありません。
 

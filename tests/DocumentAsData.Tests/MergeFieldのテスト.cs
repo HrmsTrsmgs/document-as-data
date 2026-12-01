@@ -1,28 +1,37 @@
-﻿using DocumentFormat.OpenXml.Packaging;
-using FluentAssertions;
+﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml.Packaging;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
 using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.Test;
 
+/// <summary>MERGEFIELDの名前と表示結果の読み書き、および値を保存した後のフィールドと周辺の本文を検証します。</summary>
 public class MergeFieldのテスト
 {
+    /// <summary>CustomerNameの表示結果を持つ単純形式の文書のパスです。</summary>
     static readonly string TestFilePath =
         Path.Combine("TestData", "単純形式のMERGEFIELD.docx");
+    /// <summary>フィールド開始から終了までの要素でCustomerNameを表す文書のパスです。</summary>
     static readonly string ComplexMergeFieldPath =
         Path.Combine("TestData", "複合形式のMERGEFIELD.docx");
+    /// <summary>フィールド命令が複数の部分に分かれている複合形式の文書のパスです。</summary>
     static readonly string SplitComplexMergeFieldPath =
         Path.Combine("TestData", "命令が分割された複合MERGEFIELD.docx");
+    /// <summary>以前の結果が複数の部分に分かれている複合形式の文書のパスです。</summary>
     static readonly string SplitComplexMergeFieldResultPath =
         Path.Combine("TestData", "結果が分割された複合MERGEFIELD.docx");
+    /// <summary>以前の結果が複数の部分に分かれている単純形式の文書のパスです。</summary>
     static readonly string SplitSimpleMergeFieldResultPath =
         Path.Combine("TestData", "結果が分割された単純MERGEFIELD.docx");
+    /// <summary>単純フィールドに結果の再計算が必要であることを記録した文書のパスです。</summary>
     static readonly string DirtySimpleMergeFieldPath =
         Path.Combine("TestData", "結果が古い単純MERGEFIELD.docx");
+    /// <summary>複合フィールドの開始位置に結果の再計算が必要であることを記録した文書のパスです。</summary>
     static readonly string DirtyComplexMergeFieldPath =
         Path.Combine("TestData", "結果が古い複合MERGEFIELD.docx");
 
+    /// <summary>取得したCustomerNameのDocumentが、開いた文書と同じインスタンスであることを確認します。</summary>
     [Fact]
     public void DocumentプロパティはMERGEFIELDが属する文書を取得します()
     {
@@ -33,6 +42,7 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Document.Should().BeSameAs(document);
     }
 
+    /// <summary>CustomerNameの差し込み項目から文書内の名前をそのまま取得できることを確認します。</summary>
     [Fact]
     public void NameプロパティはMERGEFIELD名を取得します()
     {
@@ -43,6 +53,7 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Name.Should().Be("CustomerName");
     }
 
+    /// <summary>文字列表現が種類名MergeFieldと引用符で囲んだCustomerNameを示すことを確認します。</summary>
     [Fact]
     public void ToStringは種類と引用符で囲んだMERGEFIELD名を返します()
     {
@@ -54,6 +65,7 @@ public class MergeFieldのテスト
             "MergeField { Name = \"CustomerName\" }");
     }
 
+    /// <summary>日本語のフィールド名「顧客」が、文字列表現にも同じ表記で現れることを確認します。</summary>
     [Fact]
     public void ToStringは日本語の名前をそのまま表示します()
     {
@@ -63,6 +75,7 @@ public class MergeFieldのテスト
             "MergeField { Name = \"顧客\" }");
     }
 
+    /// <summary>名前に含まれるバックスラッシュが、文字列表現では二本のバックスラッシュで表されることを確認します。</summary>
     [Fact]
     public void ToStringは名前のバックスラッシュを二重にして表示します()
     {
@@ -73,6 +86,7 @@ public class MergeFieldのテスト
             """MergeField { Name = "C:\\temp customer" }""");
     }
 
+    /// <summary>名前の途中の引用符が、文字列表現ではバックスラッシュ付きで表されることを確認します。</summary>
     [Fact]
     public void ToStringは名前に含まれる引用符をエスケープします()
     {
@@ -83,6 +97,7 @@ public class MergeFieldのテスト
             """MergeField { Name = "Customer\"Name" }""");
     }
 
+    /// <summary>名前の中の改行を保持し、文字列表現では一行内のバックスラッシュとnで表すことを確認します。</summary>
     [Fact]
     public void ToStringは名前に含まれる改行をエスケープします()
     {
@@ -96,6 +111,7 @@ public class MergeFieldのテスト
             """MergeField { Name = "Customer\nName" }""");
     }
 
+    /// <summary>単純フィールドCustomerNameの表示結果から「株式会社○○」を読み取れることを確認します。</summary>
     [Fact]
     public void TextプロパティはMERGEFIELD文字列を取得します()
     {
@@ -106,6 +122,7 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Text.Should().Be("株式会社○○");
     }
 
+    /// <summary>複合フィールドから名前CustomerNameと、その表示結果「株式会社○○」を読み取れることを確認します。</summary>
     [Fact]
     public void 複合MERGEFIELDの名前と値を取得します()
     {
@@ -118,6 +135,7 @@ public class MergeFieldのテスト
         tested.Text.Should().Be("株式会社○○");
     }
 
+    /// <summary>複合フィールドの命令が分割されていても、同じ名前と表示結果を読み取れることを確認します。</summary>
     [Fact]
     public void 複合MERGEFIELDが分割して保存されていても名前と値を取得します()
     {
@@ -130,6 +148,7 @@ public class MergeFieldのテスト
         tested.Text.Should().Be("株式会社○○");
     }
 
+    /// <summary>単純フィールドに「変更後」を設定し、同じ名前から新しい値を読み戻せることを確認します。</summary>
     [Fact]
     public void TextプロパティはMERGEFIELD値を設定します()
     {
@@ -142,6 +161,7 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Text.Should().Be("変更後");
     }
 
+    /// <summary>結果を変更した単純フィールドが、保存後に再計算を要求する状態から外れることを確認します。</summary>
     [Fact]
     public void Textプロパティは単純MERGEFIELDの結果を設定したとき古い結果の印を解除します()
     {
@@ -174,6 +194,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>単純フィールドの結果を書き換えて保存すると、Wordによる更新をロックする属性が有効になることを確認します。</summary>
     [Fact]
     public void Textプロパティは単純MERGEFIELDへ書き込んだ結果をWordの更新から保護します()
     {
@@ -203,6 +224,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複合フィールドに「変更後」を設定し、同じ名前から新しい値を読み戻せることを確認します。</summary>
     [Fact]
     public void Textプロパティは複合MERGEFIELDの値を設定します()
     {
@@ -215,6 +237,7 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Text.Should().Be("変更後");
     }
 
+    /// <summary>明細側から値を変更すると、文書全体から先に取得した同じ複合フィールドにも新しい値が見えることを確認します。</summary>
     [Fact]
     public void 明細内の複合MERGEFIELDを書き換えると文書全体から取得済みの同じ項目にも反映されます()
     {
@@ -232,6 +255,7 @@ public class MergeFieldのテスト
         fieldFromDocument.Text.Should().Be("変更後");
     }
 
+    /// <summary>結果を変更した複合フィールドが、保存後に開始位置で再計算を要求する状態から外れることを確認します。</summary>
     [Fact]
     public void Textプロパティは複合MERGEFIELDの結果を設定したとき古い結果の印を解除します()
     {
@@ -265,6 +289,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複合フィールドの結果を書き換えて保存すると、開始位置でWordによる更新のロックが有効になることを確認します。</summary>
     [Fact]
     public void Textプロパティは複合MERGEFIELDへ書き込んだ結果をWordの更新から保護します()
     {
@@ -295,6 +320,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複合フィールドを一度空にしても、同じインスタンスに新しい文字列を設定して読み戻せることを確認します。</summary>
     [Fact]
     public void Textプロパティは空文字列を設定した複合MERGEFIELDへ値を再設定します()
     {
@@ -309,6 +335,7 @@ public class MergeFieldのテスト
         tested.Text.Should().Be("再設定");
     }
 
+    /// <summary>複数に分かれた単純フィールドの結果を書き換えて保存すると、再度開いた文書には新しい文字列だけが残ることを確認します。</summary>
     [Fact]
     public void 保存した単純MERGEFIELDは分割されていた古い結果を残しません()
     {
@@ -336,6 +363,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>単純フィールドに前後とも空白のある値を設定し、文書を開き直しても両端の空白が残ることを確認します。</summary>
     [Fact]
     public void 保存した単純MERGEFIELDは値の前後の空白を保持します()
     {
@@ -360,6 +388,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複合フィールドに前後とも空白のある値を設定し、文書を開き直しても両端の空白が残ることを確認します。</summary>
     [Fact]
     public void 保存した複合MERGEFIELDは値の前後の空白を保持します()
     {
@@ -385,6 +414,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>単純フィールドにタブと改行を含む値を設定すると、保存後に元の文字列を読み戻せることを確認します。</summary>
     [Fact]
     public void 保存した単純MERGEFIELDは値の改行とタブを保持します()
     {
@@ -409,6 +439,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複合フィールドにタブと改行を含む値を設定すると、保存後に元の文字列を読み戻せることを確認します。</summary>
     [Fact]
     public void 保存した複合MERGEFIELDは値の改行とタブを保持します()
     {
@@ -434,6 +465,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>前後に空白のある単純フィールドの結果を保存すると、その文字列要素に空白保持の指定が付くことを確認します。</summary>
     [Fact]
     public void Textプロパティは単純MERGEFIELDの空白を保持する属性を設定します()
     {
@@ -465,6 +497,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>前後に空白のある複合フィールドの結果を保存すると、その文字列要素に空白保持の指定が付くことを確認します。</summary>
     [Fact]
     public void Textプロパティは複合MERGEFIELDの空白を保持する属性を設定します()
     {
@@ -496,6 +529,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>単純フィールドへタブと改行を一つずつ入力すると、保存先にそれぞれ専用要素が一つずつできることを確認します。</summary>
     [Fact]
     public void Textプロパティは単純MERGEFIELDの改行とタブを専用要素で保存します()
     {
@@ -530,6 +564,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>単純フィールドに入力したLFが一つの改行要素になり、前後の文字列が分かれて保存されることを確認します。</summary>
     [Fact]
     public void TextプロパティはLF改行を単純MERGEFIELDの改行要素で保存します()
     {
@@ -564,6 +599,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複合フィールドへタブと改行を一つずつ入力すると、保存先にそれぞれ専用要素が一つずつできることを確認します。</summary>
     [Fact]
     public void Textプロパティは複合MERGEFIELDの改行とタブを専用要素で保存します()
     {
@@ -595,6 +631,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複数の文字列要素に分かれた単純フィールドで、保存後の結果が新しい文字列要素一つだけになることを確認します。</summary>
     [Fact]
     public void Textプロパティは分割して保存された単純MERGEFIELDの結果全体を置き換えます()
     {
@@ -627,6 +664,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>境界が同じrunにある複合フィールドで、結果だけが置き換わり、前後の本文が保持されることを確認します。</summary>
     [Fact]
     public void Textプロパティは境界が同じrunにある複合MERGEFIELDの前後の本文を残して値を保存します()
     {
@@ -663,6 +701,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>別々のrunで旧値が境界と同居していても、結果全体を置き換え、前後の本文を保持することを確認します。</summary>
     [Fact]
     public void Textプロパティは別のrunにある境界と同居する旧値も置き換えて保存します()
     {
@@ -699,6 +738,7 @@ public class MergeFieldのテスト
         }
     }
 
+    /// <summary>複数に分かれた複合フィールドの結果が、保存後には区切りと終了の間のrun一つ、文字列一つになることを確認します。</summary>
     [Fact]
     public void Textプロパティは分割して保存された複合MERGEFIELDの結果全体を置き換えます()
     {

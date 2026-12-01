@@ -2,6 +2,7 @@
 
 namespace Marimo.DocumentAsData;
 
+/// <remarks>日時を書き込むと、テンプレートの表示形式と言語に従って、文書に表示する文字列も更新します。</remarks>
 public partial class DatePicker
 {
     /// <summary>
