@@ -287,7 +287,8 @@ sealed class DocumentObjectMapper
 
         if (repeatingSections is { } sections && IsRepeatingSectionPropertyType(type))
         {
-            return (_, name, value) => sections[name].ReplaceObjects((IEnumerable)value);
+            return (_, name, value) =>
+                ValidateTypedWriteTarget(sections.FindByTag(name), name)?.ReplaceObjects((IEnumerable)value);
         }
 
         return null;

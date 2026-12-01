@@ -325,7 +325,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         tested.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text.Should().Be("商品A");
     }
 
-    [Fact(Skip = "繰り返し書き込み先の欠落 02: 後続のRedとして保留。欠落を許すReplaceで欠けたセクションを飛ばすときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceはOpenで欠落を許すと存在するセクションに書き込みます()
     {
         var documentType = CompileDocumentType(
