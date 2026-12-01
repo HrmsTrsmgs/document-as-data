@@ -192,7 +192,7 @@ public class Document : IDisposable
     /// <remarks>
     /// DocumentItemName属性に指定した元名を優先します。属性がない場合は文書内の名前・Tagを
     /// C#識別子へ変換してプロパティ名と照合し、該当がなければプロパティ名をそのまま使います。
-    /// 通常の文字列書き込み先が欠けており欠落許容が無効な場合は、文書を書き換える前に失敗します。
+    /// 通常の文字列項目またはCheckBoxが欠けており欠落許容が無効な場合は、文書を書き換える前に失敗します。
     /// </remarks>
     /// <typeparam name="T">文書へ書き込むデータの型。</typeparam>
     /// <param name="data">文書へ書き込むデータ。</param>

@@ -943,7 +943,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         tested.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
     }
 
-    [Fact(Skip = "通常項目の欠落 01: 後続のRedとして保留。既定のReplaceで通常CheckBoxの欠落を事前検出するときに解除。")]
+    [Fact]
     public void 生成されたDocument型のReplaceは既定で通常CheckBoxが欠けていれば文字列も変更しません()
     {
         var documentType = CompileDocumentType(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
