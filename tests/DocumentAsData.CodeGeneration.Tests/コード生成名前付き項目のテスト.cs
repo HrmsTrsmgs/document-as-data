@@ -304,24 +304,24 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         items[0].MergeFields["Code"].Text.Should().Be("A001");
     }
 
-    [Fact(Skip = "繰り返し書き込み先の欠落 04: 後続のRedとして保留。欠落を許すReplaceで明細内の欠けた項目を飛ばすときに解除。")]
-    public void 生成されたDocument型のReplaceはOpenで欠落を許すと明細ごとに存在する項目へ書き込みます()
+    /// <summary>
+    /// 欠落を許して開いた生成文書の繰り返しセクションでは、各明細に存在する項目を更新します。
+    /// </summary>
+    [Fact]
+    public void 生成されたDocument型の繰り返しセクションのReplaceはOpenで欠落を許すと明細ごとに存在する項目へ書き込みます()
     {
         var documentType = CompileDocumentType(
             @"TestData\コード生成\repeatingKinds.docx", "RepeatingKindsDocument");
         using var source = new MemoryStream(File.ReadAllBytes(@"TestData\コード生成\2件目の明細だけMERGEFIELDが不足.docx"));
         const bool allowMissingTargets = true;
         using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
-        var data = new
+        var data = new[]
         {
-            Items = new[]
-            {
-                new { ItemName = "変更後の商品A", Code = "A002" },
-                new { ItemName = "変更後の商品B", Code = "B002" }
-            }
+            new { ItemName = "変更後の商品A", Code = "A002" },
+            new { ItemName = "変更後の商品B", Code = "B002" }
         };
 
-        tested.Replace(data);
+        tested.RepeatingSections["Items"].Replace(data);
 
         var items = tested.RepeatingSections["Items"].Items;
         items.Select(it => it.ContentControls["ItemName"].Text).Should().Equal("変更後の商品A", "変更後の商品B");

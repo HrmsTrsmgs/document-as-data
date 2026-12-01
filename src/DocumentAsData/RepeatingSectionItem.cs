@@ -24,7 +24,7 @@ public class RepeatingSectionItem : ContentControl
         MergeFields = new(document, element.Descendants());
         CheckBoxes = new(document, element.Descendants());
         DatePickers = new(document, element.Descendants());
-        objectMapper = new(ContentControls, MergeFields, CheckBoxes, DatePickers);
+        objectMapper = new(ContentControls, MergeFields, CheckBoxes, DatePickers, document.AllowMissingTargets);
     }
 
     /// <summary>

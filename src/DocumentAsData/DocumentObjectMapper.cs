@@ -61,14 +61,23 @@ sealed class DocumentObjectMapper
     readonly bool allowMissingTargets;
 
     /// <summary>
+    /// 対応する文書項目がない場合に書き込みを飛ばすかを取得します。
+    /// </summary>
+    internal bool AllowMissingTargets => allowMissingTargets;
+
+    /// <summary>
     /// 指定した文書に対するオブジェクト対応付けを作成します。
     /// </summary>
     /// <param name="document">名前付き項目の読み書き対象となる文書。</param>
     /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
     internal DocumentObjectMapper(Document document, bool allowMissingTargets)
-        : this(document.ContentControls, document.MergeFields, document.CheckBoxes, document.DatePickers)
+        : this(
+            document.ContentControls,
+            document.MergeFields,
+            document.CheckBoxes,
+            document.DatePickers,
+            allowMissingTargets)
     {
-        this.allowMissingTargets = allowMissingTargets;
     }
 
     /// <summary>
@@ -78,16 +87,19 @@ sealed class DocumentObjectMapper
     /// <param name="mergeFields">MERGEFIELD。</param>
     /// <param name="checkBoxes">チェックボックス。</param>
     /// <param name="datePickers">日付選択Content Control。</param>
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
     internal DocumentObjectMapper(
         ContentControlCollection contentControls,
         MergeFieldCollection mergeFields,
         CheckBoxCollection checkBoxes,
-        DatePickerCollection datePickers)
+        DatePickerCollection datePickers,
+        bool allowMissingTargets)
     {
         this.contentControls = contentControls;
         this.mergeFields = mergeFields;
         this.checkBoxes = checkBoxes;
         this.datePickers = datePickers;
+        this.allowMissingTargets = allowMissingTargets;
     }
 
     /// <summary>

@@ -425,7 +425,7 @@ section.Replace(items);
 0.4.0では基本対応として、次の範囲で利用してください。
 
 * テンプレートと置換データは1件以上が必要です。空の列挙を `Replace` へ渡すと、既存の明細を変更する前に `ArgumentException` が発生します。個別の `Add`・`Remove` APIもありません。
-* `RepeatingSection.Replace(items)` は、書き込みに必要な項目が置換対象の明細に欠けていれば、明細の件数や値を変更する前に `DocumentMappingException` を投げます。
+* `RepeatingSection.Replace(items)` は、既定では必要な項目が置換対象の明細に欠けていると、件数や値を変更する前に `DocumentMappingException` を投げます。生成型の `Open` で `allowMissingTargets: true` を指定した場合は、明細ごとに欠けた項目を飛ばし、存在する書き込み先を更新します。
 * 明細は同じ項目構成を前提にします。繰り返しの入れ子や、画像・ブックマーク等を含む任意構造の複製は対応範囲に含めません。
 * `Replace` 失敗時に、既に行った件数変更や値の変更を戻す保証はありません。失敗した文書を保存せず、元の文書を開き直してから再試行してください。
 * 生成型の `Open` は各明細の文字列Content Control不足を検査します。他の3種類の明細別不足検査と、明細内でのMERGEFIELD・文字列Content Controlの置き換え互換性は未対応です。通常項目と明細のどちらに必須の名前があるかを、完全に検査するものでもありません。
