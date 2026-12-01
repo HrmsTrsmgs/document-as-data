@@ -305,7 +305,7 @@ public sealed class CustomerData
 * オブジェクトに対応プロパティのない文書項目は変更しません。
 * 指定した文書項目が存在しない場合、対応していない型の場合、複数のプロパティが同じ項目へ対応する場合は `DocumentMappingException` になります。
 * 既定の `Replace(data)` は、通常の文字列、`bool`、または `DateTimeOffset` プロパティに対応する書き込み先（文字列項目、CheckBox、またはDatePicker）が欠けていると、書き込みを始める前に、最初に見つかった欠落項目名をメッセージに含む `DocumentMappingException` になります。欠落許容時の動作は[生成型で開く文書の条件](#生成型で開く文書の条件)を参照してください。
-* 欠落を許して開いた場合でも、文字列または `bool` の書き込み先がなく、別の種類の項目が同じ名前で存在すると `DocumentMappingException` になります。
+* 通常項目への書き込みで、欠落を許して開いた場合でも、書き込み先がなく、別の種類の項目が同じ名前で存在すると `DocumentMappingException` になります。
 * `DocumentItemName` 属性のない、publicなgetterを持たないプロパティは書き込み元にしません。
 * `DocumentItemName` 属性で指定したプロパティにpublicなgetterがない場合は `DocumentMappingException` になります。
 
