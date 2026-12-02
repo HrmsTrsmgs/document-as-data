@@ -39,7 +39,10 @@ static class GeneratedNameDiagnostics
         Document document,
         CodeGenerationOptions options)
     {
-        var documentProperties = DocumentPropertySourceNames(document);
+        var ordinaryPropertyNames =
+            (from itemGroup in TopLevelItems(document)
+             from name in itemGroup.Names
+             select name).ToArray();
         SectionNames[] sections =
         [
             .. from section in document.RepeatingSections
@@ -52,6 +55,10 @@ static class GeneratedNameDiagnostics
                        from name in itemGroup.Names
                        select name])
         ];
+
+        string[] documentProperties = [.. ordinaryPropertyNames, .. sections.Select(it => it.Tag)];
+        var ordinaryProperties =
+            ordinaryPropertyNames.ToLookup(it => options.GeneratedName(it).IdentifierComparisonKey, StringComparer.Ordinal);
 
         var documentName = Path.GetFileNameWithoutExtension(filePath);
         HashSet<string> reservedNames =
@@ -81,6 +88,12 @@ static class GeneratedNameDiagnostics
                    generatedTypeName,
                    [section.Tag, propertySection.Tag]),
             .. from section in sections
+               from propertyName in ordinaryProperties[section.DetailTypeName]
+               select new CodeGenerationDiagnostic(
+                   true,
+                   section.DetailTypeName,
+                   [section.Tag, propertyName]),
+            .. from section in sections
                let generatedTypeName = section.DetailTypeName
                from sourceNames in
                    from sourceName in section.PropertyNames
@@ -107,18 +120,6 @@ static class GeneratedNameDiagnostics
     /// <param name="DetailTypeName">明細型の比較キー。</param>
     /// <param name="PropertyNames">明細型へ生成するプロパティの元名。</param>
     sealed record SectionNames(string Tag, string DocumentPropertyName, string DetailTypeName, string[] PropertyNames);
-
-    /// <summary>
-    /// 文書型のプロパティとして生成する通常項目名とセクション名を宣言順に取得します。
-    /// </summary>
-    static string[] DocumentPropertySourceNames(Document document) =>
-        [
-            .. from itemGroup in TopLevelItems(document)
-               from name in itemGroup.Names
-               select name,
-            .. from section in document.RepeatingSections
-               select section.Tag
-        ];
 
     /// <summary>
     /// 同じ生成先に属する元名だけをまとめ、重複・空名・予約名との衝突を診断します。

@@ -1,6 +1,8 @@
 ﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml.Packaging;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
@@ -217,6 +219,54 @@ public sealed class コード生成診断のテスト
                 options => options.NameMappings["ItemName"] = "ItemsData")
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "ItemsData", ["ItemName"]));
+    }
+
+    /// <summary>文書の通常プロパティと明細データ型の名前が重なる場合、両方の元名を診断します。</summary>
+    [Fact]
+    public void 通常プロパティ名と同じ明細データ型名を生成前に診断します()
+    {
+        using var files = new TemporaryDocumentFiles();
+        var filePath = CopyTemplateWithItemsDataOutsideDetail(files);
+
+        var diagnostics = DocumentWrapperGenerator.GenerateDiagnostics(
+            filePath,
+            options => options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "DetailNameCollision");
+
+        diagnostics.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new CodeGenerationDiagnostic(true, "ItemsData", ["Items", "ItemsData"]));
+    }
+
+    /// <summary>通常項目に別の生成名を割り当てると明細データ型と同時に生成できます。</summary>
+    [Fact]
+    public void 明細データ型と同名だった通常項目は名前を割り当て直すと生成できます()
+    {
+        using var files = new TemporaryDocumentFiles();
+        var filePath = CopyTemplateWithItemsDataOutsideDetail(files);
+
+        var assembly = GeneratedCodeInspection.CompileTemplate(
+            filePath,
+            options =>
+            {
+                options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "DetailNameCollision";
+                options.NameMappings["ItemsData"] = "HeaderItem";
+            });
+
+        assembly.GeneratedType("DetailNameCollisionDocument").GetProperty("HeaderItem")
+            .Should().NotBeNull();
+    }
+
+    /// <summary>Items明細のあるテンプレートで、文書本文の通常項目だけをItemsDataへ改名します。</summary>
+    /// <param name="files">一時文書の所有者。</param>
+    static string CopyTemplateWithItemsDataOutsideDetail(TemporaryDocumentFiles files)
+    {
+        var filePath = files.NewFilePath();
+        File.Copy(@"TestData\コード生成\repeatingOutside.docx", filePath);
+        using var package = WordprocessingDocument.Open(filePath, true);
+        var tags = package.MainDocumentPart!.Document!.Descendants<Wordprocessing.Tag>();
+        tags.Single(tag => tag.Val?.Value == "ItemName"
+                && tag.Ancestors().Count(it => it is Wordprocessing.SdtBlock or Wordprocessing.SdtRun) == 1)
+            .Val = "ItemsData";
+        return filePath;
     }
 
     /// <summary>
