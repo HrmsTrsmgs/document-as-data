@@ -284,7 +284,7 @@ static partial class DocumentWrapperComponents
         return $$"""
 
             /// <summary>
-            /// DatePicker「{{itemName.EscapeLineFeed()}}」の日時を取得または設定します。
+            /// DatePicker「{{itemName.EscapeXmlCommentText()}}」の日時を取得または設定します。
             /// </summary>
             {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public DateTimeOffset {{propertyName}} { get; set; }
         """;
@@ -342,7 +342,7 @@ static partial class DocumentWrapperComponents
         $$"""
 
             /// <summary>
-            /// DatePicker「{{itemName.EscapeLineFeed()}}」の日時を取得または設定します。
+            /// DatePicker「{{itemName.EscapeXmlCommentText()}}」の日時を取得または設定します。
             /// </summary>
             /// <remarks>繰り返しセクション内の項目は対象にしません。</remarks>
             public DateTimeOffset {{options.GeneratedName(itemName)}}
