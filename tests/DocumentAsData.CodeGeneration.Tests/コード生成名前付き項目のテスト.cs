@@ -346,6 +346,23 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     }
 
     /// <summary>
+    /// 欠落を許して開いた文書で、文字列の書き込み先と同名の繰り返しセクションがある場合を検証します。
+    /// </summary>
+    [Fact]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許しても同名の繰り返しセクションに文字列を指定すると失敗します()
+    {
+        var filePath = @"TestData\コード生成\repeatingTemplate.docx";
+        var documentType = CompileDocumentType(filePath, "RepeatingTemplateDocument");
+        using var source = new MemoryStream(File.ReadAllBytes(filePath));
+        const bool allowMissingTargets = true;
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        var replace = () => tested.Replace(new { Items = "文字列" });
+
+        replace.Should().Throw<DocumentMappingException>();
+    }
+
+    /// <summary>
     /// 既定で開いた生成文書の繰り返しセクションでは、明細項目の欠落を更新前に検出します。
     /// </summary>
     [Fact]

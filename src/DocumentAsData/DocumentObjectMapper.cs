@@ -356,7 +356,8 @@ sealed class DocumentObjectMapper
     {
         var writeTarget = ValidateWriteTarget(target);
 
-        if (writeTarget is null && GetItemNames().Contains(name))
+        if (writeTarget is null &&
+            (GetItemNames().Contains(name) || repeatingSections?.FindByTag(name) is not null))
         {
             throw new DocumentMappingException();
         }
