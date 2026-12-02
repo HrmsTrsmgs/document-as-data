@@ -22,29 +22,52 @@ public sealed class MSBuild連携タスクのテスト
         packed.ExitCode.Should().Be(0, packed.Output);
     }
 
+    /// <summary>ローカルNuGetパッケージを準備し、文書を含む利用側プロジェクトの通常ビルドを済ませます。</summary>
+    /// <param name="project">検証用の文書を登録した利用側プロジェクト。</param>
+    static void BuildPackedConsumer(MSBuild連携テストプロジェクト project)
+    {
+        PackProjectReferences(project);
+        var script = project.AddPowerShellPackageReferenceSample(build: true);
+        var built = PowerShell実行結果.Run(script, project.DirectoryPath);
+        built.ExitCode.Should().Be(0, built.Output);
+    }
+
     /// <summary>
     /// 応答しないスクリプトを期限内に打ち切り、終了前の標準出力と標準エラーの両方が診断に残ることを確認します。
     /// </summary>
     [Fact]
     public void PowerShellの実行期限を過ぎると待機を打ち切りそれまでの診断を返します()
     {
-        using var project = MSBuild連携テストプロジェクト.Create();
-        var script = Path.Combine(project.DirectoryPath, "wait.ps1");
+        var directory = Directory.CreateTempSubdirectory("DocumentAsData-PowerShell-");
+        var script = Path.Combine(directory.FullName, "wait.ps1");
+        try
+        {
+            WriteWaitingScript(script);
+
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            var tested = PowerShell実行結果.Run(script, directory.FullName, timeout: TimeSpan.FromSeconds(4));
+            elapsed.Stop();
+
+            tested.ExitCode.Should().NotBe(0, tested.Output);
+            tested.Output.Should().Contain("stdout-before-wait").And.Contain("stderr-before-wait");
+            elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(12));
+        }
+        finally
+        {
+            File.Delete(script);
+            directory.Delete();
+        }
+    }
+
+    /// <summary>期限まで待機する前に、標準出力と標準エラーを1行ずつ書くスクリプトを作成します。</summary>
+    /// <param name="script">スクリプトの出力先。</param>
+    static void WriteWaitingScript(string script) =>
         File.WriteAllText(script, """
             [Console]::Out.WriteLine('stdout-before-wait')
             [Console]::Error.WriteLine('stderr-before-wait')
             Start-Sleep -Seconds 15
             exit 0
             """);
-
-        var elapsed = System.Diagnostics.Stopwatch.StartNew();
-        var tested = PowerShell実行結果.Run(script, project.DirectoryPath, timeout: TimeSpan.FromSeconds(4));
-        elapsed.Stop();
-
-        tested.ExitCode.Should().NotBe(0, tested.Output);
-        tested.Output.Should().Contain("stdout-before-wait").And.Contain("stderr-before-wait");
-        elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(12));
-    }
 
     /// <summary>
     /// 一時プロジェクトの global.json にリポジトリと同じ SDK 選択設定が渡ることを確認します。
@@ -257,10 +280,7 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         var documentFilePath = project.AddBasicStructureDocument("BasicStructure.docx");
-        PackProjectReferences(project);
-        var buildScriptFilePath = project.AddPowerShellPackageReferenceSample(build: true);
-        var built = PowerShell実行結果.Run(buildScriptFilePath, project.DirectoryPath);
-        built.ExitCode.Should().Be(0, built.Output);
+        BuildPackedConsumer(project);
 
         // 通常ビルド後の一時コピーを非DOCXへ置き換えます。
         // デザイン時に文書を開き直すと失敗するため、既存生成物だけを参照する経路を区別できます。
@@ -291,10 +311,7 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddBasicStructureDocument("BasicStructure.docx");
-        PackProjectReferences(project);
-        var buildScriptFilePath = project.AddPowerShellPackageReferenceSample(build: true);
-        var built = PowerShell実行結果.Run(buildScriptFilePath, project.DirectoryPath);
-        built.ExitCode.Should().Be(0, built.Output);
+        BuildPackedConsumer(project);
         var generatedFilePath = project.GeneratedFilePathFor("BasicStructure.docx");
         File.Exists(generatedFilePath).Should().BeTrue();
 
@@ -340,10 +357,7 @@ public sealed class MSBuild連携タスクのテスト
         using var project = MSBuild連携テストプロジェクト.Create();
         var documentPath = project.AddBasicStructureDocument("BasicStructure.docx");
         var original = File.ReadAllBytes(documentPath);
-        PackProjectReferences(project);
-        var buildScriptFilePath = project.AddPowerShellPackageReferenceSample(build: true);
-        var built = PowerShell実行結果.Run(buildScriptFilePath, project.DirectoryPath);
-        built.ExitCode.Should().Be(0, built.Output);
+        BuildPackedConsumer(project);
         File.Exists(project.GeneratedFilePathFor("BasicStructure.docx")).Should().BeTrue();
         var cleanScriptFilePath = project.AddPowerShellPackageReferenceSample(build: true, buildTarget: "Clean");
 
