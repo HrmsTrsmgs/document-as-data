@@ -99,6 +99,7 @@ static class GeneratedNameDiagnostics
                    from sourceName in section.PropertyNames
                    group sourceName by options.GeneratedName(sourceName).IdentifierComparisonKey
                where sourceNames.Key == generatedTypeName
+                   && !RequiresPropertyNameDiagnostic(sourceNames, reservedNames)
                select new CodeGenerationDiagnostic(
                    true,
                    generatedTypeName,
@@ -135,13 +136,22 @@ static class GeneratedNameDiagnostics
         from sourceName in propertyNames
         group sourceName by options.GeneratedName(sourceName).IdentifierComparisonKey
         into sourceNames
-        where sourceNames.Count() > 1
-            || sourceNames.Key.IsEmpty()
-            || reservedNames.Contains(sourceNames.Key)
+        where RequiresPropertyNameDiagnostic(sourceNames, reservedNames)
         select new CodeGenerationDiagnostic(
             true,
             sourceNames.Key,
             [.. sourceNames]);
+
+    /// <summary>同じ生成名の項目群を通常のプロパティ名診断へ含めるか判定します。</summary>
+    /// <param name="sourceNames">同じ生成名になる元名のグループ。</param>
+    /// <param name="reservedNames">既存メンバー名と生成型名。</param>
+    /// <returns>重複、空名、予約名との衝突がある場合は <see langword="true"/>。</returns>
+    static bool RequiresPropertyNameDiagnostic(
+        IGrouping<string, string> sourceNames,
+        HashSet<string> reservedNames) =>
+        sourceNames.Count() > 1
+            || sourceNames.Key.IsEmpty()
+            || reservedNames.Contains(sourceNames.Key);
 
     /// <summary>
     /// 生成Document型の名前を作れない文書ファイル名を診断します。

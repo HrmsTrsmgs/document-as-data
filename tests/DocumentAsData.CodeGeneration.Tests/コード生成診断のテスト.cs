@@ -270,22 +270,66 @@ public sealed class コード生成診断のテスト
     }
 
     /// <summary>
-    /// 二つの明細項目が型名と衝突すると、診断の元名に文字列 Tag、差し込みフィールド名の順で並ぶことを確かめます。
+    /// 項目同士と明細データ型名の衝突が同じ内容になると、文字列 Tag、差し込みフィールド名の順で一件だけ診断します。
     /// </summary>
     [Fact]
-    public void 明細型名と衝突する元名は文字列ContentControlとMERGEFIELDの順に診断へ含めます()
+    public void 同じ明細型名の衝突は文字列ContentControlとMERGEFIELDの順で一件だけ診断します()
     {
-        DocumentWrapperGenerator.GenerateDiagnostics(
-                @"TestData\コード生成\repeatingKinds.docx",
-                options => options.NameMappings =
-                    new()
-                    {
-                        ["ItemName"] = "ItemsData",
-                        ["Code"] = "ItemsData"
-                    })
-            .Should().Contain(it => it.IsError
-                && it.GeneratedName == "ItemsData"
-                && it.SourceNames.SequenceEqual(new[] { "ItemName", "Code" }));
+        var diagnostics = DocumentWrapperGenerator.GenerateDiagnostics(
+            @"TestData\コード生成\repeatingKinds.docx",
+            options => options.NameMappings =
+                new()
+                {
+                    ["ItemName"] = "ItemsData",
+                    ["Code"] = "ItemsData"
+                });
+
+        diagnostics.Should().ContainSingle(it => it.IsError && it.GeneratedName == "ItemsData")
+            .Which.SourceNames.Should().Equal("ItemName", "Code");
+    }
+
+    /// <summary>同じ診断内容が複数の繰り返しセクションで生じる場合は、セクションごとに一件返します。</summary>
+    [Fact]
+    public void 同じ明細型名の衝突が別の繰り返しセクションで生じると一件ずつ診断します()
+    {
+        using var files = new TemporaryDocumentFiles();
+        var filePath = CopyTemplateWithDuplicateSection(files, "OtherItems");
+
+        var diagnostics = DocumentWrapperGenerator.GenerateDiagnostics(
+            filePath,
+            options => options.NameMappings =
+                new()
+                {
+                    [Path.GetFileNameWithoutExtension(filePath)] = "DetailNameCollision",
+                    ["Items"] = "Items",
+                    ["OtherItems"] = "Items",
+                    ["ItemName"] = "ItemsData",
+                    ["Code"] = "ItemsData"
+                });
+
+        diagnostics.Should().Contain(
+            it => it.IsError && it.GeneratedName == "ItemsData" && it.SourceNames.SequenceEqual(new[] { "ItemName", "Code" }),
+            Exactly.Twice());
+    }
+
+    /// <summary>Items セクションを複製し、複製したセクションの Tag を変更した一時文書を作成します。</summary>
+    /// <param name="files">一時文書の所有者。</param>
+    /// <param name="duplicateTag">複製したセクションの Tag。</param>
+    /// <returns>複製したセクションを含む一時文書のパス。</returns>
+    static string CopyTemplateWithDuplicateSection(TemporaryDocumentFiles files, string duplicateTag)
+    {
+        var filePath = files.NewFilePath();
+        File.Copy(@"TestData\コード生成\repeatingKinds.docx", filePath);
+        using var package = WordprocessingDocument.Open(filePath, true);
+        var document = package.MainDocumentPart?.Document
+            ?? throw new InvalidDataException("一時文書に本文がありません。");
+        var section = document.Descendants<Wordprocessing.SdtBlock>()
+            .Single(it => it.SdtProperties?.GetFirstChild<Wordprocessing.Tag>()?.Val?.Value == "Items");
+
+        var duplicate = (Wordprocessing.SdtBlock)section.CloneNode(true);
+        duplicate.Elements<Wordprocessing.SdtProperties>().Single().Elements<Wordprocessing.Tag>().Single().Val = duplicateTag;
+        section.InsertAfterSelf(duplicate);
+        return filePath;
     }
 
     /// <summary>
