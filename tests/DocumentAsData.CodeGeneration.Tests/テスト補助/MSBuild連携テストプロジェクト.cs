@@ -102,7 +102,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="run">生成型で読み書きする実行用サンプルも作り、ビルド後に実行する場合はtrue。</param>
     /// <param name="designTimeBuild">文書を再生成しないデザイン時のコンパイルを確認する場合はtrue。</param>
     /// <param name="includeDocument">Word文書をコード生成対象として登録する場合はtrue。</param>
-    /// <param name="packageFilePattern">利用者が参照するパッケージを選ぶファイル名パターン。</param>
+    /// <param name="packageId">利用者が参照するNuGetパッケージのID。</param>
     /// <param name="sharedLibrary">生成対象を共用ライブラリに置き、別のアプリからProjectReferenceする場合はtrue。</param>
     /// <returns>restoreと指定した検証を実行するPowerShellスクリプトのパス。</returns>
     internal string AddPowerShellPackageReferenceSample(
@@ -111,10 +111,10 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         bool run = false,
         bool designTimeBuild = false,
         bool includeDocument = true,
-        string packageFilePattern = "*DocumentAsData.Build.*.nupkg",
+        string packageId = "Marimo.DocumentAsData.Build",
         bool sharedLibrary = false)
     {
-        var package = ReadPackageIdentity(packageFilePattern);
+        var package = FindPackedPackage(packageId);
         WritePackageSources();
         WritePackageReferenceProject(package, build, run, designTimeBuild, includeDocument, sharedLibrary);
         WritePackageConsumerFiles(sharedLibrary, build, run);
@@ -141,20 +141,42 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             """);
     }
 
-    /// <summary>
-    /// 選択したローカルパッケージのマニフェストから、プロジェクトが参照するIDとバージョンを読みます。
-    /// </summary>
-    /// <param name="packageFilePattern">一時配布元のパッケージを一件に特定するファイル名パターン。</param>
-    /// <returns>利用プロジェクトの参照に使うパッケージ ID とバージョン。</returns>
-    (string Id, string Version) ReadPackageIdentity(string packageFilePattern)
+    /// <summary>一時配布元に作成されたNuGetパッケージを取得します。</summary>
+    /// <returns>作成したnupkgのパス。</returns>
+    internal string[] PackedFiles() => Directory.GetFiles(Path.Combine(DirectoryPath, "packages"), "*.nupkg");
+
+    /// <summary>ローカルパッケージのマニフェストの識別情報を読みます。</summary>
+    /// <param name="packageId">選ぶパッケージのID。</param>
+    /// <returns>参照に使うパッケージIDとバージョン。</returns>
+    internal (string Id, string Version) FindPackedPackage(string packageId) =>
+        PackedFiles().Select(ReadPackageIdentity).Single(it => it.Id == packageId);
+
+    /// <summary>nupkgのマニフェストで宣言された識別情報を読みます。</summary>
+    /// <param name="path">読み取るパッケージのパス。</param>
+    /// <returns>パッケージIDとバージョン。</returns>
+    internal static (string Id, string Version) ReadPackageIdentity(string path)
     {
-        using var package = ZipFile.OpenRead(
-            Directory.GetFiles(Path.Combine(DirectoryPath, "packages"), packageFilePattern).Single());
+        using var package = ZipFile.OpenRead(path);
+        return ReadPackageIdentity(ReadPackageMetadata(package));
+    }
+
+    /// <summary>マニフェストのメタデータからNuGetのIDとバージョンを取得します。</summary>
+    /// <param name="metadata">読み取ったnuspecのmetadata要素。</param>
+    /// <returns>配布物や利用側の参照を特定する識別情報。</returns>
+    internal static (string Id, string Version) ReadPackageIdentity(XElement metadata)
+    {
+        var ns = metadata.Name.Namespace;
+        return (metadata.Elements(ns + "id").Single().Value,
+            metadata.Elements(ns + "version").Single().Value);
+    }
+
+    /// <summary>開いたパッケージのnuspecから公開メタデータを読み取ります。</summary>
+    /// <param name="package">マニフェストを含むNuGetパッケージ。</param>
+    /// <returns>パッケージを閉じた後も使えるマニフェストのmetadata要素。</returns>
+    internal static XElement ReadPackageMetadata(ZipArchive package)
+    {
         using var manifestStream = package.Entries.Single(it => it.FullName.EndsWith(".nuspec")).Open();
-        var manifest = XDocument.Load(manifestStream);
-        var packageId = manifest.Descendants().Single(it => it.Name.LocalName == "id").Value;
-        var packageVersion = manifest.Descendants().Single(it => it.Name.LocalName == "version").Value;
-        return (packageId, packageVersion);
+        return XDocument.Load(manifestStream).Descendants().Single(it => it.Name.LocalName == "metadata");
     }
 
     /// <summary>

@@ -76,9 +76,10 @@ public sealed class MSBuild連携タスクのテスト
         var projectXml = XDocument.Load(projectPath);
         var buildReference = projectXml.Descendants("PackageReference").Single();
         buildReference.SetAttributeValue("PrivateAssets", "all");
+        var corePackage = project.FindPackedPackage("Marimo.DocumentAsData.Core");
         buildReference.AddAfterSelf(new XElement("PackageReference",
-            new XAttribute("Include", "Marimo.DocumentAsData.Core"),
-            new XAttribute("Version", "0.4.0")));
+            new XAttribute("Include", corePackage.Id),
+            new XAttribute("Version", corePackage.Version)));
         projectXml.Save(projectPath);
 
         var tested = PowerShell実行結果.Run(script, project.DirectoryPath);
@@ -106,7 +107,7 @@ public sealed class MSBuild連携タスクのテスト
         packed.ExitCode.Should().Be(0, packed.Output);
         var script = project.AddPowerShellPackageReferenceSample(
             build: true, run: true,
-            packageFilePattern: "Marimo.DocumentAsData.0.4.0.nupkg", sharedLibrary: true);
+            packageId: "Marimo.DocumentAsData", sharedLibrary: true);
 
         var tested = PowerShell実行結果.Run(script, project.DirectoryPath);
 
@@ -130,7 +131,7 @@ public sealed class MSBuild連携タスクのテスト
         var packed = PowerShell実行結果.Run(packScriptFilePath, project.DirectoryPath);
         packed.ExitCode.Should().Be(0, packed.Output);
         var scriptFilePath = project.AddPowerShellPackageReferenceSample(
-            build: true, run: true, packageFilePattern: "Marimo.DocumentAsData.0.4.0.nupkg");
+            build: true, run: true, packageId: "Marimo.DocumentAsData");
 
         var tested = PowerShell実行結果.Run(scriptFilePath, project.DirectoryPath);
 
@@ -151,19 +152,14 @@ public sealed class MSBuild連携タスクのテスト
         var tested = PowerShell実行結果.Run(scriptFilePath, project.DirectoryPath);
 
         tested.ExitCode.Should().Be(0, tested.Output);
-        Directory.GetFiles(Path.Combine(project.DirectoryPath, "packages"), "*.nupkg")
-            .Select(Path.GetFileName).Should().BeEquivalentTo([
-                "Marimo.DocumentAsData.Core.0.4.0.nupkg",
-                "Marimo.DocumentAsData.CodeGeneration.0.4.0.nupkg",
-                "Marimo.DocumentAsData.Build.0.4.0.nupkg",
-                "Marimo.DocumentAsData.0.4.0.nupkg"]);
-        foreach (var packagePath in Directory.GetFiles(Path.Combine(project.DirectoryPath, "packages"), "*.nupkg"))
+        var packageIds = new List<string>();
+        foreach (var packagePath in project.PackedFiles())
         {
             using var package = ZipFile.OpenRead(packagePath);
-            using var manifestStream = package.Entries.Single(it => it.FullName.EndsWith(".nuspec")).Open();
-            // nuspecはNuGetが利用者へ公開するパッケージの識別情報と配布条件です。
-            var metadata = XDocument.Load(manifestStream).Descendants()
-                .Single(it => it.Name.LocalName == "metadata");
+            var metadata = MSBuild連携テストプロジェクト.ReadPackageMetadata(package);
+            var (id, version) = MSBuild連携テストプロジェクト.ReadPackageIdentity(metadata);
+            packageIds.Add(id);
+            Path.GetFileName(packagePath).Should().Be($"{id}.{version}.nupkg");
             metadata.Elements().Single(it => it.Name.LocalName == "license").Value.Should().Be("MIT");
             metadata.Elements().Single(it => it.Name.LocalName == "authors").Value.Should().Be("HrmsTrsmgs");
             metadata.Elements().Single(it => it.Name.LocalName == "description").Value.Should().NotBeNullOrWhiteSpace();
@@ -172,6 +168,12 @@ public sealed class MSBuild連携タスクのテスト
             metadata.Elements().Single(it => it.Name.LocalName == "readme").Value.Should().Be("README.md");
             package.GetEntry("README.md").Should().NotBeNull();
         }
+
+        packageIds.Should().BeEquivalentTo([
+            "Marimo.DocumentAsData.Core",
+            "Marimo.DocumentAsData.CodeGeneration",
+            "Marimo.DocumentAsData.Build",
+            "Marimo.DocumentAsData"]);
     }
 
     /// <summary>
@@ -186,6 +188,11 @@ public sealed class MSBuild連携タスクのテスト
         var tested = PowerShell実行結果.Run(scriptFilePath, project.DirectoryPath);
 
         tested.ExitCode.Should().Be(0, tested.Output);
+        project.PackedFiles().Select(MSBuild連携テストプロジェクト.ReadPackageIdentity).Select(it => it.Id)
+            .Should().BeEquivalentTo([
+                "Marimo.DocumentAsData.Core",
+                "Marimo.DocumentAsData.CodeGeneration",
+                "Marimo.DocumentAsData.Build"]);
     }
 
     /// <summary>
