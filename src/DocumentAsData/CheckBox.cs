@@ -48,7 +48,7 @@ public class CheckBox : ContentControl
         {
             EnsureNotDataBound();
             var properties = CheckBoxProperties;
-            var displayText = DisplayText;
+            var displayText = Element.SingleDisplayText;
             var character = DisplayCharacter(properties, value);
 
             var checkedElement = properties.Checked ??= new();
@@ -64,12 +64,6 @@ public class CheckBox : ContentControl
     /// </summary>
     Word2010.SdtContentCheckBox CheckBoxProperties =>
         Element.PropertyElements<Word2010.SdtContentCheckBox>().Single();
-
-    /// <summary>
-    /// Word上でチェックボックスを表示する文字列要素を取得します。
-    /// </summary>
-    Wordprocessing.Text DisplayText =>
-        Element.Descendants<Wordprocessing.Text>().Single();
 
     /// <summary>文書で指定した16進コードポイントを表示文字に変換します。省略時は既定の記号を使います。</summary>
     /// <param name="properties">チェックボックスの表示設定。</param>

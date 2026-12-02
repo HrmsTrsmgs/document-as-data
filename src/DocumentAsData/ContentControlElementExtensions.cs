@@ -24,6 +24,9 @@ static class ContentControlElementExtensions
     /// <param name="self">プロパティの所有者。</param>
     extension(Wordprocessing.SdtElement self)
     {
+        /// <summary>単一の表示文字列を持つ欄から、そのOOXML要素を取得します。</summary>
+        internal Wordprocessing.Text SingleDisplayText => self.Descendants<Wordprocessing.Text>().Single();
+
         /// <summary>
         /// このContent Control自身のプロパティに含まれる指定型の要素を列挙します。
         /// </summary>
