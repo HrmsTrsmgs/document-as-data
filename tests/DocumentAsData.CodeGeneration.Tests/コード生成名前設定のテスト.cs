@@ -267,18 +267,14 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティからMERGEFIELDへ文字列を書き込みます()
     {
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CustomerDataDocumentFilePath,
-                    options =>
-                        options.NameMappings["customerName"] = "ClientName"))
-            .GeneratedType("CustomerDataDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                CustomerDataDocumentFilePath);
+        var assembly = GeneratedCodeInspection.CompileTemplate(
+            CustomerDataDocumentFilePath,
+            options => options.NameMappings["customerName"] = "ClientName");
+        using var tested = assembly.GeneratedType("CustomerDataDocument")
+            .InvokeStaticMethod<Document>("Open", CustomerDataDocumentFilePath);
         dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
+        dynamic data = assembly.CreateData("CustomerDataData");
+        data.Address = "東京都";
         data.ClientName = "変更後";
 
         documentAccessor.Replace(data);
@@ -339,18 +335,13 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティから文字列ContentControlへ文字列を書き込みます()
     {
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    TextContentControlDocumentFilePath,
-                    options =>
-                        options.NameMappings["CustomerName"] = "ClientName"))
-            .GeneratedType("文字列ContentControlDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                TextContentControlDocumentFilePath);
+        var assembly = GeneratedCodeInspection.CompileTemplate(
+            TextContentControlDocumentFilePath,
+            options => options.NameMappings["CustomerName"] = "ClientName");
+        using var tested = assembly.GeneratedType("文字列ContentControlDocument")
+            .InvokeStaticMethod<Document>("Open", TextContentControlDocumentFilePath);
         dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
+        dynamic data = assembly.CreateData("文字列ContentControlData");
         data.ClientName = "変更後";
 
         documentAccessor.Replace(data);
@@ -388,18 +379,13 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティからCheckBoxへチェック状態を書き込みます()
     {
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CheckBoxDocumentFilePath,
-                    options =>
-                        options.NameMappings["Agreement"] = "Consent"))
-            .GeneratedType("チェック済みCheckBoxDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                CheckBoxDocumentFilePath);
+        var assembly = GeneratedCodeInspection.CompileTemplate(
+            CheckBoxDocumentFilePath,
+            options => options.NameMappings["Agreement"] = "Consent");
+        using var tested = assembly.GeneratedType("チェック済みCheckBoxDocument")
+            .InvokeStaticMethod<Document>("Open", CheckBoxDocumentFilePath);
         dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
+        dynamic data = assembly.CreateData("チェック済みCheckBoxData");
         data.Consent = false;
 
         documentAccessor.Replace(data);
@@ -453,18 +439,13 @@ public sealed class コード生成名前設定のテスト
             0,
             0,
             TimeSpan.FromHours(9));
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DatePickerDocumentFilePath,
-                    options =>
-                        options.NameMappings["DeliveryDate"] = "DueDate"))
-            .GeneratedType("日付選択ContentControlDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                DatePickerDocumentFilePath);
+        var assembly = GeneratedCodeInspection.CompileTemplate(
+            DatePickerDocumentFilePath,
+            options => options.NameMappings["DeliveryDate"] = "DueDate");
+        using var tested = assembly.GeneratedType("日付選択ContentControlDocument")
+            .InvokeStaticMethod<Document>("Open", DatePickerDocumentFilePath);
         dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
+        dynamic data = assembly.CreateData("日付選択ContentControlData");
         data.DueDate = selectedDateTime;
 
         documentAccessor.Replace(data);

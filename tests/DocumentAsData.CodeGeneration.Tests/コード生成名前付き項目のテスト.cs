@@ -55,18 +55,6 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     readonly TemporaryDocumentFiles temporaryFiles = new();
 
     /// <summary>
-    /// 指定した固定文書から型を生成・コンパイルし、その型の Open で同じ文書を開きます。
-    /// </summary>
-    /// <param name="filePath">生成と読み込みの両方に使うテンプレートのパス。</param>
-    /// <param name="typeName">既定の生成名前空間から取得する文書型の名前。</param>
-    /// <returns>呼び出し側で破棄する、生成型の文書インスタンス。</returns>
-    static Document OpenGeneratedDocument(string filePath, string typeName) =>
-        GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(filePath))
-            .GeneratedType(typeName)
-            .InvokeStaticMethod<Document>("Open", filePath);
-
-    /// <summary>
     /// 文書全体の Read では通常と明細で文字列 Tag が重なると、読み込み先を一意に決められず InvalidOperationException になることを確かめます。
     /// </summary>
     [Fact]
@@ -74,7 +62,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // 個別の生成プロパティとは異なり、Readは文書全体から対応付けます。
         // 通常項目1件と明細2件に同名のItemNameがあり、どれかを勝手に選びません。
-        using var document = OpenGeneratedDocument(
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
             @"TestData\コード生成\repeatingOutside.docx", "RepeatingOutsideDocument");
         dynamic documentAccessor = document;
         var action = () =>
@@ -91,14 +79,11 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成DataのReplaceは通常項目と明細内の同名文字列ContentControlを区別せず重複として拒否します()
     {
-        var assembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutside.docx"));
+        var assembly = GeneratedCodeInspection.CompileTemplate(@"TestData\コード生成\repeatingOutside.docx");
         using var document = assembly.GeneratedType("RepeatingOutsideDocument")
             .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingOutside.docx");
         // Readも同名項目で失敗するため、書き込む生成Dataは独立して用意します。
-        var data = Activator.CreateInstance(assembly.GeneratedType("RepeatingOutsideData"));
-        data.Should().NotBeNull();
-        dynamic dataAccessor = data;
+        dynamic dataAccessor = assembly.CreateData("RepeatingOutsideData");
         dataAccessor.ItemName = "変更後の商品名";
         dynamic documentAccessor = document;
         var action = () =>
@@ -117,7 +102,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // 個別の生成プロパティとは異なり、Readは文書全体から対応付けます。
         // 通常項目1件と明細2件に同名のCodeがあり、どれかを勝手に選びません。
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideMergeField.docx", "RepeatingOutsideMergeFieldDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideMergeField.docx", "RepeatingOutsideMergeFieldDocument");
         dynamic documentAccessor = document;
         var action = () =>
         {
@@ -133,14 +118,11 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成DataのReplaceは通常項目と明細内の同名MERGEFIELDを区別せず重複として拒否します()
     {
-        var assembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutsideMergeField.docx"));
+        var assembly = GeneratedCodeInspection.CompileTemplate(@"TestData\コード生成\repeatingOutsideMergeField.docx");
         using var document = assembly.GeneratedType("RepeatingOutsideMergeFieldDocument")
             .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingOutsideMergeField.docx");
         // Readも同名項目で失敗するため、書き込む生成Dataは独立して用意します。
-        var data = Activator.CreateInstance(assembly.GeneratedType("RepeatingOutsideMergeFieldData"));
-        data.Should().NotBeNull();
-        dynamic dataAccessor = data;
+        dynamic dataAccessor = assembly.CreateData("RepeatingOutsideMergeFieldData");
         dataAccessor.Code = "変更後のコード";
         dynamic documentAccessor = document;
         var action = () =>
@@ -159,7 +141,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // 個別の生成プロパティとは異なり、Readは文書全体から対応付けます。
         // 通常項目1件と明細2件に同名のAgreementがあり、どれかを勝手に選びません。
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
         dynamic documentAccessor = document;
         var action = () =>
         {
@@ -175,14 +157,11 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成DataのReplaceは通常項目と明細内の同名CheckBoxを区別せず重複として拒否します()
     {
-        var assembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutsideCheckBox.docx"));
+        var assembly = GeneratedCodeInspection.CompileTemplate(@"TestData\コード生成\repeatingOutsideCheckBox.docx");
         using var document = assembly.GeneratedType("RepeatingOutsideCheckBoxDocument")
             .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingOutsideCheckBox.docx");
         // Readも同名項目で失敗するため、書き込む生成Dataは独立して用意します。
-        var data = Activator.CreateInstance(assembly.GeneratedType("RepeatingOutsideCheckBoxData"));
-        data.Should().NotBeNull();
-        dynamic dataAccessor = data;
+        dynamic dataAccessor = assembly.CreateData("RepeatingOutsideCheckBoxData");
         dataAccessor.Agreement = false;
         dynamic documentAccessor = document;
         var action = () =>
@@ -201,7 +180,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // 個別の生成プロパティとは異なり、Readは文書全体から対応付けます。
         // 通常項目1件と明細2件に同名のDeliveryDateがあり、どれかを勝手に選びません。
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideDatePicker.docx", "RepeatingOutsideDatePickerDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideDatePicker.docx", "RepeatingOutsideDatePickerDocument");
         dynamic documentAccessor = document;
         var action = () =>
         {
@@ -217,14 +196,11 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成DataのReplaceは通常項目と明細内の同名DatePickerを区別せず重複として拒否します()
     {
-        var assembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutsideDatePicker.docx"));
+        var assembly = GeneratedCodeInspection.CompileTemplate(@"TestData\コード生成\repeatingOutsideDatePicker.docx");
         using var document = assembly.GeneratedType("RepeatingOutsideDatePickerDocument")
             .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingOutsideDatePicker.docx");
         // Readも同名項目で失敗するため、書き込む生成Dataは独立して用意します。
-        var data = Activator.CreateInstance(assembly.GeneratedType("RepeatingOutsideDatePickerData"));
-        data.Should().NotBeNull();
-        dynamic dataAccessor = data;
+        dynamic dataAccessor = assembly.CreateData("RepeatingOutsideDatePickerData");
         dataAccessor.DeliveryDate = new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero);
         dynamic documentAccessor = document;
         var action = () =>
@@ -241,7 +217,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された繰り返し項目は明細が1件でもコレクションとして読み取れます()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingTemplate.docx", "RepeatingTemplateDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingTemplate.docx", "RepeatingTemplateDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -254,10 +230,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 明細1件から生成した繰り返し項目で複数の明細を読み取れます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingTemplate.docx"))
-            .GeneratedType("RepeatingTemplateDocument")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingItems.docx");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
+            @"TestData\コード生成\repeatingTemplate.docx", "RepeatingTemplateDocument", documentPath: @"TestData\コード生成\repeatingItems.docx");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -270,7 +244,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 複数の明細から生成しても同じ項目名を文書全体の重複として扱いません()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingItems.docx", "RepeatingItemsDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingItems.docx", "RepeatingItemsDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -315,7 +289,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常項目と明細内の項目は同じ名前でも別々に読み取れます()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutside.docx", "RepeatingOutsideDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutside.docx", "RepeatingOutsideDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -329,7 +303,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常項目への書き込みは同名の明細内項目を変更しません()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutside.docx", "RepeatingOutsideDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutside.docx", "RepeatingOutsideDocument");
         dynamic documentAccessor = document;
 
         documentAccessor.ItemName = "変更後の商品名";
@@ -346,7 +320,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void 生成された通常MERGEFIELDは明細内の同名項目ではなく通常項目を読み取れます()
     {
         // 固定データは明細2件を通常項目より先に置き、それぞれ異なる値を持たせています。
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideMergeField.docx", "RepeatingOutsideMergeFieldDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideMergeField.docx", "RepeatingOutsideMergeFieldDocument");
         dynamic documentAccessor = document;
 
         (documentAccessor.Code as object).Should().Be("文書全体のコード");
@@ -358,7 +332,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常MERGEFIELDへの書き込みは同名の明細内項目を変更しません()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideMergeField.docx", "RepeatingOutsideMergeFieldDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideMergeField.docx", "RepeatingOutsideMergeFieldDocument");
         dynamic documentAccessor = document;
 
         documentAccessor.Code = "変更後のコード";
@@ -374,7 +348,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void 生成された通常CheckBoxは明細内の同名項目ではなく通常項目を読み取れます()
     {
         // 最初の明細はfalse、通常項目はtrueなので、文書順の先頭を選ぶだけでは一致しません。
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
         dynamic documentAccessor = document;
 
         (documentAccessor.Agreement as object).Should().Be(true);
@@ -386,7 +360,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常CheckBoxへの書き込みは同名の明細内項目を変更しません()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
         dynamic documentAccessor = document;
 
         documentAccessor.Agreement = false;
@@ -401,7 +375,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常DatePickerは明細内の同名項目ではなく通常項目を読み取れます()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideDatePicker.docx", "RepeatingOutsideDatePickerDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideDatePicker.docx", "RepeatingOutsideDatePickerDocument");
         dynamic documentAccessor = document;
 
         (documentAccessor.DeliveryDate as object).Should().Be(new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero));
@@ -413,7 +387,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常DatePickerへの書き込みは同名の明細内項目を変更しません()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideDatePicker.docx", "RepeatingOutsideDatePickerDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideDatePicker.docx", "RepeatingOutsideDatePickerDocument");
         dynamic documentAccessor = document;
 
         documentAccessor.DeliveryDate = new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero);
@@ -434,10 +408,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // 生成元はMERGEFIELDだけ。実行時は通常項目を文字列Content Controlに置き換え、
         // 明細内には元の種類と代替の種類を同名で残しています。両方の検索で明細を除外する必要があります。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\単一項目.docx"))
-            .GeneratedType("単一項目Document")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingFallbackContentControl.docx");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
+            @"TestData\コード生成\単一項目.docx", "単一項目Document", documentPath: @"TestData\コード生成\repeatingFallbackContentControl.docx");
         dynamic documentAccessor = document;
 
         (documentAccessor.CustomerName as object).Should().Be("通常の文字列Content Control");
@@ -449,10 +421,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常MERGEFIELDを文字列ContentControlで代用して書き込んでも同名の明細内項目を変更しません()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\単一項目.docx"))
-            .GeneratedType("単一項目Document")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingFallbackContentControl.docx");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
+            @"TestData\コード生成\単一項目.docx", "単一項目Document", documentPath: @"TestData\コード生成\repeatingFallbackContentControl.docx");
         dynamic documentAccessor = document;
 
         documentAccessor.CustomerName = "変更後の通常項目";
@@ -469,10 +439,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void 生成された通常文字列ContentControlは明細内の同名項目を除いて通常のMERGEFIELDで代用して読み取れます()
     {
         // 逆向きの代用です。明細内に同名の文字列Content ControlとMERGEFIELDが残っています。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(TextContentControlDocumentFilePath))
-            .GeneratedType("文字列ContentControlDocument")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingFallbackMergeField.docx");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
+            TextContentControlDocumentFilePath, "文字列ContentControlDocument", documentPath: @"TestData\コード生成\repeatingFallbackMergeField.docx");
         dynamic documentAccessor = document;
 
         (documentAccessor.CustomerName as object).Should().Be("通常のMERGEFIELD");
@@ -484,10 +452,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された通常文字列ContentControlをMERGEFIELDで代用して書き込んでも同名の明細内項目を変更しません()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(TextContentControlDocumentFilePath))
-            .GeneratedType("文字列ContentControlDocument")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingFallbackMergeField.docx");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
+            TextContentControlDocumentFilePath, "文字列ContentControlDocument", documentPath: @"TestData\コード生成\repeatingFallbackMergeField.docx");
         dynamic documentAccessor = document;
 
         documentAccessor.CustomerName = "変更後の通常項目";
@@ -503,7 +469,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された明細データの変更はReplaceするまで文書へ反映されません()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingTemplate.docx", "RepeatingTemplateDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingTemplate.docx", "RepeatingTemplateDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
         var data = items.Single();
@@ -519,7 +485,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された明細データでMERGEFIELDの文字列を読み取れます()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingKinds.docx", "RepeatingKindsDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingKinds.docx", "RepeatingKindsDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -532,7 +498,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された明細データでチェック状態を読み取れます()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -545,7 +511,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された明細データで日時を読み取れます()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingKinds.docx", "RepeatingKindsDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(@"TestData\コード生成\repeatingKinds.docx", "RepeatingKindsDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -569,7 +535,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成されたDocument型のMERGEFIELDプロパティから文字列を直接読み取れます()
     {
-        using var document = OpenGeneratedDocument(MergeFieldsDocumentFilePath, "MergefieldDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(MergeFieldsDocumentFilePath, "MergefieldDocument");
 
         dynamic documentAccessor = document;
         string tested = documentAccessor.CustomerName;
@@ -858,7 +824,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         var savedPath = temporaryFiles.NewFilePath();
 
-        using (var document = OpenGeneratedDocument(MergeFieldsDocumentFilePath, "MergefieldDocument"))
+        using (var document = GeneratedCodeInspection.OpenGeneratedDocument(MergeFieldsDocumentFilePath, "MergefieldDocument"))
         {
             dynamic documentAccessor = document;
 
@@ -922,7 +888,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成されたDocument型の文字列ContentControlプロパティから文字列を直接読み取れます()
     {
-        using var document = OpenGeneratedDocument(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(TextContentControlDocumentFilePath, "文字列ContentControlDocument");
 
         dynamic documentAccessor = document;
         string tested = documentAccessor.CustomerName;
@@ -1006,7 +972,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         var savedPath = temporaryFiles.NewFilePath();
 
-        using (var document = OpenGeneratedDocument(TextContentControlDocumentFilePath, "文字列ContentControlDocument"))
+        using (var document = GeneratedCodeInspection.OpenGeneratedDocument(TextContentControlDocumentFilePath, "文字列ContentControlDocument"))
         {
             dynamic documentAccessor = document;
 
@@ -1070,7 +1036,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成されたDocument型のCheckBoxプロパティからチェック状態を直接読み取れます()
     {
-        using var document = OpenGeneratedDocument(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
 
         dynamic documentAccessor = document;
         bool tested = documentAccessor.Agreement;
@@ -1084,7 +1050,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成されたDocument型のReadでCheckBoxを文書データとして読み取れます()
     {
-        using var document = OpenGeneratedDocument(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
 
         dynamic documentAccessor = document;
         var data = documentAccessor.Read();
@@ -1125,7 +1091,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         var savedPath = temporaryFiles.NewFilePath();
 
-        using (var document = OpenGeneratedDocument(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument"))
+        using (var document = GeneratedCodeInspection.OpenGeneratedDocument(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument"))
         {
             dynamic documentAccessor = document;
 
@@ -1144,11 +1110,13 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成されたDocument型のReplaceで文書データをCheckBoxへ書き込めます()
     {
-        using var document = OpenGeneratedDocument(CheckBoxDocumentFilePath, "チェック済みCheckBoxDocument");
+        var assembly = GeneratedCodeInspection.CompileTemplate(CheckBoxDocumentFilePath);
+        using var document = assembly.GeneratedType("チェック済みCheckBoxDocument")
+            .InvokeStaticMethod<Document>("Open", CheckBoxDocumentFilePath);
         dynamic documentAccessor = document;
-        var data = documentAccessor.Read();
-
+        dynamic data = assembly.CreateData("チェック済みCheckBoxData");
         data.Agreement = false;
+
         documentAccessor.Replace(data);
 
         document.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
@@ -1160,7 +1128,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成されたDocument型のDatePickerプロパティから日時を直接読み取れます()
     {
-        using var document = OpenGeneratedDocument(DatePickerDocumentFilePath, "日付選択ContentControlDocument");
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(DatePickerDocumentFilePath, "日付選択ContentControlDocument");
 
         dynamic documentAccessor = document;
         DateTimeOffset tested = documentAccessor.DeliveryDate;
@@ -1224,7 +1192,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
             0,
             TimeSpan.FromHours(9));
 
-        using (var document = OpenGeneratedDocument(DatePickerDocumentFilePath, "日付選択ContentControlDocument"))
+        using (var document = GeneratedCodeInspection.OpenGeneratedDocument(DatePickerDocumentFilePath, "日付選択ContentControlDocument"))
         {
             dynamic documentAccessor = document;
 

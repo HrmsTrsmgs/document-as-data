@@ -43,6 +43,30 @@ static class GeneratedCodeInspection
     internal static Assembly AssemblyFrom(IEnumerable<string> sources) =>
         GeneratedSourceCompiler.Compile(sources);
 
+    /// <summary>固定文書から生成した型をテストで使えるようコンパイルします。</summary>
+    /// <param name="templatePath">コードを生成するテンプレート。</param>
+    /// <param name="configure">生成名などの設定。</param>
+    /// <returns>生成した型を含むアセンブリ。</returns>
+    internal static Assembly CompileTemplate(
+        string templatePath,
+        Action<CodeGenerationOptions>? configure = null) =>
+        AssemblyFrom(GenerateSources(templatePath, configure));
+
+    /// <summary>テンプレートから生成した型でテスト用の文書を開きます。</summary>
+    /// <param name="templatePath">コードを生成するテンプレート。</param>
+    /// <param name="typeName">生成された文書型の名前。</param>
+    /// <param name="documentPath">開く文書。省略時はテンプレートを開きます。</param>
+    /// <param name="configure">生成名などの設定。</param>
+    /// <returns>呼び出し側で破棄する文書。</returns>
+    internal static Document OpenGeneratedDocument(
+        string templatePath,
+        string typeName,
+        string? documentPath = null,
+        Action<CodeGenerationOptions>? configure = null) =>
+        CompileTemplate(templatePath, configure)
+            .GeneratedType(typeName)
+            .InvokeStaticMethod<Document>("Open", documentPath ?? templatePath);
+
     /// <summary>
     /// コンパイルした結果から、既定の名前空間に生成された型を取得するための拡張です。
     /// </summary>
@@ -57,6 +81,13 @@ static class GeneratedCodeInspection
         /// <exception cref="InvalidOperationException">既定の名前空間に指定した型が存在しない場合。</exception>
         internal Type GeneratedType(string typeName) =>
             self.GetType($"{NamespaceName}.{typeName}")
+                ?? throw new InvalidOperationException(typeName);
+
+        /// <summary>生成データ型の空インスタンスを作ります。</summary>
+        /// <param name="typeName">既定の名前空間を除いたデータ型名。</param>
+        /// <returns>テストに必要な値を設定できる生成データ。</returns>
+        internal object CreateData(string typeName) =>
+            Activator.CreateInstance(self.GeneratedType(typeName))
                 ?? throw new InvalidOperationException(typeName);
     }
 

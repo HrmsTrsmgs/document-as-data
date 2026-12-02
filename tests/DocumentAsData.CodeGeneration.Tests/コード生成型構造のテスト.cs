@@ -45,7 +45,7 @@ public sealed class コード生成型構造のテスト
     {
         // ItemNameは存在し、Itemsセクションだけがありません。項目名の不足による失敗と区別します。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingTemplate.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
             .GeneratedType("RepeatingTemplateDocument");
 
         var action = () =>
@@ -66,7 +66,7 @@ public sealed class コード生成型構造のテスト
     {
         // 生成元の通常項目ItemNameだけを除いた文書です。Itemsと各明細の同名項目は残っています。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutside.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingOutside.docx")
             .GeneratedType("RepeatingOutsideDocument");
 
         var action = () =>
@@ -87,7 +87,7 @@ public sealed class コード生成型構造のテスト
     {
         // 生成元の通常項目Codeだけを除いた文書です。Itemsと各明細の同名項目は残っています。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutsideMergeField.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingOutsideMergeField.docx")
             .GeneratedType("RepeatingOutsideMergeFieldDocument");
 
         var action = () =>
@@ -108,7 +108,7 @@ public sealed class コード生成型構造のテスト
     {
         // 生成元の通常項目Agreementだけを除いた文書です。Itemsと各明細の同名項目は残っています。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutsideCheckBox.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingOutsideCheckBox.docx")
             .GeneratedType("RepeatingOutsideCheckBoxDocument");
 
         var action = () =>
@@ -129,7 +129,7 @@ public sealed class コード生成型構造のテスト
     {
         // 生成元の通常項目DeliveryDateだけを除いた文書です。Itemsと各明細の同名項目は残っています。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingOutsideDatePicker.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingOutsideDatePicker.docx")
             .GeneratedType("RepeatingOutsideDatePickerDocument");
 
         var action = () =>
@@ -151,7 +151,7 @@ public sealed class コード生成型構造のテスト
         // Itemsの各明細には4種類の項目があります。2件目のMERGEFIELDだけを除いており、
         // 1件目に残る同名項目で文書全体の名前検査は通っても、明細単位で不足を検出します。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingKinds.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
             .GeneratedType("RepeatingKindsDocument");
 
         var action = () =>
@@ -173,7 +173,7 @@ public sealed class コード生成型構造のテスト
         // Itemsの各明細には4種類の項目があります。2件目のCheckBoxだけを除いており、
         // 1件目に残る同名項目で文書全体の名前検査は通っても、明細単位で不足を検出します。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingKinds.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
             .GeneratedType("RepeatingKindsDocument");
 
         var action = () =>
@@ -195,7 +195,7 @@ public sealed class コード生成型構造のテスト
         // Itemsの各明細には4種類の項目があります。2件目のDatePickerだけを除いており、
         // 1件目に残る同名項目で文書全体の名前検査は通っても、明細単位で不足を検出します。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingKinds.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
             .GeneratedType("RepeatingKindsDocument");
 
         var action = () =>
@@ -217,7 +217,7 @@ public sealed class コード生成型構造のテスト
         // 生成元は各明細にItemName・Code・Agreement・DeliveryDateを持ちます。
         // 開く文書は2件目のItemNameだけ種類を置き換え、名前と値を維持しています。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingKinds.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
             .GeneratedType("RepeatingKindsDocument");
 
         using var document = generatedType.InvokeStaticMethod<Document>(
@@ -237,7 +237,7 @@ public sealed class コード生成型構造のテスト
         // 生成元は各明細にItemName・Code・Agreement・DeliveryDateを持ちます。
         // 開く文書は2件目のCodeだけ種類を置き換え、名前と値を維持しています。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingKinds.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
             .GeneratedType("RepeatingKindsDocument");
 
         using var document = generatedType.InvokeStaticMethod<Document>(
@@ -255,7 +255,7 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は必要な繰り返しセクションが不足するとOpenに失敗します()
     {
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingTemplate.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
             .GeneratedType("RepeatingTemplateDocument");
 
         var action = () =>
@@ -275,7 +275,7 @@ public sealed class コード生成型構造のテスト
     {
         // 生成元はItemNameを持つ1件の明細です。開く文書は2件で、2件目だけItemNameがありません。
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingTemplate.docx"))
+            .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
             .GeneratedType("RepeatingTemplateDocument");
 
         var action = () =>
@@ -781,7 +781,7 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型はStreamだけでReadとReplaceと保存ができます()
     {
         var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(MergeFieldDocumentFilePath))
+            .CompileTemplate(MergeFieldDocumentFilePath)
             .GeneratedType("MergefieldDocument");
         using var source = new MemoryStream(File.ReadAllBytes(MergeFieldDocumentFilePath));
         using var document = generatedType.InvokeStaticMethod<Document>("Open", source);
