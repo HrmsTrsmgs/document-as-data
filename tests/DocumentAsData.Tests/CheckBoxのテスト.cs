@@ -171,6 +171,62 @@ public class CheckBoxのテスト
             .Single().Text.Should().Be("☒");
     }
 
+    /// <summary>チェックを外したときに、文書の指定または既定の未チェック記号を使うことを確認します。</summary>
+    /// <param name="symbol">未チェック記号の指定方法。</param>
+    /// <param name="expectedText">保存後に表示する未チェック記号。</param>
+    [Theory]
+    [InlineData("値を省略", "☐")]
+    [InlineData("要素を省略", "☐")]
+    [InlineData("明示", "□")]
+    public void チェックを外すと未チェックの状態と表示記号を保存できます(string symbol, string expectedText)
+    {
+        using var input = CreateCheckedFixture(symbol);
+        using var document = Document.Open(input, validate: true);
+        using var output = new MemoryStream();
+
+        document.CheckBoxes["Agreement"].IsChecked = false;
+        document.SaveAs(output);
+
+        output.Position = 0;
+        using (var saved = Document.Open(output, validate: true))
+        {
+            saved.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
+        }
+
+        output.Position = 0;
+        using var package = WordprocessingDocument.Open(output, false);
+        package.RequiredDocument.Descendants<Wordprocessing.Text>().Single().Text.Should().Be(expectedText);
+    }
+
+    /// <summary>チェック済みの文書で、未チェック記号の指定を変更します。</summary>
+    /// <param name="symbol">未チェック記号の指定方法。</param>
+    /// <returns>先頭から読み込めるDOCXストリーム。</returns>
+    static MemoryStream CreateCheckedFixture(string symbol)
+    {
+        using var input = TestDocument.CreateMemoryStream(CheckedCheckBoxPath);
+        using (var package = WordprocessingDocument.Open(input, true))
+        {
+            var uncheckedState =
+                package.RequiredDocument.Descendants<DocumentFormat.OpenXml.Office2010.Word.UncheckedState>().Single();
+            switch (symbol)
+            {
+                case "値を省略":
+                    uncheckedState.Val = null;
+                    break;
+                case "要素を省略":
+                    uncheckedState.Remove();
+                    break;
+                case "明示":
+                    uncheckedState.Val = "25A1";
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(symbol));
+            }
+        }
+
+        return new(input.ToArray());
+    }
+
     /// <summary>Custom XMLに連結されたチェックボックスの状態を変更するとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結されたチェックボックスの状態は書き込みません()
