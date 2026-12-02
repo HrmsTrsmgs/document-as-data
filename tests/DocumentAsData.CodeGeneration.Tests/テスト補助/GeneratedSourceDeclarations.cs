@@ -53,16 +53,18 @@ static class GeneratedSourceDeclarations
         /// <returns>summary 本文。summary がない場合は null。</returns>
         internal string? SummaryText()
         {
-            var trivia = self.GetLeadingTrivia()
-                .Select(it => it.GetStructure())
-                .OfType<DocumentationCommentTriviaSyntax>()
-                .SingleOrDefault();
+            var trivia =
+                self.GetLeadingTrivia()
+                    .Select(it => it.GetStructure())
+                    .OfType<DocumentationCommentTriviaSyntax>()
+                    .SingleOrDefault();
 
-            var summary = trivia
-                ?.Content
-                .OfType<XmlElementSyntax>()
-                .SingleOrDefault(
-                    it => it.StartTag.Name.LocalName.ValueText == "summary");
+            var summary =
+                trivia
+                    ?.Content
+                    .OfType<XmlElementSyntax>()
+                    .SingleOrDefault(
+                        it => it.StartTag.Name.LocalName.ValueText == "summary");
 
             return summary == null
                 ? null

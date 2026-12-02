@@ -207,9 +207,10 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
                 var parameters = fieldParameters.Trim();
                 if (!parameters.StartsWith('"'))
                 {
-                    var nameLength = parameters
-                        .TakeWhile(it => !char.IsWhiteSpace(it))
-                        .Count();
+                    var nameLength =
+                        parameters
+                            .TakeWhile(it => !char.IsWhiteSpace(it))
+                            .Count();
                     return parameters[..nameLength];
                 }
 
@@ -334,20 +335,21 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
             /// <param name="separatorElement">命令部分と表示結果を区切る要素。</param>
             void StartResult(Wordprocessing.FieldChar separatorElement)
             {
-                state = state switch
-                {
-                    CollectingInstruction instruction => new CollectingResult(
-                        instruction.FieldStart,
-                        instruction.Instruction,
-                        separatorElement,
-                        []),
-                    CollectingResult result => result with
+                state =
+                    state switch
                     {
-                        ResultSeparator = separatorElement,
-                        ResultElements = []
-                    },
-                    null => default(ReadState)
-                };
+                        CollectingInstruction instruction => new CollectingResult(
+                            instruction.FieldStart,
+                            instruction.Instruction,
+                            separatorElement,
+                            []),
+                        CollectingResult result => result with
+                        {
+                            ResultSeparator = separatorElement,
+                            ResultElements = []
+                        },
+                        null => default(ReadState)
+                    };
             }
 
             /// <summary>
@@ -360,14 +362,15 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
                 Wordprocessing.FieldChar fieldEnd,
                 [NotNullWhen(true)] out ComplexField? field)
             {
-                field = state is CollectingResult result
-                    ? new(
-                        result.FieldStart,
-                        result.Instruction,
-                        result.ResultSeparator,
-                        fieldEnd,
-                        result.ResultElements)
-                    : null;
+                field =
+                    state is CollectingResult result
+                        ? new(
+                            result.FieldStart,
+                            result.Instruction,
+                            result.ResultSeparator,
+                            fieldEnd,
+                            result.ResultElements)
+                        : null;
                 state = default;
                 return field is not null;
             }

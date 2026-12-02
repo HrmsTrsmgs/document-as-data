@@ -48,8 +48,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Itemsは明細が1件でもコレクションとして取得できます()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションのContent Control.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションのContent Control.docx"));
 
         document.RepeatingSections["Items"].Items.Should().ContainSingle();
     }
@@ -58,8 +59,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Readは明細ごとに自作クラスへ対応付けて文書順に読み取ります()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "明細の内外に同じTag.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "明細の内外に同じTag.docx"));
 
         document.RepeatingSections["Items"].Read<ItemData>()
             .Select(it => it.ItemName)
@@ -70,8 +72,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Readは属性で指定した明細内のTagを使用します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
 
         document.RepeatingSections["Items"].Read<NamedItemData>()
             .Select(it => it.Name)
@@ -82,8 +85,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Readはある明細で必要な項目が不足すると失敗します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションの明細に項目が不足.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションの明細に項目が不足.docx"));
 
         using var rows = document.RepeatingSections["Items"].Read<ItemData>().GetEnumerator();
 
@@ -136,8 +140,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは同じ件数の明細を順番に変更しセクション外の項目を保持します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "明細の内外に同じTag.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "明細の内外に同じTag.docx"));
 
         document.RepeatingSections["Items"].Replace<ItemData>(
             [new() { ItemName = "商品C" }, new() { ItemName = "商品D" }]);
@@ -150,8 +155,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは属性で指定した明細内のTagへ書き込みます()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
 
         document.RepeatingSections["Items"].Replace<NamedItemData>(
             [new() { Name = "商品C" }, new() { Name = "商品D" }]);
@@ -163,8 +169,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは明細内のMERGEFIELDへ対応するプロパティを書き込みます()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "明細に4種類の項目.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "明細に4種類の項目.docx"));
 
         document.RepeatingSections["Items"].Replace<CodeData>(
             [new() { Code = "C001" }, new() { Code = "D001" }]);
@@ -177,8 +184,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは明細内のチェックボックスへboolプロパティを書き込みます()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "明細に4種類の項目.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "明細に4種類の項目.docx"));
 
         document.RepeatingSections["Items"].Replace<AgreementData>(
             [new() { Agreement = false }, new() { Agreement = true }]);
@@ -191,8 +199,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは明細内の日付選択へ日時プロパティを書き込みます()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "明細に4種類の項目.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "明細に4種類の項目.docx"));
 
         document.RepeatingSections["Items"].Replace<DeliveryData>(
             [
@@ -210,8 +219,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは入力データに合わせて明細を増やします()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションのContent Control.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションのContent Control.docx"));
 
         document.RepeatingSections["Items"].Replace<ItemData>(
             [new() { ItemName = "商品C" }, new() { ItemName = "商品D" }]);
@@ -224,8 +234,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは入力データに合わせて明細を減らします()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
 
         document.RepeatingSections["Items"].Replace<ItemData>([new() { ItemName = "商品C" }]);
 
@@ -237,8 +248,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replace後も同じセクションから明細を取得して再度変更できます()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションのContent Control.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションのContent Control.docx"));
         var tested = document.RepeatingSections["Items"];
 
         tested.Replace<ItemData>([new() { ItemName = "商品C" }, new() { ItemName = "商品D" }]);
@@ -252,8 +264,9 @@ public class RepeatingSectionのテスト
     public void Replaceした明細の件数と値は保存後も保持されます()
     {
         using var output = new MemoryStream();
-        using (var document = Document.Open(
-                   Path.Combine("TestData", "繰り返しセクションのContent Control.docx")))
+        using (var document =
+            Document.Open(
+                       Path.Combine("TestData", "繰り返しセクションのContent Control.docx")))
         {
             document.RepeatingSections["Items"].Replace<ItemData>(
                 [new() { ItemName = "商品C" }, new() { ItemName = "商品D" }]);
@@ -344,8 +357,8 @@ public class RepeatingSectionのテスト
 
         // w:idはWordがContent Controlを識別するIDです。
         // 追加した2明細には、それぞれ明細の枠と入力欄の2つに新しいw:idが必要です。
-        ContentControlIds(saved).Should()
-            .HaveCount(originalIds.Length + 4)
+        ContentControlIds(saved)
+            .Should().HaveCount(originalIds.Length + 4)
             .And.Contain(originalIds)
             .And.NotContainNulls()
             .And.OnlyHaveUniqueItems();
@@ -375,8 +388,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void ReadはXMLマッピングされたセクションを拒否します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "XMLマッピングされた繰り返しセクション.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "XMLマッピングされた繰り返しセクション.docx"));
 
         var action = () => document.RepeatingSections["Items"].Read<ItemData>().ToArray();
 
@@ -387,11 +401,13 @@ public class RepeatingSectionのテスト
     [Fact]
     public void ReplaceはXMLマッピングされたセクションを拒否します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "XMLマッピングされた繰り返しセクション.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "XMLマッピングされた繰り返しセクション.docx"));
 
-        var action = () => document.RepeatingSections["Items"].Replace<ItemData>(
-            [new() { ItemName = "商品C" }]);
+        var action =
+            () => document.RepeatingSections["Items"].Replace<ItemData>(
+                [new() { ItemName = "商品C" }]);
 
         action.Should().Throw<NotSupportedException>();
     }
@@ -400,8 +416,9 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceは0件の入力を拒否して既存の明細を保持します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
         var tested = document.RepeatingSections["Items"];
 
         var action = () => tested.Replace<ItemData>([]);

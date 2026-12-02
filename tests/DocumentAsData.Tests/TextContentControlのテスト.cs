@@ -130,8 +130,9 @@ public class TextContentControlのテスト
     [Fact]
     public void TextプロパティはContentControl内の段落を改行で区切って取得します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "二つの段落を持つContent Control.docx"));
+        var filePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "二つの段落を持つContent Control.docx"));
         using var temporaryFile = new TemporaryFile(filePath);
         // 一つのw:sdtContent内に「前半」と「後半」のw:pが一つずつあります。
         // w:pは段落、w:rは文字のまとまり、w:tは文字列です。
@@ -146,8 +147,9 @@ public class TextContentControlのテスト
     [Fact]
     public void Textプロパティは複数段落から読み取った値を再設定しても改行を増やしません()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "二つの段落を持つContent Control.docx"));
+        var filePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "二つの段落を持つContent Control.docx"));
         using var temporaryFile = new TemporaryFile(filePath);
         // w:sdtContent内に「前半」と「後半」のw:p（段落）が一つずつあります。
         // 読み取りでは段落境界がCRLFになります。書き込みで後続段落を空にするだけだと、
@@ -167,8 +169,9 @@ public class TextContentControlのテスト
         var outputPath = TestDocument.CreateOutputPath();
         try
         {
-            using (var document = Document.Open(
-                @"TestData\後続段落に画像を持つ文字列Content Control.docx", validate: true))
+            using (var document =
+                Document.Open(
+                    @"TestData\後続段落に画像を持つ文字列Content Control.docx", validate: true))
             {
                 document.ContentControls["CustomerName"].Text = "変更後";
                 document.SaveAs(outputPath);
@@ -196,8 +199,9 @@ public class TextContentControlのテスト
         var outputPath = TestDocument.CreateOutputPath();
         try
         {
-            using (var document = Document.Open(
-                @"TestData\後続段落が別のContent Controlに属する文書.docx", validate: true))
+            using (var document =
+                Document.Open(
+                    @"TestData\後続段落が別のContent Controlに属する文書.docx", validate: true))
             {
                 // Outerのw:sdtContentには直接のw:pと、Innerのw:sdtがあります。
                 // Inner内部のw:pはOuterの後続段落として消してはいけません。
@@ -245,8 +249,9 @@ public class TextContentControlのテスト
     [Fact]
     public void Textプロパティはプレースホルダー表示がfalseなら入力値を取得します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "プレースホルダー表示がfalseのContent Control.docx"));
+        var filePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "プレースホルダー表示がfalseのContent Control.docx"));
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath, validate: true);
 
@@ -437,9 +442,10 @@ public class TextContentControlのテスト
             // XMLでは、前後の空白をWordの表示内容として保持するために
             // xml:space="preserve"が必要です。DocumentAsDataで開き直して
             // 文字列を読めるだけでなく、Wordでも失われないことを確認します。
-            var text = saved.RequiredDocument
-                .Descendants<Wordprocessing.Text>()
-                .Single(it => it.Text == value);
+            var text =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.Text>()
+                    .Single(it => it.Text == value);
             (text.Space?.Value).Should().Be(
                 DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve);
         }
@@ -470,9 +476,10 @@ public class TextContentControlのテスト
             // Wordのタブと改行はw:t内の制御文字ではなく、それぞれ
             // w:tabとw:brで表します。Wordで同じ表示になる内部構造を
             // 保存できていることを直接確認します。
-            var contentControl = saved.RequiredDocument
-                .Descendants<Wordprocessing.SdtElement>()
-                .Single();
+            var contentControl =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.SdtElement>()
+                    .Single();
             contentControl.Descendants<Wordprocessing.TabChar>()
                 .Should().ContainSingle();
             contentControl.Descendants<Wordprocessing.Break>()
@@ -503,9 +510,10 @@ public class TextContentControlのテスト
             using var saved = WordprocessingDocument.Open(outputPath, false);
             // .NETの文字列ではLF単独も改行として使われますが、Word文書では
             // w:t内のLFではなくw:br要素として保存する必要があります。
-            var contentControl = saved.RequiredDocument
-                .Descendants<Wordprocessing.SdtElement>()
-                .Single();
+            var contentControl =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.SdtElement>()
+                    .Single();
             contentControl.Descendants<Wordprocessing.Break>()
                 .Should().ContainSingle();
             contentControl.Descendants<Wordprocessing.Text>()
@@ -647,9 +655,10 @@ public class TextContentControlのテスト
             // 場合と同様に、値の設定後はw:showingPlcHdrを除去して、次に
             // Wordで開いたときも設定値が通常の入力内容として扱われることを
             // 直接確認します。
-            var contentControl = saved.RequiredDocument
-                .Descendants<Wordprocessing.SdtElement>()
-                .Single();
+            var contentControl =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.SdtElement>()
+                    .Single();
             contentControl.Descendants<Wordprocessing.ShowingPlaceholder>()
                 .Should().BeEmpty();
             contentControl.Descendants<Wordprocessing.Text>()

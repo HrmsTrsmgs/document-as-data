@@ -95,7 +95,7 @@ static partial class DocumentWrapperComponents
                 {
             {{string.Join(TemplateLineBreak, ItemValidationBlocks(TopLevelItems(document), isDetail: false))}}
             {{RequiredItemsValidation(
-                [.. from section in document.RepeatingSections select section.Tag],
+                [.. document.RepeatingSections.Select(it => it.Tag)],
                 "RepeatingSections.Select(it => it.Tag)",
                 "繰り返しセクション")}}
             {{ForEach(

@@ -213,18 +213,21 @@ public class MergeField : DocumentItem, IDocumentTextItem
                 throw new InvalidOperationException();
             }
 
-            var resultSeparatorRun = resultSeparator.Parent ??
-                throw new InvalidOperationException();
-            var fieldEndRun = fieldEnd.Parent ??
-                throw new InvalidOperationException();
+            var resultSeparatorRun =
+                resultSeparator.Parent ??
+                    throw new InvalidOperationException();
+            var fieldEndRun =
+                fieldEnd.Parent ??
+                    throw new InvalidOperationException();
             if (resultSeparatorRun.Parent != fieldEndRun.Parent)
             {
                 throw new InvalidOperationException();
             }
 
-            var newValueElements = WordTextValue.CreateElements(value)
-                .DefaultIfEmpty(new Wordprocessing.Text())
-                .ToArray();
+            var newValueElements =
+                WordTextValue.CreateElements(value)
+                    .DefaultIfEmpty(new Wordprocessing.Text())
+                    .ToArray();
             if (resultSeparatorRun == fieldEndRun)
             {
                 ReplaceResultWithinRun(newValueElements);

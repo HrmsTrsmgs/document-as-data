@@ -124,13 +124,17 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddCustomerDataDocument("BasicStructure.docx");
-        var packScript = project.AddPowerShellPackSample(
-            includeProjectReferences: true, includeCombinedPackage: true);
+        var packScript =
+            project.AddPowerShellPackSample(
+                includeProjectReferences: true, includeCombinedPackage: true);
         var packed = PowerShell実行結果.Run(packScript, project.DirectoryPath);
         packed.ExitCode.Should().Be(0, packed.Output);
-        var script = project.AddPowerShellPackageReferenceSample(
-            build: true, run: true,
-            packageId: "Marimo.DocumentAsData", sharedLibrary: true);
+        var script =
+            project.AddPowerShellPackageReferenceSample(
+                build: true,
+                run: true,
+                packageId: "Marimo.DocumentAsData",
+                sharedLibrary: true);
 
         var tested = PowerShell実行結果.Run(script, project.DirectoryPath);
 
@@ -149,12 +153,16 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddCustomerDataDocument("BasicStructure.docx");
-        var packScriptFilePath = project.AddPowerShellPackSample(
-            includeProjectReferences: true, warningsAsErrors: true, includeCombinedPackage: true);
+        var packScriptFilePath =
+            project.AddPowerShellPackSample(
+                includeProjectReferences: true, warningsAsErrors: true, includeCombinedPackage: true);
         var packed = PowerShell実行結果.Run(packScriptFilePath, project.DirectoryPath);
         packed.ExitCode.Should().Be(0, packed.Output);
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(
-            build: true, run: true, packageId: "Marimo.DocumentAsData");
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(
+                build: true,
+                run: true,
+                packageId: "Marimo.DocumentAsData");
 
         var tested = PowerShell実行結果.Run(scriptFilePath, project.DirectoryPath);
 
@@ -230,8 +238,9 @@ public sealed class MSBuild連携タスクのテスト
         var tested = PowerShell実行結果.Run(scriptFilePath, project.DirectoryPath);
 
         tested.ExitCode.Should().Be(0, tested.Output);
-        using var package = ZipFile.OpenRead(
-            Directory.GetFiles(Path.Combine(project.DirectoryPath, "packages"), "*.nupkg").Single());
+        using var package =
+            ZipFile.OpenRead(
+                Directory.GetFiles(Path.Combine(project.DirectoryPath, "packages"), "*.nupkg").Single());
         package.Entries.Select(it => it.FullName).Should().Contain([
             "buildTransitive/Marimo.DocumentAsData.Build.props",
             "buildTransitive/Marimo.DocumentAsData.Build.targets"]);
@@ -285,10 +294,11 @@ public sealed class MSBuild連携タスクのテスト
         // 通常ビルド後の一時コピーを非DOCXへ置き換えます。
         // デザイン時に文書を開き直すと失敗するため、既存生成物だけを参照する経路を区別できます。
         File.WriteAllText(documentFilePath, "Not a Word document");
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(
-            build: true,
-            buildTarget: "Compile;WriteProjectItems",
-            designTimeBuild: true);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(
+                build: true,
+                buildTarget: "Compile;WriteProjectItems",
+                designTimeBuild: true);
 
         var tested = PowerShell実行結果.Run(scriptFilePath, project.DirectoryPath);
 
@@ -317,10 +327,11 @@ public sealed class MSBuild連携タスクのテスト
 
         // 生成ファイルは残したままDocumentAsData項目だけを外し、SDKの既定Compile収集へ戻らないことを確認します。
         // Consumer.csは生成型を参照したままなので、再コンパイルではなくプロジェクトの項目評価を観測します。
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(
-            build: true,
-            buildTarget: "WriteProjectItems",
-            includeDocument: false);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(
+                build: true,
+                buildTarget: "WriteProjectItems",
+                includeDocument: false);
 
         var tested = PowerShell実行結果.Run(scriptFilePath, project.DirectoryPath);
 
@@ -843,15 +854,17 @@ public sealed class MSBuild連携タスクのテスト
         using var project = MSBuild連携テストプロジェクト.Create();
         var documentFilePath = project.AddCustomerDataDocument(@"Schemas\customerData.docx");
         project.Generate(documentFilePath).Succeeded.Should().BeTrue();
-        var sourceWithoutDictionary = File.ReadAllText(
-            project.GeneratedFilePathFor(@"Schemas\customerData.docx"));
-        var dictionaryFilePath = project.AddProjectDictionaryFor(
-            "customerData.docx",
-            """
-            {
-              "customerName": "ClientName"
-            }
-            """);
+        var sourceWithoutDictionary =
+            File.ReadAllText(
+                project.GeneratedFilePathFor(@"Schemas\customerData.docx"));
+        var dictionaryFilePath =
+            project.AddProjectDictionaryFor(
+                "customerData.docx",
+                """
+                {
+                  "customerName": "ClientName"
+                }
+                """);
         project.Generate(documentFilePath).Succeeded.Should().BeTrue();
         File.ReadAllText(project.GeneratedFilePathFor(@"Schemas\customerData.docx"))
             .Should().Contain("public string ClientName");
@@ -933,9 +946,10 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         var documentFilePath = project.AddBasicStructureDocument(@"Schemas\BasicStructure.docx");
-        var dictionaryFilePath = project.AddDocumentDictionaryFor(
-            @"Schemas\BasicStructure.docx",
-            "{");
+        var dictionaryFilePath =
+            project.AddDocumentDictionaryFor(
+                @"Schemas\BasicStructure.docx",
+                "{");
 
         var tested = project.Generate(documentFilePath);
 

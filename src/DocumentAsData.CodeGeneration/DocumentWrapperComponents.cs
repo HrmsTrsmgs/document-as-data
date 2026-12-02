@@ -229,16 +229,17 @@ static partial class DocumentWrapperComponents
     static string DataPropertyDeclaration(ItemKind kind, string itemName, CodeGenerationOptions options)
     {
         var propertyName = options.GeneratedName(itemName);
-        var (type, summary, initializer) = kind switch
-        {
-            ItemKind.MergeField or ItemKind.TextContentControl =>
-                ("string", $"文書項目「{itemName.EscapeXmlCommentText()}」の文字列", """ = "";"""),
-            ItemKind.CheckBox =>
-                ("bool", $"CheckBox「{itemName.EscapeAmpersands().EscapeLineBreaks()}」のチェック状態", ""),
-            ItemKind.DatePicker =>
-                ("DateTimeOffset", $"DatePicker「{itemName.EscapeXmlCommentText()}」の日時", ""),
-            _ => throw new ArgumentOutOfRangeException(nameof(kind))
-        };
+        var (type, summary, initializer) =
+            kind switch
+            {
+                ItemKind.MergeField or ItemKind.TextContentControl =>
+                    ("string", $"文書項目「{itemName.EscapeXmlCommentText()}」の文字列", """ = "";"""),
+                ItemKind.CheckBox =>
+                    ("bool", $"CheckBox「{itemName.EscapeAmpersands().EscapeLineBreaks()}」のチェック状態", ""),
+                ItemKind.DatePicker =>
+                    ("DateTimeOffset", $"DatePicker「{itemName.EscapeXmlCommentText()}」の日時", ""),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            };
 
         return $$"""
 

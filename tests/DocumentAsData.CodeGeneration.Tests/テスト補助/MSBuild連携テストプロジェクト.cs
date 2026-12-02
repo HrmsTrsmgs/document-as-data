@@ -30,10 +30,11 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     MSBuild連携テストプロジェクト()
     {
-        DirectoryPath = Path.Combine(
-            Path.GetTempPath(),
-            "DocumentAsData.Tests",
-            Guid.NewGuid().ToString("N"));
+        DirectoryPath =
+            Path.Combine(
+                Path.GetTempPath(),
+                "DocumentAsData.Tests",
+                Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(DirectoryPath);
         File.Copy(
             Path.Combine(RepositoryRoot, "global.json"),
@@ -69,11 +70,13 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="includeCombinedPackage">統合パッケージも梱包する場合はtrue。</param>
     internal string AddPowerShellPackSample(bool includeProjectReferences = false, bool warningsAsErrors = false, bool includeCombinedPackage = false)
     {
-        var configuration = typeof(GenerateDocumentAsData).Assembly
-            .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
-        string[] projectNames = includeProjectReferences
-            ? ["DocumentAsData", "DocumentAsData.CodeGeneration", "DocumentAsData.Build"]
-            : ["DocumentAsData.Build"];
+        var configuration =
+            typeof(GenerateDocumentAsData).Assembly
+                .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
+        string[] projectNames =
+            includeProjectReferences
+                ? ["DocumentAsData", "DocumentAsData.CodeGeneration", "DocumentAsData.Build"]
+                : ["DocumentAsData.Build"];
         if (includeCombinedPackage)
             projectNames = [.. projectNames, "DocumentAsData.Package"];
         return WritePowerShellScript(
@@ -162,7 +165,8 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     internal static (string Id, string Version) ReadPackageIdentity(XElement metadata)
     {
         var ns = metadata.Name.Namespace;
-        return (metadata.Elements(ns + "id").Single().Value,
+        return (
+            metadata.Elements(ns + "id").Single().Value,
             metadata.Elements(ns + "version").Single().Value);
     }
 
@@ -180,17 +184,21 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     void WritePackageSources()
     {
-        using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(
-            RepositoryRoot,
-            "src", "DocumentAsData.Build", "obj", "project.assets.json")));
+        using var assets =
+            JsonDocument.Parse(File.ReadAllText(Path.Combine(
+                RepositoryRoot,
+                "src", "DocumentAsData.Build", "obj", "project.assets.json")));
         File.WriteAllText(
             Path.Combine(DirectoryPath, "NuGet.Config"),
-            new XElement("configuration",
-                new XElement("packageSources",
+            new XElement(
+                "configuration",
+                new XElement(
+                    "packageSources",
                     new XElement("clear"),
                     new XElement("add", new XAttribute("key", "local"), new XAttribute("value", "packages")),
-                    assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select((it, index) =>
-                        new XElement("add", new XAttribute("key", $"cache{index}"), new XAttribute("value", it.Name)))))
+                    assets.RootElement.GetProperty("packageFolders").EnumerateObject()
+                        .Select((it, index) =>
+                            new XElement("add", new XAttribute("key", $"cache{index}"), new XAttribute("value", it.Name)))))
                 .ToString());
     }
 
@@ -584,16 +592,17 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     internal MSBuild連携タスク実行結果 Generate(params string[] documentFilePaths)
     {
         var buildEngine = new RecordingBuildEngine();
-        var task = new GenerateDocumentAsData
-        {
-            BuildEngine = buildEngine,
-            DocumentFiles =
-            [
-                .. from filePath in documentFilePaths
-                   select new TaskItem(filePath)
-            ],
-            ProjectDirectory = DirectoryPath
-        };
+        var task =
+            new GenerateDocumentAsData
+            {
+                BuildEngine = buildEngine,
+                DocumentFiles =
+                [
+                    .. from filePath in documentFilePaths
+                       select new TaskItem(filePath)
+                ],
+                ProjectDirectory = DirectoryPath
+            };
 
         return new(
             task.Execute(),

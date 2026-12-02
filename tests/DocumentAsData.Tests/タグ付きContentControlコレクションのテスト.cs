@@ -42,9 +42,9 @@ public class タグ付きContentControlコレクションのテスト
     public void 列挙とTag検索で同じ欄を返します(string collection, string fileName, string tag)
     {
         using var document = OpenFixture(fileName);
-        var tested = OpenCollection(document, collection);
+        var (items, find) = OpenCollection(document, collection);
 
-        tested.Find(tag).Should().BeSameAs(tested.Items.Single());
+        find(tag).Should().BeSameAs(items.Single());
     }
 
     /// <summary>存在しないTagを検索すると、見つからないことを示す例外が発生します。</summary>
@@ -55,9 +55,9 @@ public class タグ付きContentControlコレクションのテスト
     public void 存在しないTagの検索に失敗します(string collection)
     {
         using var document = OpenFixture("空の文書.docx");
-        var tested = OpenCollection(document, collection);
+        var (_, find) = OpenCollection(document, collection);
 
-        var action = () => tested.Find("not_found");
+        var action = () => find("not_found");
 
         action.Should().Throw<KeyNotFoundException>();
     }
@@ -72,9 +72,9 @@ public class タグ付きContentControlコレクションのテスト
     public void 同じTagの欄が複数あると検索に失敗します(string collection, string fileName, string tag)
     {
         using var document = OpenFixture(fileName);
-        var tested = OpenCollection(document, collection);
+        var (_, find) = OpenCollection(document, collection);
 
-        var action = () => tested.Find(tag);
+        var action = () => find(tag);
 
         action.Should().Throw<InvalidOperationException>();
     }

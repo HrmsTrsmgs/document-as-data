@@ -231,8 +231,9 @@ public class ContentControlCollectionのテスト
     [Fact]
     public void ContentControlsは繰り返し内の複数の明細に同じTagがあると失敗します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
 
         var action = () => document.ContentControls["ItemName"];
 

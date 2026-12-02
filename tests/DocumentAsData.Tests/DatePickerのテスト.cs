@@ -102,14 +102,15 @@ public class DatePickerのテスト
             TestDocument.CreateTemporaryCopy(OffsetDatePickerContentControlPath);
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath, true);
-        var expected = new DateTimeOffset(
-            2026,
-            9,
-            4,
-            0,
-            0,
-            0,
-            TimeSpan.FromHours(9));
+        var expected =
+            new DateTimeOffset(
+                2026,
+                9,
+                4,
+                0,
+                0,
+                0,
+                TimeSpan.FromHours(9));
 
         // OOXMLではfullDateに完全なXML Schema DateTimeを保持します。
         // 2026-09-04T00:00:00+09:00の日時と時差をそのまま読み取ります。
@@ -128,14 +129,15 @@ public class DatePickerのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath, true);
         var tested = document.DatePickers.Single();
-        var value = new DateTimeOffset(
-            2026,
-            12,
-            31,
-            0,
-            0,
-            0,
-            TimeSpan.FromHours(9));
+        var value =
+            new DateTimeOffset(
+                2026,
+                12,
+                31,
+                0,
+                0,
+                0,
+                TimeSpan.FromHours(9));
 
         tested.SelectedDateTime = value;
 
@@ -152,8 +154,9 @@ public class DatePickerのテスト
         using var document = Document.Open(filePath, true);
         var tested = document.DatePickers["DeliveryDate"];
 
-        var action = () => tested.SelectedDateTime =
-            new DateTimeOffset(2026, 9, 5, 0, 0, 0, TimeSpan.Zero);
+        var action =
+            () => tested.SelectedDateTime =
+                new DateTimeOffset(2026, 9, 5, 0, 0, 0, TimeSpan.Zero);
 
         action.Should().Throw<NotSupportedException>();
     }
@@ -162,8 +165,9 @@ public class DatePickerのテスト
     [Fact]
     public void SelectedDateTimeプロパティは未入力のコントロールに日時を設定できます()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "日時が未入力の日付選択Content Control.docx"));
+        var filePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "日時が未入力の日付選択Content Control.docx"));
         using var temporaryFile = new TemporaryFile(filePath);
         // w:dateはありますが、日時を保持するw:fullDate属性はなく、
         // 表示文字列のw:tも空です。書式と表示言語は設定されています。

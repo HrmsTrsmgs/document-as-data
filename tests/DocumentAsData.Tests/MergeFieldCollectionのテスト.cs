@@ -64,11 +64,12 @@ public class MergeFieldCollectionのテスト
     public void MergeFieldsは列挙と名前検索で同じMERGEFIELDを返します()
     {
         using var document = Document.Open(TestFilePath);
-        var enumerated = (
-            from field in document.MergeFields
-            where field.Name == "CustomerName"
-            select field
-        ).Single();
+        var enumerated =
+            (
+                from field in document.MergeFields
+                where field.Name == "CustomerName"
+                select field
+            ).Single();
 
         document.MergeFields["CustomerName"].Should().BeSameAs(enumerated);
     }

@@ -16,9 +16,10 @@ sealed class TemporaryDocumentFiles : IDisposable
     /// <returns>まだファイルが存在しない一時Word文書のパス。</returns>
     internal string NewFilePath()
     {
-        var directory = Path.Combine(
-            Path.GetTempPath(),
-            "DocumentAsData.CodeGeneration.Tests");
+        var directory =
+            Path.Combine(
+                Path.GetTempPath(),
+                "DocumentAsData.CodeGeneration.Tests");
         Directory.CreateDirectory(directory);
 
         var filePath = Path.Combine(directory, $"{Guid.NewGuid():N}.docx");

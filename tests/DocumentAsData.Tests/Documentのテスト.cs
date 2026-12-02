@@ -82,12 +82,13 @@ public class Documentのテスト
         var filePath = TestDocument.CreateTemporaryCopy(EmptyDocumentPath);
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath);
-        var action = () =>
-        {
-            // 相手側は読み書き共有を許可し、Document側が書き込みを拒むことを確認します。
-            // 削除禁止だけでは、Open後の外部更新をSaveで上書きする事故を防げません。
-            using var writer = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-        };
+        var action =
+            () =>
+            {
+                // 相手側は読み書き共有を許可し、Document側が書き込みを拒むことを確認します。
+                // 削除禁止だけでは、Open後の外部更新をSaveで上書きする事故を防げません。
+                using var writer = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            };
 
         action.Should().Throw<IOException>();
     }
@@ -115,10 +116,11 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var stream = File.Open(filePath, FileMode.Open, FileAccess.ReadWrite);
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream);
+            };
 
         action.Should().NotThrow();
     }
@@ -129,10 +131,11 @@ public class Documentのテスト
     {
         using var stream = TestDocument.CreateMemoryStream(EmptyDocumentPath);
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream);
+            };
 
         action.Should().NotThrow();
     }
@@ -164,8 +167,9 @@ public class Documentのテスト
     [InlineData(17)]
     public void OpenはStreamの現在位置を文書の先頭として読み込みます(int prefixLength)
     {
-        using var stream = new MemoryStream(
-            [.. new byte[prefixLength], .. File.ReadAllBytes(SimpleMergeFieldsPath)]);
+        using var stream =
+            new MemoryStream(
+                [.. new byte[prefixLength], .. File.ReadAllBytes(SimpleMergeFieldsPath)]);
         stream.Position = prefixLength;
         using var tested = Document.Open(stream);
 
@@ -181,10 +185,11 @@ public class Documentのテスト
     {
         using var source = new MemoryStream();
         using Stream stream = seekable ? source : new NonSeekableReadStream(source);
-        var tested = () =>
-        {
-            using var document = Document.Open(stream);
-        };
+        var tested =
+            () =>
+            {
+                using var document = Document.Open(stream);
+            };
 
         tested.Should().Throw<InvalidDataException>();
         stream.CanRead.Should().BeTrue();
@@ -196,10 +201,11 @@ public class Documentのテスト
     public void Openは内容が0バイトのファイルを文書として開きません()
     {
         // 空白のページを持つ正常なDOCXではなく、ZIPパッケージ自体がない0バイトの固定データです。
-        var action = () =>
-        {
-            using var document = Document.Open(@"TestData\内容が0バイトの不正文書.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(@"TestData\内容が0バイトの不正文書.docx");
+            };
 
         action.Should().Throw<InvalidDataException>();
     }
@@ -232,18 +238,20 @@ public class Documentのテスト
     {
         // ZIPは成立しますが、word/document.xmlがw:bodyの開始タグ直後で切れた固定データです。
         var filePath = @"TestData\本文XMLが途中で切れた不正文書.docx";
-        var open = () =>
-        {
-            using var document = Document.Open(filePath);
-        };
+        var open =
+            () =>
+            {
+                using var document = Document.Open(filePath);
+            };
 
         open.Should().Throw<XmlException>();
 
         // Documentを取得できない失敗の直後でも、利用側が元ファイルを排他的に開けます。
-        var reopen = () =>
-        {
-            using var file = File.Open(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        };
+        var reopen =
+            () =>
+            {
+                using var file = File.Open(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            };
 
         reopen.Should().NotThrow();
     }
@@ -258,10 +266,11 @@ public class Documentのテスト
         {
             using (var stream = File.Open(filePath, FileMode.Open, FileAccess.Write))
             {
-                var tested = () =>
-                {
-                    using var document = Document.Open(stream);
-                };
+                var tested =
+                    () =>
+                    {
+                        using var document = Document.Open(stream);
+                    };
 
                 tested.Should().Throw<Exception>();
                 stream.CanWrite.Should().BeTrue();
@@ -284,10 +293,11 @@ public class Documentのテスト
         // XMLの内容が同じでも再圧縮・再保存すると再現しなくなるため、原本のバイト列を保ちます。
         using var stream = new MemoryStream(File.ReadAllBytes(EmptyDocumentPath));
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream);
+            };
 
         action.Should().NotThrow();
     }
@@ -298,10 +308,11 @@ public class Documentのテスト
     {
         var filePath = TestDocument.CreateTemporaryCopy(InvalidContentControlWithoutTagValuePath);
         using var temporaryFile = new TemporaryFile(filePath);
-        var action = () =>
-        {
-            using var document = Document.Open(filePath);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(filePath);
+            };
 
         action.Should().NotThrow();
     }
@@ -312,10 +323,11 @@ public class Documentのテスト
     {
         var filePath = TestDocument.CreateTemporaryCopy(EmptyDocumentPath);
         using var temporaryFile = new TemporaryFile(filePath);
-        var action = () =>
-        {
-            using var document = Document.Open(filePath, false);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(filePath, false);
+            };
 
         action.Should().NotThrow();
     }
@@ -326,10 +338,11 @@ public class Documentのテスト
     {
         var filePath = TestDocument.CreateTemporaryCopy(InvalidContentControlWithoutTagValuePath);
         using var temporaryFile = new TemporaryFile(filePath);
-        var action = () =>
-        {
-            using var document = Document.Open(filePath, false);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(filePath, false);
+            };
 
         action.Should().NotThrow();
     }
@@ -340,8 +353,9 @@ public class Documentのテスト
     {
         // w15:repeatingSectionは明細全体、w15:repeatingSectionItemは各明細を表す
         // Office 2013の要素です。通常項目だけでなく、明細2件を含む文書を検証して開きます。
-        using var document = Document.Open(
-            Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"), validate: true);
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"), validate: true);
 
         document.RepeatingSections["Items"].Items.Should().HaveCount(2);
     }
@@ -350,8 +364,9 @@ public class Documentのテスト
     [Fact]
     public void Stream版Openは検証する場合正常な繰り返しセクションを開けます()
     {
-        using var stream = TestDocument.CreateMemoryStream(
-            Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var stream =
+            TestDocument.CreateMemoryStream(
+                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
         using var document = Document.Open(stream, validate: true);
 
         document.RepeatingSections["Items"].Items.Should().HaveCount(2);
@@ -364,11 +379,13 @@ public class Documentのテスト
         // 意図的な不正データです。w15:sectionTitleはWordに表示するセクション名を持ち、
         // その必須属性w:valを欠落させています。データ項目のIDであるTagの欠落ではありません。
         // mc:Ignorable="w15"があるため、Office 2010対象では要素ごと無視され得ます。
-        var action = () =>
-        {
-            using var document = Document.Open(
-                Path.Combine("TestData", "セクション名の値が欠落した不正な繰り返しセクション.docx"), validate: true);
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    Document.Open(
+                        Path.Combine("TestData", "セクション名の値が欠落した不正な繰り返しセクション.docx"), validate: true);
+            };
 
         action.Should().Throw<InvalidDataException>();
     }
@@ -378,12 +395,14 @@ public class Documentのテスト
     public void Stream版Openは検証する場合セクション名の値が欠落した不正な繰り返しセクションを拒否します()
     {
         // 同じ不正文書をStreamからも検証します。詳細なOOXMLは直前のファイル版テストを参照します。
-        using var stream = TestDocument.CreateMemoryStream(
-            Path.Combine("TestData", "セクション名の値が欠落した不正な繰り返しセクション.docx"));
-        var action = () =>
-        {
-            using var document = Document.Open(stream, validate: true);
-        };
+        using var stream =
+            TestDocument.CreateMemoryStream(
+                Path.Combine("TestData", "セクション名の値が欠落した不正な繰り返しセクション.docx"));
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream, validate: true);
+            };
 
         action.Should().Throw<InvalidDataException>();
     }
@@ -394,10 +413,11 @@ public class Documentのテスト
     {
         var filePath = TestDocument.CreateTemporaryCopy(EmptyDocumentPath);
         using var temporaryFile = new TemporaryFile(filePath);
-        var action = () =>
-        {
-            using var document = Document.Open(filePath, true);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(filePath, true);
+            };
 
         action.Should().NotThrow();
     }
@@ -408,10 +428,11 @@ public class Documentのテスト
     {
         var filePath = TestDocument.CreateTemporaryCopy(InvalidContentControlWithoutTagValuePath);
         using var temporaryFile = new TemporaryFile(filePath);
-        var action = () =>
-        {
-            using var document = Document.Open(filePath, true);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(filePath, true);
+            };
 
         action.Should().Throw<InvalidDataException>();
     }
@@ -420,17 +441,19 @@ public class Documentのテスト
     [Fact]
     public void Openは検証する場合不正なチェック状態を持つCheckBoxで失敗します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "不正なチェック状態を持つCheckBox.docx"));
+        var filePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "不正なチェック状態を持つCheckBox.docx"));
         using var temporaryFile = new TemporaryFile(filePath);
         // w14:checkboxはOffice 2010の要素です。w14:checkedのvalを、
         // 真偽値として無効な「invalid」にした、意図的に不正な固定DOCXです。
         // mc:Ignorable="w14"があるため、Office 2007対象の検証では無視されます。
         // IsCheckedを読んだときではなく、検証を依頼したOpenで拒否する仕様です。
-        var action = () =>
-        {
-            using var document = Document.Open(filePath, validate: true);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(filePath, validate: true);
+            };
 
         action.Should().Throw<InvalidDataException>();
     }
@@ -462,10 +485,11 @@ public class Documentのテスト
     {
         using var stream = TestDocument.CreateMemoryStream(InvalidContentControlWithoutTagValuePath);
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream);
+            };
 
         action.Should().NotThrow();
     }
@@ -476,10 +500,11 @@ public class Documentのテスト
     {
         using var stream = TestDocument.CreateMemoryStream(EmptyDocumentPath);
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream, false);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream, false);
+            };
 
         action.Should().NotThrow();
     }
@@ -490,10 +515,11 @@ public class Documentのテスト
     {
         using var stream = TestDocument.CreateMemoryStream(InvalidContentControlWithoutTagValuePath);
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream, false);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream, false);
+            };
 
         action.Should().NotThrow();
     }
@@ -504,10 +530,11 @@ public class Documentのテスト
     {
         using var stream = TestDocument.CreateMemoryStream(EmptyDocumentPath);
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream, true);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream, true);
+            };
 
         action.Should().NotThrow();
     }
@@ -518,10 +545,11 @@ public class Documentのテスト
     {
         using var stream = TestDocument.CreateMemoryStream(InvalidContentControlWithoutTagValuePath);
 
-        var action = () =>
-        {
-            using var document = Document.Open(stream, true);
-        };
+        var action =
+            () =>
+            {
+                using var document = Document.Open(stream, true);
+            };
 
         action.Should().Throw<InvalidDataException>();
     }
@@ -558,9 +586,10 @@ public class Documentのテスト
     public void Stream版のSaveは元のStreamを変更せずにNotSupportedExceptionを投げます(bool expandable)
     {
         var original = File.ReadAllBytes(SimpleMergeFieldsPath);
-        using var stream = expandable
-            ? TestDocument.CreateMemoryStream(SimpleMergeFieldsPath)
-            : new MemoryStream([.. original]);
+        using var stream =
+            expandable
+                ? TestDocument.CreateMemoryStream(SimpleMergeFieldsPath)
+                : new MemoryStream([.. original]);
 
         using (var document = Document.Open(stream))
         {
@@ -787,8 +816,9 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath, true);
 
-        var action = () =>
-            document.Read<CustomerNameOnlyDocumentData>();
+        var action =
+            () =>
+                document.Read<CustomerNameOnlyDocumentData>();
 
         action.Should().Throw<InvalidOperationException>();
     }
@@ -911,12 +941,13 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath);
 
-        var action = () =>
-            document.Replace(
-                new MissingDocumentItemData
-                {
-                    Value = "変更後"
-                });
+        var action =
+            () =>
+                document.Replace(
+                    new MissingDocumentItemData
+                    {
+                        Value = "変更後"
+                    });
 
         action.Should().Throw<DocumentMappingException>();
     }
@@ -929,13 +960,14 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath);
 
-        var action = () =>
-            document.Replace(
-                new DuplicateDocumentItemData
-                {
-                    FirstValue = "1",
-                    SecondValue = "2"
-                });
+        var action =
+            () =>
+                document.Replace(
+                    new DuplicateDocumentItemData
+                    {
+                        FirstValue = "1",
+                        SecondValue = "2"
+                    });
 
         action.Should().Throw<DocumentMappingException>();
     }
@@ -948,9 +980,10 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath);
 
-        var action = () =>
-            document.Replace(
-                new AttributedPropertyWithoutPublicGetterData());
+        var action =
+            () =>
+                document.Replace(
+                    new AttributedPropertyWithoutPublicGetterData());
 
         action.Should().Throw<DocumentMappingException>();
     }
@@ -981,12 +1014,13 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath);
 
-        var action = () =>
-            document.Replace(
-                new UnsupportedPropertyTypeData
-                {
-                    Value = DateTime.Today
-                });
+        var action =
+            () =>
+                document.Replace(
+                    new UnsupportedPropertyTypeData
+                    {
+                        Value = DateTime.Today
+                    });
 
         action.Should().Throw<DocumentMappingException>();
     }
@@ -1017,19 +1051,21 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath, true);
 
-        var action = () =>
-            document.Replace(
-                new MissingDateDocumentData
-                {
-                    DeliveryDate = new DateTimeOffset(
-                        2027,
-                        1,
-                        2,
-                        0,
-                        0,
-                        0,
-                        TimeSpan.FromHours(9))
-                });
+        var action =
+            () =>
+                document.Replace(
+                    new MissingDateDocumentData
+                    {
+                        DeliveryDate =
+                            new DateTimeOffset(
+                                2027,
+                                1,
+                                2,
+                                0,
+                                0,
+                                0,
+                                TimeSpan.FromHours(9))
+                    });
 
         action.Should().Throw<DocumentMappingException>();
     }
@@ -1095,8 +1131,9 @@ public class Documentのテスト
     {
         using (var package = WordprocessingDocument.Open(source, true))
         {
-            var customerNameField = package.RequiredDocument.Descendants<Wordprocessing.SimpleField>()
-                .Single(it => it.Instruction?.Value == """ MERGEFIELD "CustomerName" """);
+            var customerNameField =
+                package.RequiredDocument.Descendants<Wordprocessing.SimpleField>()
+                    .Single(it => it.Instruction?.Value == """ MERGEFIELD "CustomerName" """);
             customerNameField.AppendChild(
                 new Wordprocessing.SdtRun(
                     new Wordprocessing.SdtProperties(
@@ -1116,12 +1153,13 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath, true);
 
-        var action = () =>
-            document.Replace(
-                new CustomerNameOnlyDocumentData
-                {
-                    CustomerName = "変更後"
-                });
+        var action =
+            () =>
+                document.Replace(
+                    new CustomerNameOnlyDocumentData
+                    {
+                        CustomerName = "変更後"
+                    });
 
         action.Should().Throw<InvalidOperationException>();
     }
@@ -1171,11 +1209,12 @@ public class Documentのテスト
         using var document = Document.Open(filePath);
         document.Save();
 
-        var action = () =>
-        {
-            // Saveは保存中だけ元ファイルの束縛を解除するため、戻った後に書き込み禁止が復元されることを確認します。
-            using var writer = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-        };
+        var action =
+            () =>
+            {
+                // Saveは保存中だけ元ファイルの束縛を解除するため、戻った後に書き込み禁止が復元されることを確認します。
+                using var writer = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            };
 
         action.Should().Throw<IOException>();
     }
@@ -1193,11 +1232,12 @@ public class Documentのテスト
             FluentActions.Invoking(document.Save).Should().Throw<IOException>();
         }
 
-        var action = () =>
-        {
-            // readerを閉じた後なので、ここでの書き込み禁止はDocument自身によるものです。
-            using var writer = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-        };
+        var action =
+            () =>
+            {
+                // readerを閉じた後なので、ここでの書き込み禁止はDocument自身によるものです。
+                using var writer = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            };
 
         action.Should().Throw<IOException>();
     }
@@ -1392,10 +1432,11 @@ public class Documentのテスト
         using var source = TestDocument.CreateMemoryStream(@"TestData\deliveryForm.docx");
         using var document = Document.Open(source);
         using var output = new MemoryStream();
-        var data = new DateDocumentData
-        {
-            DeliveryDate = new DateTimeOffset(2026, 9, 25, 0, 0, 0, TimeSpan.FromHours(9))
-        };
+        var data =
+            new DateDocumentData
+            {
+                DeliveryDate = new DateTimeOffset(2026, 9, 25, 0, 0, 0, TimeSpan.FromHours(9))
+            };
         document.Replace(data);
 
         document.SaveAs(output);
@@ -1470,8 +1511,9 @@ public class Documentのテスト
     {
         using var document = Document.Open(ContentControlsPath);
         using var output = new MemoryStream();
-        using var destination = new System.IO.Compression.GZipStream(
-            output, System.IO.Compression.CompressionMode.Compress, leaveOpen: true);
+        using var destination =
+            new System.IO.Compression.GZipStream(
+                output, System.IO.Compression.CompressionMode.Compress, leaveOpen: true);
 
         // 圧縮用Streamは書き込み可能ですが、シークや長さ変更ができません。
         FluentActions.Invoking(() => document.SaveAs(destination))
@@ -1548,10 +1590,11 @@ public class Documentのテスト
                 document.SaveAs(outputPath);
             }
 
-            var action = () =>
-            {
-                using var saved = Document.Open(outputPath);
-            };
+            var action =
+                () =>
+                {
+                    using var saved = Document.Open(outputPath);
+                };
 
             action.Should().NotThrow();
         }
@@ -1826,10 +1869,11 @@ public class Documentのテスト
                 document.SaveAs(outputPath);
             }
 
-            var action = () =>
-            {
-                using var saved = Document.Open(outputPath, true);
-            };
+            var action =
+                () =>
+                {
+                    using var saved = Document.Open(outputPath, true);
+                };
 
             action.Should().NotThrow();
         }
@@ -1854,10 +1898,11 @@ public class Documentのテスト
                 document.SaveAs(outputPath);
             }
 
-            var action = () =>
-            {
-                using var saved = Document.Open(outputPath, true);
-            };
+            var action =
+                () =>
+                {
+                    using var saved = Document.Open(outputPath, true);
+                };
 
             action.Should().NotThrow();
         }
@@ -1882,10 +1927,11 @@ public class Documentのテスト
                 document.SaveAs(outputPath);
             }
 
-            var action = () =>
-            {
-                using var saved = Document.Open(outputPath, true);
-            };
+            var action =
+                () =>
+                {
+                    using var saved = Document.Open(outputPath, true);
+                };
 
             action.Should().NotThrow();
         }
@@ -1903,14 +1949,15 @@ public class Documentのテスト
         var sourcePath =
             TestDocument.CreateTemporaryCopy(DatePickerContentControlPath);
         var outputPath = TestDocument.CreateOutputPath();
-        var value = new DateTimeOffset(
-            2027,
-            1,
-            2,
-            0,
-            0,
-            0,
-            TimeSpan.FromHours(9));
+        var value =
+            new DateTimeOffset(
+                2027,
+                1,
+                2,
+                0,
+                0,
+                0,
+                TimeSpan.FromHours(9));
         try
         {
             using (var document = Document.Open(sourcePath, true))

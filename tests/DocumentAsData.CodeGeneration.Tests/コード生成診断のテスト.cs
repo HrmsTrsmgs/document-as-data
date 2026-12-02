@@ -135,11 +135,12 @@ public sealed class コード生成診断のテスト
     {
         DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings = new()
-                {
-                    ["customerData"] = "Order",
-                    ["customerName"] = propertyName
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["customerData"] = "Order",
+                        ["customerName"] = propertyName
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, propertyName, ["customerName"]));
     }
@@ -226,11 +227,12 @@ public sealed class コード生成診断のテスト
     {
         DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingKinds.docx",
-                options => options.NameMappings = new()
-                {
-                    ["ItemName"] = "ItemsData",
-                    ["Code"] = "ItemsData"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["ItemName"] = "ItemsData",
+                        ["Code"] = "ItemsData"
+                    })
             .Should().Contain(it => it.IsError
                 && it.GeneratedName == "ItemsData"
                 && it.SourceNames.SequenceEqual(new[] { "ItemName", "Code" }));
@@ -380,12 +382,13 @@ public sealed class コード生成診断のテスト
         // 元の名前は重複しておらず、生成名の割り当てによって初めて3項目が衝突します。
         DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\3項目のMERGEFIELD.docx",
-                options => options.NameMappings = new()
-                {
-                    ["CustomerName"] = "SharedValue",
-                    ["Address"] = "SharedValue",
-                    ["Telephone"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["CustomerName"] = "SharedValue",
+                        ["Address"] = "SharedValue",
+                        ["Telephone"] = "SharedValue"
+                    })
             .Should().ContainSingle()
             .Which.Should().BeEquivalentTo(
                 new CodeGenerationDiagnostic(
@@ -447,11 +450,12 @@ public sealed class コード生成診断のテスト
         // 文字列としては異なる名前でも、生成した二つのプロパティは衝突します。
         DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["customer_id"] = "Shared\u200CValue",
-                    ["customer-id"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["customer_id"] = "Shared\u200CValue",
+                        ["customer-id"] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", ["customer_id", "customer-id"]));
     }
@@ -465,11 +469,12 @@ public sealed class コード生成診断のテスト
         // C#の識別子の先頭に付ける@は、識別子名自体には含まれません。
         DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["customer_id"] = "@SharedValue",
-                    ["customer-id"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["customer_id"] = "@SharedValue",
+                        ["customer-id"] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", ["customer_id", "customer-id"]));
     }
@@ -509,11 +514,12 @@ public sealed class コード生成診断のテスト
     {
         DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings = new()
-                {
-                    ["customerData"] = "Or\u200Cder",
-                    ["customerName"] = propertyName
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["customerData"] = "Or\u200Cder",
+                        ["customerName"] = propertyName
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, propertyName, ["customerName"]));
     }
@@ -528,11 +534,12 @@ public sealed class コード生成診断のテスト
         // プロパティ側ではなく、比較相手の生成型名に@を付けます。
         DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings = new()
-                {
-                    ["customerData"] = "@Order",
-                    ["customerName"] = "OrderDocument"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["customerData"] = "@Order",
+                        ["customerName"] = "OrderDocument"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "OrderDocument", ["customerName"]));
     }
@@ -546,11 +553,12 @@ public sealed class コード生成診断のテスト
     {
         DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["customer_id"] = "SharedValue",
-                    ["customer-id"] = "sharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["customer_id"] = "SharedValue",
+                        ["customer-id"] = "sharedValue"
+                    })
             .Should().BeEmpty();
     }
 
@@ -563,11 +571,12 @@ public sealed class コード生成診断のテスト
         // 書式文字入りの名前は残し、もう一方だけを別の識別子に変更します。
         DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["customer_id"] = "Shared\u200CValue",
-                    ["customer-id"] = "OtherValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["customer_id"] = "Shared\u200CValue",
+                        ["customer-id"] = "OtherValue"
+                    })
             .Should().BeEmpty();
     }
 }

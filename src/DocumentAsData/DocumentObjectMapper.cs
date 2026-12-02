@@ -1,7 +1,5 @@
 ﻿using System.Reflection;
 
-using Marimo.DocumentAsData.CodeGeneration;
-
 namespace Marimo.DocumentAsData;
 
 /// <summary>
@@ -19,11 +17,12 @@ sealed class DocumentObjectMapper
         Action<DocumentObjectMapper, string, object> Write);
 
     /// <summary>文字列の読み書きでは、文字列Content ControlのTagとMERGEFIELD名の両方から一致する一件を探します。</summary>
-    static readonly ItemMapping stringMapping = new(
-        typeof(string),
-        (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
-        (mapper, name, value) =>
-            (mapper.FindValueTarget(name) ?? throw new DocumentMappingException()).Text = (string)value);
+    static readonly ItemMapping stringMapping =
+        new(
+            typeof(string),
+            (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
+            (mapper, name, value) =>
+                (mapper.FindValueTarget(name) ?? throw new DocumentMappingException()).Text = (string)value);
 
     /// <summary>オブジェクトの読み書きで扱う各プロパティ型に、その型の文書項目を読み書きする操作を割り当てます。</summary>
     static readonly ItemMapping[] itemMappings =
@@ -110,23 +109,25 @@ sealed class DocumentObjectMapper
 
         string ResolveReplacementItemName(string propertyName)
         {
-            namesByIdentifier ??= GetItemNames()
-                .ToLookup(it => it.ToCSharpIdentifier(), StringComparer.Ordinal);
+            namesByIdentifier ??=
+                GetItemNames()
+                    .ToLookup(it => it.ToCSharpIdentifier(), StringComparer.Ordinal);
 
             return namesByIdentifier[propertyName].SingleOrDefault() ?? propertyName;
         }
 
-        var mappings = (
-            from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            let attribute = property.GetCustomAttribute<DocumentItemNameAttribute>()
-            where attribute is not null || property.GetMethod?.IsPublic == true
-            select new
-            {
-                Property = property,
-                ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name),
-                ItemMapping = FindItemMapping(property.PropertyType)
-            }
-        ).ToArray();
+        var mappings =
+            (
+                from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                let attribute = property.GetCustomAttribute<DocumentItemNameAttribute>()
+                where attribute is not null || property.GetMethod?.IsPublic == true
+                select new
+                {
+                    Property = property,
+                    ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name),
+                    ItemMapping = FindItemMapping(property.PropertyType)
+                }
+            ).ToArray();
 
         if (mappings.Any(it => it.Property.GetMethod?.IsPublic != true))
         {

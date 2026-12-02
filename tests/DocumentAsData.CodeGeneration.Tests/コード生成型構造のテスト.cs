@@ -44,15 +44,18 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は同名項目が通常項目に残っていても必要なセクションがなければOpenに失敗します()
     {
         // ItemNameは存在し、Itemsセクションだけがありません。項目名の不足による失敗と区別します。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
-            .GeneratedType("RepeatingTemplateDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
+                .GeneratedType("RepeatingTemplateDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\Itemsセクションだけ不足しItemNameは通常項目に存在.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\Itemsセクションだけ不足しItemNameは通常項目に存在.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -65,15 +68,18 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は明細内に同名が残っていても通常の文字列ContentControlが不足するとOpenに失敗します()
     {
         // 生成元の通常項目ItemNameだけを除いた文書です。Itemsと各明細の同名項目は残っています。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingOutside.docx")
-            .GeneratedType("RepeatingOutsideDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingOutside.docx")
+                .GeneratedType("RepeatingOutsideDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\通常の文字列ContentControlだけ不足し同名は明細内に存在.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\通常の文字列ContentControlだけ不足し同名は明細内に存在.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -86,15 +92,18 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は明細内に同名が残っていても通常のMERGEFIELDが不足するとOpenに失敗します()
     {
         // 生成元の通常項目Codeだけを除いた文書です。Itemsと各明細の同名項目は残っています。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingOutsideMergeField.docx")
-            .GeneratedType("RepeatingOutsideMergeFieldDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingOutsideMergeField.docx")
+                .GeneratedType("RepeatingOutsideMergeFieldDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\通常のMERGEFIELDだけ不足し同名は明細内に存在.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\通常のMERGEFIELDだけ不足し同名は明細内に存在.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -107,15 +116,18 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は明細内に同名が残っていても通常のCheckBoxが不足するとOpenに失敗します()
     {
         // 生成元の通常項目Agreementだけを除いた文書です。Itemsと各明細の同名項目は残っています。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingOutsideCheckBox.docx")
-            .GeneratedType("RepeatingOutsideCheckBoxDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingOutsideCheckBox.docx")
+                .GeneratedType("RepeatingOutsideCheckBoxDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\通常のCheckBoxだけ不足し同名は明細内に存在.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\通常のCheckBoxだけ不足し同名は明細内に存在.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -128,15 +140,18 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は明細内に同名が残っていても通常のDatePickerが不足するとOpenに失敗します()
     {
         // 生成元の通常項目DeliveryDateだけを除いた文書です。Itemsと各明細の同名項目は残っています。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingOutsideDatePicker.docx")
-            .GeneratedType("RepeatingOutsideDatePickerDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingOutsideDatePicker.docx")
+                .GeneratedType("RepeatingOutsideDatePickerDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\通常のDatePickerだけ不足し同名は明細内に存在.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\通常のDatePickerだけ不足し同名は明細内に存在.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -150,15 +165,18 @@ public sealed class コード生成型構造のテスト
     {
         // Itemsの各明細には4種類の項目があります。2件目のMERGEFIELDだけを除いており、
         // 1件目に残る同名項目で文書全体の名前検査は通っても、明細単位で不足を検出します。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
-            .GeneratedType("RepeatingKindsDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
+                .GeneratedType("RepeatingKindsDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\2件目の明細だけMERGEFIELDが不足.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\2件目の明細だけMERGEFIELDが不足.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -172,15 +190,18 @@ public sealed class コード生成型構造のテスト
     {
         // Itemsの各明細には4種類の項目があります。2件目のCheckBoxだけを除いており、
         // 1件目に残る同名項目で文書全体の名前検査は通っても、明細単位で不足を検出します。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
-            .GeneratedType("RepeatingKindsDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
+                .GeneratedType("RepeatingKindsDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\2件目の明細だけCheckBoxが不足.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\2件目の明細だけCheckBoxが不足.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -194,15 +215,18 @@ public sealed class コード生成型構造のテスト
     {
         // Itemsの各明細には4種類の項目があります。2件目のDatePickerだけを除いており、
         // 1件目に残る同名項目で文書全体の名前検査は通っても、明細単位で不足を検出します。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
-            .GeneratedType("RepeatingKindsDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
+                .GeneratedType("RepeatingKindsDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\2件目の明細だけDatePickerが不足.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\2件目の明細だけDatePickerが不足.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -216,12 +240,14 @@ public sealed class コード生成型構造のテスト
     {
         // 生成元は各明細にItemName・Code・Agreement・DeliveryDateを持ちます。
         // 開く文書は2件目のItemNameだけ種類を置き換え、名前と値を維持しています。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
-            .GeneratedType("RepeatingKindsDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
+                .GeneratedType("RepeatingKindsDocument");
 
-        using var document = generatedType.InvokeStaticMethod<Document>(
-            "Open", @"TestData\コード生成\2件目のItemNameをMERGEFIELDで代用.docx");
+        using var document =
+            generatedType.InvokeStaticMethod<Document>(
+                "Open", @"TestData\コード生成\2件目のItemNameをMERGEFIELDで代用.docx");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -236,12 +262,14 @@ public sealed class コード生成型構造のテスト
     {
         // 生成元は各明細にItemName・Code・Agreement・DeliveryDateを持ちます。
         // 開く文書は2件目のCodeだけ種類を置き換え、名前と値を維持しています。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
-            .GeneratedType("RepeatingKindsDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingKinds.docx")
+                .GeneratedType("RepeatingKindsDocument");
 
-        using var document = generatedType.InvokeStaticMethod<Document>(
-            "Open", @"TestData\コード生成\2件目のCodeを文字列ContentControlで代用.docx");
+        using var document =
+            generatedType.InvokeStaticMethod<Document>(
+                "Open", @"TestData\コード生成\2件目のCodeを文字列ContentControlで代用.docx");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
@@ -254,14 +282,16 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要な繰り返しセクションが不足するとOpenに失敗します()
     {
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
-            .GeneratedType("RepeatingTemplateDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
+                .GeneratedType("RepeatingTemplateDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>("Open", BasicStructureDocumentFilePath);
-        };
+        var action =
+            () =>
+            {
+                using var document = generatedType.InvokeStaticMethod<Document>("Open", BasicStructureDocumentFilePath);
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -274,15 +304,18 @@ public sealed class コード生成型構造のテスト
     public void 生成されたDocument型は一部の明細で必要な項目が不足するとOpenに失敗します()
     {
         // 生成元はItemNameを持つ1件の明細です。開く文書は2件で、2件目だけItemNameがありません。
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
-            .GeneratedType("RepeatingTemplateDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(@"TestData\コード生成\repeatingTemplate.docx")
+                .GeneratedType("RepeatingTemplateDocument");
 
-        var action = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open", @"TestData\コード生成\repeatingMissingItem.docx");
-        };
+        var action =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open", @"TestData\コード生成\repeatingMissingItem.docx");
+            };
 
         action.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -350,10 +383,11 @@ public sealed class コード生成型構造のテスト
         string documentFilePath,
         string dataTypeName)
     {
-        var tested = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(documentFilePath))
-            .GeneratedType(dataTypeName)
-            .GetProperty("CustomerName");
+        var tested =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(documentFilePath))
+                .GeneratedType(dataTypeName)
+                .GetProperty("CustomerName");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<string>();
@@ -365,11 +399,12 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void CheckBoxを文書データ型のboolプロパティとして生成します()
     {
-        var tested = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    CheckBoxDocumentFilePath))
-            .GeneratedType("チェック済みCheckBoxData")
-            .GetProperty("Agreement");
+        var tested =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        CheckBoxDocumentFilePath))
+                .GeneratedType("チェック済みCheckBoxData")
+                .GetProperty("Agreement");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<bool>();
@@ -381,11 +416,12 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void DatePickerを文書データ型のDateTimeOffsetプロパティとして生成します()
     {
-        var tested = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    DatePickerDocumentFilePath))
-            .GeneratedType("日付選択ContentControlData")
-            .GetProperty("DeliveryDate");
+        var tested =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        DatePickerDocumentFilePath))
+                .GeneratedType("日付選択ContentControlData")
+                .GetProperty("DeliveryDate");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<DateTimeOffset>();
@@ -397,19 +433,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は文書データ型を返すReadメソッドを公開します()
     {
-        var generatedAssembly = GeneratedSourceCompiler.Compile(
-            DocumentWrapperGenerator.GenerateSources(
-                BasicStructureDocumentFilePath));
+        var generatedAssembly =
+            GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
+                    BasicStructureDocumentFilePath));
         var dataType = generatedAssembly.GeneratedType("BasicStructureData");
-        var tested = generatedAssembly
-            .GeneratedType("BasicStructureDocument")
-            .GetMethods(
-                BindingFlags.Public |
-                BindingFlags.Instance |
-                BindingFlags.DeclaredOnly)
-            .SingleOrDefault(it =>
-                it.Name == "Read" &&
-                it.GetParameters().IsEmpty());
+        var tested =
+            generatedAssembly
+                .GeneratedType("BasicStructureDocument")
+                .GetMethods(
+                    BindingFlags.Public |
+                    BindingFlags.Instance |
+                    BindingFlags.DeclaredOnly)
+                .SingleOrDefault(it =>
+                    it.Name == "Read" &&
+                    it.GetParameters().IsEmpty());
 
         tested.Should().NotBeNull();
         tested.IsGenericMethod.Should().BeFalse();
@@ -422,19 +460,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のReadは明細データ型が同名でも文書全体のデータ型を返します()
     {
-        var generatedAssembly = GeneratedSourceCompiler.Compile(
-            DocumentWrapperGenerator.GenerateSources(
-                @"TestData\コード生成\repeatingTemplate.docx",
-                options => options.NameMappings["Items"] = "RepeatingTemplate"));
-        var tested = generatedAssembly
-            .GeneratedType("RepeatingTemplateDocument")
-            .GetMethods(
-                BindingFlags.Public |
-                BindingFlags.Instance |
-                BindingFlags.DeclaredOnly)
-            .SingleOrDefault(it =>
-                it.Name == "Read" &&
-                it.GetParameters().IsEmpty());
+        var generatedAssembly =
+            GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
+                    @"TestData\コード生成\repeatingTemplate.docx",
+                    options => options.NameMappings["Items"] = "RepeatingTemplate"));
+        var tested =
+            generatedAssembly
+                .GeneratedType("RepeatingTemplateDocument")
+                .GetMethods(
+                    BindingFlags.Public |
+                    BindingFlags.Instance |
+                    BindingFlags.DeclaredOnly)
+                .SingleOrDefault(it =>
+                    it.Name == "Read" &&
+                    it.GetParameters().IsEmpty());
 
         tested.Should().NotBeNull();
         tested.ReturnType.Should().Be(generatedAssembly.GeneratedType("RepeatingTemplateData"));
@@ -446,20 +486,22 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は文書データ型を受け取るReplaceメソッドを公開します()
     {
-        var generatedAssembly = GeneratedSourceCompiler.Compile(
-            DocumentWrapperGenerator.GenerateSources(
-                BasicStructureDocumentFilePath));
+        var generatedAssembly =
+            GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
+                    BasicStructureDocumentFilePath));
         var dataType = generatedAssembly.GeneratedType("BasicStructureData");
-        var tested = generatedAssembly
-            .GeneratedType("BasicStructureDocument")
-            .GetMethods(
-                BindingFlags.Public |
-                BindingFlags.Instance |
-                BindingFlags.DeclaredOnly)
-            .SingleOrDefault(it =>
-                it.Name == "Replace" &&
-                it.GetParameters().Select(parameter => parameter.ParameterType)
-                    .SequenceEqual([dataType]));
+        var tested =
+            generatedAssembly
+                .GeneratedType("BasicStructureDocument")
+                .GetMethods(
+                    BindingFlags.Public |
+                    BindingFlags.Instance |
+                    BindingFlags.DeclaredOnly)
+                .SingleOrDefault(it =>
+                    it.Name == "Replace" &&
+                    it.GetParameters().Select(parameter => parameter.ParameterType)
+                        .SequenceEqual([dataType]));
 
         tested.Should().NotBeNull();
         tested.ReturnType.Should().Be(typeof(void));
@@ -471,26 +513,28 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のReplaceは明細データ型が同名でも文書全体のデータ型を受け取ります()
     {
-        var generatedAssembly = GeneratedSourceCompiler.Compile(
-            [
-                .. DocumentWrapperGenerator.GenerateSources(
-                    @"TestData\コード生成\repeatingTemplate.docx",
-                    options => options.NameMappings["Items"] = "RepeatingTemplate"),
-                """
-                namespace Generated;
+        var generatedAssembly =
+            GeneratedSourceCompiler.Compile(
+                [
+                    .. DocumentWrapperGenerator.GenerateSources(
+                        @"TestData\コード生成\repeatingTemplate.docx",
+                        options => options.NameMappings["Items"] = "RepeatingTemplate"),
+                    """
+                    namespace Generated;
 
-                public static class UseDocumentData
-                {
-                    public static void Replace(RepeatingTemplateDocument document, RepeatingTemplateData data)
+                    public static class UseDocumentData
                     {
-                        document.Replace(data);
+                        public static void Replace(RepeatingTemplateDocument document, RepeatingTemplateData data)
+                        {
+                            document.Replace(data);
+                        }
                     }
-                }
-                """
-            ]);
-        var tested = generatedAssembly.GeneratedType("RepeatingTemplateDocument")
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Single(it => it.Name == "Replace" && it.GetParameters().Length == 1);
+                    """
+                ]);
+        var tested =
+            generatedAssembly.GeneratedType("RepeatingTemplateDocument")
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Single(it => it.Name == "Replace" && it.GetParameters().Length == 1);
 
         tested.GetParameters()[0].ParameterType.Should().Be(
             generatedAssembly.GeneratedType("RepeatingTemplateData"));
@@ -502,11 +546,12 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は指定ファイルを開く静的Openメソッドを公開します()
     {
-        var tested = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    BasicStructureDocumentFilePath))
-            .GeneratedType("BasicStructureDocument")
-            .GetMethod("Open", [typeof(string)]);
+        var tested =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        BasicStructureDocumentFilePath))
+                .GeneratedType("BasicStructureDocument")
+                .GetMethod("Open", [typeof(string)]);
 
         tested.Should().NotBeNull();
         tested.IsStatic.Should().BeTrue();
@@ -520,18 +565,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要なMERGEFIELDが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    MergeFieldDocumentFilePath))
-            .GeneratedType("MergefieldDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        MergeFieldDocumentFilePath))
+                .GeneratedType("MergefieldDocument");
 
         // 生成元にはCustomerNameとAddressがあり、開く文書には名前付き項目がありません。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションによる呼び出しでは、Openの例外がInnerExceptionに入ります。
         tested.Should().Throw<TargetInvocationException>()
@@ -544,18 +592,20 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は項目の検証でOpenに失敗するとファイルを解放します()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(MergeFieldDocumentFilePath))
-            .GeneratedType("MergefieldDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(MergeFieldDocumentFilePath))
+                .GeneratedType("MergefieldDocument");
         using var temporaryFiles = new TemporaryDocumentFiles();
         var filePath = temporaryFiles.NewFilePath();
         File.Copy(BasicStructureDocumentFilePath, filePath);
 
         // OOXMLとしては正常なので本体のOpenは成功し、その後に生成型の項目検証が失敗します。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>("Open", filePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document = generatedType.InvokeStaticMethod<Document>("Open", filePath);
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();
@@ -571,18 +621,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足したMERGEFIELDの名前と種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    MergeFieldDocumentFilePath))
-            .GeneratedType("MergefieldDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        MergeFieldDocumentFilePath))
+                .GeneratedType("MergefieldDocument");
 
         // 生成元のCustomerNameとAddressがどちらも不足する文書を開きます。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションの外側の例外ではなく、Openが投げた例外のメッセージを確認します。
         tested.Should().Throw<TargetInvocationException>()
@@ -596,18 +649,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要な文字列ContentControlが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    TextContentControlDocumentFilePath))
-            .GeneratedType("文字列ContentControlDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        TextContentControlDocumentFilePath))
+                .GeneratedType("文字列ContentControlDocument");
 
         // 生成元にはTagがCustomerNameの文字列Content Controlがあり、開く文書にはありません。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションによる呼び出しでは、Openの例外がInnerExceptionに入ります。
         tested.Should().Throw<TargetInvocationException>()
@@ -620,18 +676,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足した文字列ContentControlのTagと種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    TextContentControlDocumentFilePath))
-            .GeneratedType("文字列ContentControlDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        TextContentControlDocumentFilePath))
+                .GeneratedType("文字列ContentControlDocument");
 
         // 生成元のTagがCustomerNameの文字列Content Controlが不足する文書を開きます。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションの外側の例外ではなく、Openが投げた例外のメッセージを確認します。
         tested.Should().Throw<TargetInvocationException>()
@@ -645,18 +704,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要なCheckBoxが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    CheckBoxDocumentFilePath))
-            .GeneratedType("チェック済みCheckBoxDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        CheckBoxDocumentFilePath))
+                .GeneratedType("チェック済みCheckBoxDocument");
 
         // 生成元にはTagがAgreementのCheckBoxがあり、開く文書にはありません。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションによる呼び出しでは、Openの例外がInnerExceptionに入ります。
         tested.Should().Throw<TargetInvocationException>()
@@ -669,18 +731,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足したCheckBoxのTagと種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    CheckBoxDocumentFilePath))
-            .GeneratedType("チェック済みCheckBoxDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        CheckBoxDocumentFilePath))
+                .GeneratedType("チェック済みCheckBoxDocument");
 
         // 生成元のTagがAgreementのCheckBoxが不足する文書を開きます。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションの外側の例外ではなく、Openが投げた例外のメッセージを確認します。
         tested.Should().Throw<TargetInvocationException>()
@@ -694,18 +759,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要なDatePickerが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    DatePickerDocumentFilePath))
-            .GeneratedType("日付選択ContentControlDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        DatePickerDocumentFilePath))
+                .GeneratedType("日付選択ContentControlDocument");
 
         // 生成元にはTagがDeliveryDateのDatePickerがあり、開く文書にはありません。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションによる呼び出しでは、Openの例外がInnerExceptionに入ります。
         tested.Should().Throw<TargetInvocationException>()
@@ -718,18 +786,21 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足したDatePickerのTagと種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    DatePickerDocumentFilePath))
-            .GeneratedType("日付選択ContentControlDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        DatePickerDocumentFilePath))
+                .GeneratedType("日付選択ContentControlDocument");
 
         // 生成元のTagがDeliveryDateのDatePickerが不足する文書を開きます。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                BasicStructureDocumentFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        BasicStructureDocumentFilePath);
+            };
 
         // リフレクションの外側の例外ではなく、Openが投げた例外のメッセージを確認します。
         tested.Should().Throw<TargetInvocationException>()
@@ -746,10 +817,11 @@ public sealed class コード生成型構造のテスト
         using var stream = new MemoryStream();
         stream.Write(File.ReadAllBytes(BasicStructureDocumentFilePath));
         stream.Position = 0;
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    BasicStructureDocumentFilePath))
-            .GeneratedType("BasicStructureDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        BasicStructureDocumentFilePath))
+                .GeneratedType("BasicStructureDocument");
 
         using var tested =
             generatedType.InvokeStaticMethod<Document>("Open", stream);
@@ -763,9 +835,10 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型はStreamだけでReadとReplaceと保存ができます()
     {
-        var generatedType = GeneratedCodeInspection
-            .CompileTemplate(MergeFieldDocumentFilePath)
-            .GeneratedType("MergefieldDocument");
+        var generatedType =
+            GeneratedCodeInspection
+                .CompileTemplate(MergeFieldDocumentFilePath)
+                .GeneratedType("MergefieldDocument");
         using var source = new MemoryStream(File.ReadAllBytes(MergeFieldDocumentFilePath));
         using var document = generatedType.InvokeStaticMethod<Document>("Open", source);
         using var output = new MemoryStream();
@@ -791,18 +864,21 @@ public sealed class コード生成型構造のテスト
         using var stream = new MemoryStream();
         stream.Write(File.ReadAllBytes(BasicStructureDocumentFilePath));
         stream.Position = 0;
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(
-                    MergeFieldDocumentFilePath))
-            .GeneratedType("MergefieldDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(
+                        MergeFieldDocumentFilePath))
+                .GeneratedType("MergefieldDocument");
 
         // 生成元にはCustomerNameとAddressがあり、Stream上の文書には名前付き項目がありません。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>(
-                "Open",
-                stream);
-        };
+        var tested =
+            () =>
+            {
+                using var document =
+                    generatedType.InvokeStaticMethod<Document>(
+                        "Open",
+                        stream);
+            };
 
         // リフレクションによる呼び出しでは、Openの例外がInnerExceptionに入ります。
         tested.Should().Throw<TargetInvocationException>()
@@ -815,16 +891,18 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は項目の検証でOpenに失敗しても呼び出し側のStreamを閉じません()
     {
-        var generatedType = GeneratedSourceCompiler.Compile(
-                DocumentWrapperGenerator.GenerateSources(MergeFieldDocumentFilePath))
-            .GeneratedType("MergefieldDocument");
+        var generatedType =
+            GeneratedSourceCompiler.Compile(
+                    DocumentWrapperGenerator.GenerateSources(MergeFieldDocumentFilePath))
+                .GeneratedType("MergefieldDocument");
         using var stream = new MemoryStream(File.ReadAllBytes(BasicStructureDocumentFilePath));
 
         // 本体で文書を開いた後に生成型の項目検証が失敗しても、借りたStreamの所有権は変わりません。
-        var tested = () =>
-        {
-            using var document = generatedType.InvokeStaticMethod<Document>("Open", stream);
-        };
+        var tested =
+            () =>
+            {
+                using var document = generatedType.InvokeStaticMethod<Document>("Open", stream);
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<DocumentMappingException>();

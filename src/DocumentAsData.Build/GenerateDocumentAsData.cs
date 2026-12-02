@@ -70,15 +70,16 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
     /// </summary>
     /// <param name="documentFile">コード生成対象のWord文書。</param>
     /// <returns>生成したC#ソースファイルを表すMSBuild項目。診断エラーがある場合は<c>null</c>です。</returns>
-    ITaskItem? GenerateIfValid(ITaskItem documentFile)
+    TaskItem? GenerateIfValid(ITaskItem documentFile)
     {
         var documentFilePath = Path.GetFullPath(documentFile.ItemSpec);
         var generatedFilePath = Path.ChangeExtension(documentFilePath, GeneratedFileSuffix);
-        var options = new CodeGenerationOptions
-        {
-            NameMappings = LoadNameMappings(documentFilePath),
-            Namespace = RootNamespace
-        };
+        var options =
+            new CodeGenerationOptions
+            {
+                NameMappings = LoadNameMappings(documentFilePath),
+                Namespace = RootNamespace
+            };
 
         string source;
         using (var document = Document.Open(documentFilePath))
@@ -186,9 +187,10 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
             return sameDirectoryDictionaryPath;
         }
 
-        var projectDirectoryDictionaryPath = Path.Combine(
-            ProjectDirectory,
-            Path.GetFileName(sameDirectoryDictionaryPath));
+        var projectDirectoryDictionaryPath =
+            Path.Combine(
+                ProjectDirectory,
+                Path.GetFileName(sameDirectoryDictionaryPath));
 
         return File.Exists(projectDirectoryDictionaryPath)
             ? projectDirectoryDictionaryPath

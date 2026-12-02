@@ -116,7 +116,8 @@ public class TextContentControl : ContentControl, IDocumentTextItem
     /// <returns>段落の区切りを保持した文字列。</returns>
     string ReadText() =>
         Element.Descendants<Wordprocessing.Paragraph>().Any()
-            ? string.Join("\r\n",
+            ? string.Join(
+                "\r\n",
                 from paragraph in Element.Descendants<Wordprocessing.Paragraph>()
                 select WordTextValue.Read(paragraph.Descendants()))
             : WordTextValue.Read(Element.Descendants());
@@ -131,7 +132,7 @@ public class TextContentControl : ContentControl, IDocumentTextItem
             (
                 from valueElement in Element.Descendants()
                 where valueElement is Wordprocessing.TabChar or Wordprocessing.Break
-                    where OwnsValueElement(valueElement)
+                where OwnsValueElement(valueElement)
                 select valueElement
             ).ToArray())
         {

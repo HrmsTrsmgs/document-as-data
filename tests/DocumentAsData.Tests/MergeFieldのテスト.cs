@@ -96,8 +96,9 @@ public class MergeFieldのテスト
     {
         using (var package = WordprocessingDocument.Open(source, true))
         {
-            var field = package.RequiredDocument.Descendants<Wordprocessing.SimpleField>()
-                .Single(it => it.Instruction?.Value == """ MERGEFIELD "CustomerName" """);
+            var field =
+                package.RequiredDocument.Descendants<Wordprocessing.SimpleField>()
+                    .Single(it => it.Instruction?.Value == """ MERGEFIELD "CustomerName" """);
             var hyperlink = new Wordprocessing.Hyperlink { Anchor = "CustomerName" };
             foreach (var run in field.Elements<Wordprocessing.Run>().ToArray())
             {
@@ -327,10 +328,11 @@ public class MergeFieldのテスト
             // 処理するアプリケーションが更新すべきことを表します。
             // DocumentAsDataが結果を書き換えた後は、既に新しい結果なので
             // この印が解除されることを確認します。
-            var field = saved.RequiredDocument
-                .Descendants<Wordprocessing.SimpleField>()
-                .Single(it =>
-                    it.Instruction?.Value?.Contains("CustomerName") == true);
+            var field =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.SimpleField>()
+                    .Single(it =>
+                        it.Instruction?.Value?.Contains("CustomerName") == true);
             (field.Dirty?.Value ?? false).Should().BeFalse();
         }
         finally
@@ -357,10 +359,11 @@ public class MergeFieldのテスト
             using var saved = WordprocessingDocument.Open(outputPath, false);
             // w:fldLockはWordによるフィールド結果の再計算を禁止します。
             // w:dirtyの解除だけでは、明示的な更新で書き込んだ値が失われます。
-            var field = saved.RequiredDocument
-                .Descendants<Wordprocessing.SimpleField>()
-                .Single(it =>
-                    it.Instruction?.Value?.Contains("CustomerName") == true);
+            var field =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.SimpleField>()
+                    .Single(it =>
+                        it.Instruction?.Value?.Contains("CustomerName") == true);
             (field.FieldLock?.Value ?? false).Should().BeTrue();
         }
         finally
@@ -387,14 +390,16 @@ public class MergeFieldのテスト
     [Fact]
     public void 明細内の複合MERGEFIELDを書き換えると文書全体から取得済みの同じ項目にも反映されます()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "明細内に複合MERGEFIELDを持つ繰り返しセクション.docx"));
+        using var document =
+            Document.Open(
+                Path.Combine("TestData", "明細内に複合MERGEFIELDを持つ繰り返しセクション.docx"));
 
         // 明細内のフィールドはbegin/instrText/separate/result/endで構成します。
         // 文書全体と明細内の検索は、同じOOXMLフィールドへ到達します。
         var fieldFromDocument = document.MergeFields["CustomerName"];
-        var fieldFromItem = document.RepeatingSections["Items"]
-            .Items[0].MergeFields["CustomerName"];
+        var fieldFromItem =
+            document.RepeatingSections["Items"]
+                .Items[0].MergeFields["CustomerName"];
 
         fieldFromItem.Text = "変更後";
 
@@ -421,11 +426,12 @@ public class MergeFieldのテスト
             // DocumentAsDataが結果を書き換えた後は、現在の表示結果をWordが
             // 古い結果として再更新しないよう、この印が解除されることを
             // 確認します。
-            var fieldStart = saved.RequiredDocument
-                .Descendants<Wordprocessing.FieldChar>()
-                .Single(it =>
-                    it.FieldCharType?.Value ==
-                    Wordprocessing.FieldCharValues.Begin);
+            var fieldStart =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.FieldChar>()
+                    .Single(it =>
+                        it.FieldCharType?.Value ==
+                        Wordprocessing.FieldCharValues.Begin);
             (fieldStart.Dirty?.Value ?? false).Should().BeFalse();
         }
         finally
@@ -452,11 +458,12 @@ public class MergeFieldのテスト
             using var saved = WordprocessingDocument.Open(outputPath, false);
             // 複合形式では開始側のw:fldCharにw:fldLockを設定します。
             // Wordのフィールド更新で、保存した結果が項目名へ戻ることを防ぎます。
-            var fieldStart = saved.RequiredDocument
-                .Descendants<Wordprocessing.FieldChar>()
-                .Single(it =>
-                    it.FieldCharType?.Value ==
-                    Wordprocessing.FieldCharValues.Begin);
+            var fieldStart =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.FieldChar>()
+                    .Single(it =>
+                        it.FieldCharType?.Value ==
+                        Wordprocessing.FieldCharValues.Begin);
             (fieldStart.FieldLock?.Value ?? false).Should().BeTrue();
         }
         finally
@@ -630,9 +637,10 @@ public class MergeFieldのテスト
             // XMLでは、前後の空白をWordの表示内容として保持するために
             // xml:space="preserve"が必要です。DocumentAsDataで開き直して
             // 文字列を読めるだけでなく、Wordでも失われないことを確認します。
-            var text = saved.RequiredDocument
-                .Descendants<Wordprocessing.Text>()
-                .Single(it => it.Text == value);
+            var text =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.Text>()
+                    .Single(it => it.Text == value);
             (text.Space?.Value).Should().Be(
                 DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve);
         }
@@ -662,9 +670,10 @@ public class MergeFieldのテスト
             using var saved = WordprocessingDocument.Open(outputPath, false);
             // 複合MERGEFIELDでは結果用のw:tを新しく作るため、その要素にも
             // xml:space="preserve"が設定されることを直接確認します。
-            var text = saved.RequiredDocument
-                .Descendants<Wordprocessing.Text>()
-                .Single(it => it.Text == value);
+            var text =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.Text>()
+                    .Single(it => it.Text == value);
             (text.Space?.Value).Should().Be(
                 DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve);
         }
@@ -694,10 +703,11 @@ public class MergeFieldのテスト
             // Wordのタブと改行はw:t内の制御文字ではなく、それぞれ
             // w:tabとw:brで表します。Wordで同じ表示になる内部構造を
             // 保存できていることを直接確認します。
-            var field = saved.RequiredDocument
-                .Descendants<Wordprocessing.SimpleField>()
-                .Single(it =>
-                    it.Instruction?.Value?.Contains("CustomerName") == true);
+            var field =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.SimpleField>()
+                    .Single(it =>
+                        it.Instruction?.Value?.Contains("CustomerName") == true);
             field.Descendants<Wordprocessing.TabChar>()
                 .Should().ContainSingle();
             field.Descendants<Wordprocessing.Break>()
@@ -728,10 +738,11 @@ public class MergeFieldのテスト
             using var saved = WordprocessingDocument.Open(outputPath, false);
             // .NETの文字列ではLF単独も改行として使われますが、Word文書では
             // w:t内のLFではなくw:br要素として保存する必要があります。
-            var field = saved.RequiredDocument
-                .Descendants<Wordprocessing.SimpleField>()
-                .Single(it =>
-                    it.Instruction?.Value?.Contains("CustomerName") == true);
+            var field =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.SimpleField>()
+                    .Single(it =>
+                        it.Instruction?.Value?.Contains("CustomerName") == true);
             field.Descendants<Wordprocessing.Break>()
                 .Should().ContainSingle();
             field.Descendants<Wordprocessing.Text>()
@@ -814,8 +825,9 @@ public class MergeFieldのテスト
     [Fact]
     public void Textプロパティは境界が同じrunにある複合MERGEFIELDの前後の本文を残して値を保存します()
     {
-        var sourcePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "境界が同じrunにある複合MERGEFIELDと前後の本文.docx"));
+        var sourcePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "境界が同じrunにある複合MERGEFIELDと前後の本文.docx"));
         var outputPath = TestDocument.CreateOutputPath();
         try
         {
@@ -851,8 +863,9 @@ public class MergeFieldのテスト
     [Fact]
     public void Textプロパティは別のrunにある境界と同居する旧値も置き換えて保存します()
     {
-        var sourcePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "別のrunにある境界と表示文字が同居する複合MERGEFIELD.docx"));
+        var sourcePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "別のrunにある境界と表示文字が同居する複合MERGEFIELD.docx"));
         var outputPath = TestDocument.CreateOutputPath();
         try
         {
@@ -903,23 +916,28 @@ public class MergeFieldのテスト
             // MERGEFIELDの表示結果は、書式などによって複数のw:t要素へ
             // 分かれることがあります。Wordの差し込みと同様に、設定後は
             // 古い結果を残さず、新しい値だけになることを直接確認します。
-            var fieldCharacters = saved.RequiredDocument
-                .Descendants<Wordprocessing.FieldChar>();
-            var resultStart = fieldCharacters.Single(
-                it => it.FieldCharType?.Value ==
-                    Wordprocessing.FieldCharValues.Separate).Parent;
-            var resultEnd = fieldCharacters.Single(
-                it => it.FieldCharType?.Value ==
-                    Wordprocessing.FieldCharValues.End).Parent;
+            var fieldCharacters =
+                saved.RequiredDocument
+                    .Descendants<Wordprocessing.FieldChar>();
+            var resultStart =
+                fieldCharacters.Single(
+                    it => it.FieldCharType?.Value ==
+                        Wordprocessing.FieldCharValues.Separate).Parent;
+            var resultEnd =
+                fieldCharacters.Single(
+                    it => it.FieldCharType?.Value ==
+                        Wordprocessing.FieldCharValues.End).Parent;
             resultStart.Should().NotBeNull();
             resultEnd.Should().NotBeNull();
 
-            var resultElements = resultStart.ElementsAfter()
-                .TakeWhile(it => it != resultEnd)
-                .ToArray();
+            var resultElements =
+                resultStart.ElementsAfter()
+                    .TakeWhile(it => it != resultEnd)
+                    .ToArray();
             resultElements.Should().ContainSingle();
-            var resultRun = resultElements.Single()
-                .Should().BeOfType<Wordprocessing.Run>().Which;
+            var resultRun =
+                resultElements.Single()
+                    .Should().BeOfType<Wordprocessing.Run>().Which;
             resultRun.ChildElements.Should().ContainSingle();
             resultRun.Elements<Wordprocessing.Text>()
                 .Select(it => it.Text)

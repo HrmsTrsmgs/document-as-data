@@ -52,9 +52,10 @@ public class CheckBox : ContentControl
             var character = DisplayCharacter(properties, value);
 
             var checkedElement = properties.Checked ??= new();
-            checkedElement.Val = value
-                ? Word2010.OnOffValues.One
-                : Word2010.OnOffValues.Zero;
+            checkedElement.Val =
+                value
+                    ? Word2010.OnOffValues.One
+                    : Word2010.OnOffValues.Zero;
             displayText.Text = character;
         }
     }

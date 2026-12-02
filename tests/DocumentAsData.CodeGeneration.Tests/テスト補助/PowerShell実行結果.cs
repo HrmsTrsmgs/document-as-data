@@ -19,31 +19,34 @@ sealed record PowerShell実行結果(int ExitCode, string Output)
     /// <returns>終了コードと出力。</returns>
     internal static PowerShell実行結果 Run(string scriptFilePath, string workingDirectory, TimeSpan? timeout = null)
     {
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
+        using var process =
+            new Process
             {
-                FileName = "pwsh",
-                ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptFilePath },
-                WorkingDirectory = workingDirectory,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            }
-        };
+                StartInfo =
+                    new ProcessStartInfo
+                    {
+                        FileName = "pwsh",
+                        ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptFilePath },
+                        WorkingDirectory = workingDirectory,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        StandardErrorEncoding = Encoding.UTF8,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    }
+            };
         process.Start();
         var output = new StringBuilder();
         var error = new StringBuilder();
         var outputLock = new object();
         using var deadline = new CancellationTokenSource(timeout ?? TimeSpan.FromMinutes(5));
         var cancellationToken = deadline.Token;
-        var completed = Task.WhenAll(
-            ReadOutput(process.StandardOutput, output),
-            ReadOutput(process.StandardError, error),
-            process.WaitForExitAsync(cancellationToken));
+        var completed =
+            Task.WhenAll(
+                ReadOutput(process.StandardOutput, output),
+                ReadOutput(process.StandardError, error),
+                process.WaitForExitAsync(cancellationToken));
         int exitCode;
         try
         {

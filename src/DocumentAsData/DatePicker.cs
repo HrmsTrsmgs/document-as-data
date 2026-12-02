@@ -62,9 +62,10 @@ public partial class DatePicker : ContentControl
             var format = ResolveDisplayFormat(properties, culture);
 
             properties.FullDate = new() { InnerText = XmlConvert.ToString(value) };
-            Element.SingleDisplayText.Text = value.ToString(
-                DisplayFormat.Convert(format),
-                culture);
+            Element.SingleDisplayText.Text =
+                value.ToString(
+                    DisplayFormat.Convert(format),
+                    culture);
             RemovePlaceholderState();
         }
     }

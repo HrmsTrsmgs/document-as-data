@@ -44,9 +44,10 @@ public sealed class コード生成コメントのテスト
     {
         // チェック済みCheckBoxの固定データを基に、TagをR&Dへ変更しています。
         var filePath = @"TestData\コード生成\AmpersandCheckBox.docx";
-        var sources = DocumentWrapperGenerator.GenerateSources(
-            filePath,
-            options => options.NameMappings["R&D"] = "Research");
+        var sources =
+            DocumentWrapperGenerator.GenerateSources(
+                filePath,
+                options => options.NameMappings["R&D"] = "Research");
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
 
@@ -92,9 +93,10 @@ public sealed class コード生成コメントのテスト
         // 文書名もTagもR&Dです。DOCX内のTagはXML上でR&amp;Dと保存しています。
         // C#の文字列に埋め込めても、XMLコメント内の&は別途エスケープが必要です。
         // 通常のコンパイル補助はコメント警告を検出しないため、ここでは明示的に診断します。
-        var sources = DocumentWrapperGenerator.GenerateSources(
-            @"TestData\コード生成\R&D.docx",
-            options => options.NameMappings["R&D"] = "Research");
+        var sources =
+            DocumentWrapperGenerator.GenerateSources(
+                @"TestData\コード生成\R&D.docx",
+                options => options.NameMappings["R&D"] = "Research");
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
 
@@ -112,9 +114,10 @@ public sealed class コード生成コメントのテスト
     public void 小なり記号を含む文字列ContentControlのTagから正しいXMLコメントを生成します()
     {
         // R&D.docxを基に、TagをA<Bへ変更しています。
-        var sources = DocumentWrapperGenerator.GenerateSources(
-            @"TestData\コード生成\LessThanTag.docx",
-            options => options.NameMappings["A<B"] = "Comparison");
+        var sources =
+            DocumentWrapperGenerator.GenerateSources(
+                @"TestData\コード生成\LessThanTag.docx",
+                options => options.NameMappings["A<B"] = "Comparison");
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
 
