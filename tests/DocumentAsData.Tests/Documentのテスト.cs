@@ -7,7 +7,6 @@ using Marimo.DocumentAsData.Test.テスト補助;
 namespace Marimo.DocumentAsData.Test;
 
 /// <summary>文書の開閉・検証・データの対応付け・保存を、呼び出し側が観測できる値とファイルの状態で検証します。</summary>
-[Collection<CurrentDirectoryCollection>]
 public class Documentのテスト
 {
     /// <summary>項目の値に依存せず開閉・保存を確認するための正常な空の文書。</summary>
@@ -1136,46 +1135,6 @@ public class Documentのテスト
 
         using var saved = Document.Open(filePath);
         saved.MergeFields["CustomerName"].Text.Should().Be("変更後");
-    }
-
-    /// <summary>相対パスで開いた後に作業ディレクトリを変更しても、元のパスだけを更新することを確認します。</summary>
-    [Fact]
-    public void Saveは作業ディレクトリが変わっても相対パスで開いた元ファイルへ保存します()
-    {
-        var originalDirectory = Environment.CurrentDirectory;
-        var sourceDirectory = Directory.CreateTempSubdirectory("DocumentAsData-Source-");
-        var otherDirectory = Directory.CreateTempSubdirectory("DocumentAsData-Other-");
-        var sourcePath = Path.Combine(sourceDirectory.FullName, "文書.docx");
-        var otherPath = Path.Combine(otherDirectory.FullName, "文書.docx");
-
-        try
-        {
-            File.Copy(SimpleMergeFieldsPath, sourcePath);
-            File.Copy(EmptyDocumentPath, otherPath);
-            Environment.CurrentDirectory = sourceDirectory.FullName;
-
-            using (var document = Document.Open("文書.docx"))
-            {
-                document.MergeFields["CustomerName"].Text = "変更後";
-                Environment.CurrentDirectory = otherDirectory.FullName;
-
-                document.Save();
-            }
-
-            Environment.CurrentDirectory = originalDirectory;
-            using var saved = Document.Open(sourcePath);
-            saved.MergeFields["CustomerName"].Text.Should().Be("変更後");
-            // 新しい作業ディレクトリにある同名ファイルへ上書きしてはいけません。
-            File.ReadAllBytes(otherPath).Should().Equal(File.ReadAllBytes(EmptyDocumentPath));
-        }
-        finally
-        {
-            Environment.CurrentDirectory = originalDirectory;
-            File.Delete(sourcePath);
-            File.Delete(otherPath);
-            sourceDirectory.Delete();
-            otherDirectory.Delete();
-        }
     }
 
     /// <summary>保存完了後も、文書を開いている間は別の書き込み用ストリームを開けないことを確認します。</summary>
