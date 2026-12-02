@@ -1,7 +1,9 @@
 ﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml.Packaging;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
@@ -63,6 +65,49 @@ public sealed class コード生成コメントのテスト
         sources.TypeDeclaration("AmpersandCheckBoxData")
             .PropertyDeclaration("Research")
             .SummaryText().Should().Be("CheckBox「R&D」のチェック状態を取得または設定します。");
+    }
+
+    /// <summary>日付選択の元TagをXMLコメントと生成プロパティの両方で使えることを確かめます。</summary>
+    [Fact]
+    public void アンパサンドを含む日付選択のTagから正しいXMLコメントを生成します()
+    {
+        const string tag = "A&B";
+        using var files = new TemporaryDocumentFiles();
+        var filePath = files.NewFilePath();
+        CopyDatePickerWithTag(filePath, tag);
+        var sources =
+            GeneratedCodeInspection.GenerateSources(
+                filePath,
+                options =>
+                {
+                    options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "Dated";
+                    options.NameMappings[tag] = "Delivery";
+                });
+
+        GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
+        foreach (var type in new[] { "DatedDocument", "DatedData" })
+        {
+            sources.TypeDeclaration(type).PropertyDeclaration("Delivery").SummaryText()
+                .Should().Be("DatePicker「A&B」の日時を取得または設定します。");
+        }
+
+        using var document =
+            GeneratedCodeInspection.AssemblyFrom(sources).GeneratedType("DatedDocument")
+                .InvokeStaticMethod<Document>("Open", filePath);
+        dynamic documentAccessor = document;
+        DateTimeOffset value = documentAccessor.Delivery;
+        value.Should().Be(new DateTimeOffset(2026, 9, 4, 0, 0, 0, TimeSpan.Zero));
+    }
+
+    /// <summary>固定の日付選択文書を、指定した日付欄のTagで複製します。</summary>
+    /// <param name="filePath">複製先のDOCXパス。</param>
+    /// <param name="tag">日付欄に設定するTag。</param>
+    static void CopyDatePickerWithTag(string filePath, string tag)
+    {
+        File.Copy(DatePickerDocumentFilePath, filePath);
+        using var package = WordprocessingDocument.Open(filePath, true);
+        var body = package.MainDocumentPart?.Document?.Body ?? throw new InvalidDataException();
+        body.Descendants<Wordprocessing.Tag>().Single().Val = tag;
     }
 
     /// <summary>
