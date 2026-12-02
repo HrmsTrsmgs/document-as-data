@@ -107,23 +107,49 @@ public class MergeField : DocumentItem, IDocumentTextItem
         /// <inheritdoc />
         internal override string Value
         {
-            get => WordTextValue.Read(simpleField.Descendants().Where(it =>
-                    !it.Ancestors<Wordprocessing.SdtRun>().Any(control => control.Parent == simpleField)));
+            get => WordTextValue.Read(simpleField.Descendants().Where(OwnsResult));
             set
             {
-                var nestedContentControls = simpleField.Elements<Wordprocessing.SdtRun>().ToArray();
-                foreach (var contentControl in nestedContentControls)
-                {
-                    contentControl.Remove();
-                }
-                simpleField.RemoveAllChildren();
-                simpleField.AppendChild(new Wordprocessing.Run(WordTextValue.CreateElements(value)));
-                simpleField.Append(nestedContentControls);
+                RemoveOldResult();
+                simpleField.PrependChild(new Wordprocessing.Run(WordTextValue.CreateElements(value)));
                 // 古い結果の印を解除し、Wordの更新で値が戻らないようにします。
                 simpleField.Dirty = null;
                 simpleField.FieldLock = true;
             }
         }
+
+        /// <summary>別の入力欄とその親要素を保存し、古いフィールド結果を除去します。</summary>
+        void RemoveOldResult()
+        {
+            foreach (var child in simpleField.ChildElements.ToArray())
+            {
+                if (child is Wordprocessing.SdtRun)
+                {
+                    continue;
+                }
+
+                if (!child.Descendants<Wordprocessing.SdtRun>().Any())
+                {
+                    child.Remove();
+                    continue;
+                }
+
+                foreach (var valueElement in
+                    child.Descendants().Where(it => WordTextValue.IsValueElement(it) && OwnsResult(it)).ToArray())
+                {
+                    valueElement.Remove();
+                }
+            }
+        }
+
+        /// <summary>要素とこのフィールドの間に別の入力欄がある場合は、その欄の結果として扱います。</summary>
+        /// <param name="element">フィールド結果の候補要素。</param>
+        /// <returns>このフィールドの結果を構成する要素の場合はtrue。</returns>
+        bool OwnsResult(OpenXmlElement element) =>
+            !element.Ancestors()
+                .TakeWhile(it => it != simpleField)
+                .OfType<Wordprocessing.SdtRun>()
+                .Any();
     }
 
     /// <summary>

@@ -42,6 +42,51 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Text.Should().Be("株式会社○○");
     }
 
+    /// <summary>リンク内の別の入力欄の文字列は、外側の単純MERGEFIELDの表示値に含めません。</summary>
+    [Fact]
+    public void 単純MERGEFIELDのTextはハイパーリンク内の別欄の値を除きます()
+    {
+        using var source = TestDocument.CreateMemoryStream(TestFilePath);
+        AddLinkedContentControl(source, "Other", "元の値");
+        using var document = Document.Open(source, validate: true);
+
+        document.MergeFields["CustomerName"].Text.Should().Be("株式会社○○");
+    }
+
+    /// <summary>単純MERGEFIELDの表示文字を置換しても、リンク内の別の入力欄を保存します。</summary>
+    [Fact]
+    public void 単純MERGEFIELDを書き換えて保存してもハイパーリンク内の別欄を保持します()
+    {
+        using var source = TestDocument.CreateMemoryStream(TestFilePath);
+        AddLinkedContentControl(source, "Other", "元の値");
+        using var document = Document.Open(source, validate: true);
+
+        using var output = new MemoryStream();
+
+        document.MergeFields["CustomerName"].Text = "更新後";
+        document.SaveAs(output);
+
+        using var saved = TestDocument.OpenSavedDocument(output);
+
+        saved.MergeFields["CustomerName"].Text.Should().Be("更新後");
+        saved.ContentControls["Other"].Text.Should().Be("元の値");
+    }
+
+    /// <summary>顧客名フィールドのリンク内に別の文字列入力欄を持つ文書を準備します。</summary>
+    /// <param name="source">顧客名フィールドを含む文書。</param>
+    /// <param name="tag">別の入力欄を識別するTag。</param>
+    /// <param name="text">別の入力欄の元の値。</param>
+    static void AddLinkedContentControl(MemoryStream source, string tag, string text)
+    {
+        WrapCustomerNameResultInHyperlink(
+            source,
+            hyperlink => hyperlink.AppendChild(new Wordprocessing.SdtRun(
+                new Wordprocessing.SdtProperties(
+                    new Wordprocessing.Tag { Val = tag },
+                    new Wordprocessing.SdtContentText()),
+                new Wordprocessing.SdtContentRun(new Wordprocessing.Run(new Wordprocessing.Text(text))))));
+    }
+
     /// <summary>顧客名の単純フィールドの通常結果を、文書内のリンクで囲みます。</summary>
     /// <param name="source">顧客名の単純フィールドを含む文書。</param>
     /// <param name="configure">リンク内に検証用の要素を追加する処理。</param>
