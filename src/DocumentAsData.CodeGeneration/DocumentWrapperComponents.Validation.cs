@@ -85,7 +85,7 @@ static partial class DocumentWrapperComponents
                 /// <summary>
                 /// 生成元の文書にあったMERGEFIELD、文字列Content Control、CheckBox、DatePickerが存在することを検証します。
                 /// 文字列項目は同名のMERGEFIELDと文字列Content Controlを読み取り先として認めます。
-                /// 繰り返しセクション自体と、その中の文字列Content Controlも検証します。
+                /// 繰り返しセクション自体と、各明細にある4種類の必須項目も検証します。
                 /// 文書の生成、返却、解放は呼び出し元のOpenで行います。
                 /// </summary>
                 /// <exception cref="DocumentMappingException">
