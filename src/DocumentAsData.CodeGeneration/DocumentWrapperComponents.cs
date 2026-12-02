@@ -219,74 +219,33 @@ static partial class DocumentWrapperComponents
         ForEach(
             from itemGroup in groups
             from name in itemGroup.Names
-            select itemGroup.Kind switch
-            {
-                ItemKind.MergeField or ItemKind.TextContentControl => DataTextPropertyDeclaration(name, options),
-                ItemKind.CheckBox => DataCheckBoxPropertyDeclaration(name, options),
-                ItemKind.DatePicker => DataDatePickerPropertyDeclaration(name, options),
-                _ => throw new ArgumentOutOfRangeException(nameof(groups))
-            });
+            select DataPropertyDeclaration(itemGroup.Kind, name, options));
 
-    /// <summary>
-    /// 文書データ型に、文字列項目を表すプロパティ宣言を生成します。
-    /// </summary>
-    /// <param name="itemName">プロパティとして公開する文書項目の名前。</param>
-    /// <param name="options">コード生成時に適用する設定。</param>
-    /// <returns>文字列項目プロパティのC#コード。</returns>
-    static string DataTextPropertyDeclaration(
-        string itemName,
-        CodeGenerationOptions options)
+    /// <summary>データ型の値プロパティと、読み書き先の元名を保持する属性を生成します。</summary>
+    /// <param name="kind">文書上での項目の種類。</param>
+    /// <param name="itemName">元の名前またはTag。</param>
+    /// <param name="options">プロパティ名の生成に使う設定。</param>
+    /// <returns>データ型のプロパティ宣言。</returns>
+    static string DataPropertyDeclaration(ItemKind kind, string itemName, CodeGenerationOptions options)
     {
         var propertyName = options.GeneratedName(itemName);
+        var (type, summary, initializer) = kind switch
+        {
+            ItemKind.MergeField or ItemKind.TextContentControl =>
+                ("string", $"文書項目「{itemName.EscapeXmlCommentText()}」の文字列", """ = "";"""),
+            ItemKind.CheckBox =>
+                ("bool", $"CheckBox「{itemName.EscapeAmpersands().EscapeLineBreaks()}」のチェック状態", ""),
+            ItemKind.DatePicker =>
+                ("DateTimeOffset", $"DatePicker「{itemName.EscapeXmlCommentText()}」の日時", ""),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
 
         return $$"""
 
             /// <summary>
-            /// 文書項目「{{itemName.EscapeXmlCommentText()}}」の文字列を取得または設定します。
+            /// {{summary}}を取得または設定します。
             /// </summary>
-            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public string {{propertyName}} { get; set; } = "";
-        """;
-    }
-
-    /// <summary>
-    /// 文書データ型に、CheckBoxを表すプロパティ宣言を生成します。
-    /// </summary>
-    /// <param name="itemName">プロパティとして公開する項目の元名。</param>
-    /// <param name="options">コード生成時に適用する設定。</param>
-    /// <returns>CheckBoxプロパティのC#コード。</returns>
-    static string DataCheckBoxPropertyDeclaration(
-        string itemName,
-        CodeGenerationOptions options)
-    {
-        var propertyName = options.GeneratedName(itemName);
-
-        return $$"""
-
-            /// <summary>
-            /// CheckBox「{{itemName.EscapeAmpersands().EscapeLineBreaks()}}」のチェック状態を取得または設定します。
-            /// </summary>
-            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public bool {{propertyName}} { get; set; }
-        """;
-    }
-
-    /// <summary>
-    /// 文書データ型に、DatePickerを表すプロパティ宣言を生成します。
-    /// </summary>
-    /// <param name="itemName">プロパティとして公開する項目の元名。</param>
-    /// <param name="options">コード生成時に適用する設定。</param>
-    /// <returns>DatePickerプロパティのC#コード。</returns>
-    static string DataDatePickerPropertyDeclaration(
-        string itemName,
-        CodeGenerationOptions options)
-    {
-        var propertyName = options.GeneratedName(itemName);
-
-        return $$"""
-
-            /// <summary>
-            /// DatePicker「{{itemName.EscapeXmlCommentText()}}」の日時を取得または設定します。
-            /// </summary>
-            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public DateTimeOffset {{propertyName}} { get; set; }
+            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public {{type}} {{propertyName}} { get; set; }{{initializer}}
         """;
     }
 
@@ -301,6 +260,25 @@ static partial class DocumentWrapperComponents
         itemName == propertyName.IdentifierComparisonKey
             ? ""
             : $"[DocumentItemName({StringLiteral(itemName)})]{Environment.NewLine}    ";
+
+    /// <summary>文書直下の文字列項目を、生成元の種類を優先して特定する式を作ります。</summary>
+    /// <param name="itemName">どちらの種類でも共通の元名。</param>
+    /// <param name="preferredKind">両種類が存在したときに選ぶ種類。</param>
+    /// <returns>取得した項目のTextに読み書きするC#式。</returns>
+    static string TextItemAccessExpression(string itemName, ItemKind preferredKind)
+    {
+        var (primary, secondary) =
+            preferredKind == ItemKind.MergeField
+                ? ("MergeFields", "ContentControls")
+                : ("ContentControls", "MergeFields");
+        var (primaryName, secondaryName) = preferredKind == ItemKind.MergeField ? ("Name", "Tag") : ("Tag", "Name");
+        var literal = StringLiteral(itemName);
+        return
+            $$"""
+            ({{primary}}.SingleOrDefault(it => !it.IsInRepeatingSection && it.{{primaryName}} == {{literal}}) as IDocumentTextItem
+                ?? {{secondary}}.Single(it => !it.IsInRepeatingSection && it.{{secondaryName}} == {{literal}})).Text
+            """;
+    }
 
     /// <summary>
     /// MERGEFIELDを優先して文書の文字列を読み書きするプロパティを生成します。
@@ -322,11 +300,7 @@ static partial class DocumentWrapperComponents
             /// </remarks>
             public string {{options.GeneratedName(itemName)}}
             {
-        {{PropertyAccessors(
-            $$"""
-            (MergeFields.SingleOrDefault(it => !it.IsInRepeatingSection && it.Name == {{StringLiteral(itemName)}}) as IDocumentTextItem
-                ?? ContentControls.Single(it => !it.IsInRepeatingSection && it.Tag == {{StringLiteral(itemName)}})).Text
-            """)}}
+        {{PropertyAccessors(TextItemAccessExpression(itemName, ItemKind.MergeField))}}
             }
         """;
 
@@ -394,11 +368,7 @@ static partial class DocumentWrapperComponents
             /// </remarks>
             public string {{options.GeneratedName(itemName)}}
             {
-        {{PropertyAccessors(
-            $$"""
-            (ContentControls.SingleOrDefault(it => !it.IsInRepeatingSection && it.Tag == {{StringLiteral(itemName)}}) as IDocumentTextItem
-                ?? MergeFields.Single(it => !it.IsInRepeatingSection && it.Name == {{StringLiteral(itemName)}})).Text
-            """)}}
+        {{PropertyAccessors(TextItemAccessExpression(itemName, ItemKind.TextContentControl))}}
             }
         """;
 
