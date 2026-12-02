@@ -170,21 +170,10 @@ sealed class DocumentObjectMapper
     internal void Replace(object? data, Type dataType)
     {
         var mappings = GetReplacementMappings(dataType);
-        Dictionary<PropertyInfo, object[]?>? repeatingValues = null;
-        if (!allowMissingTargets && repeatingSections is { } sections)
-        {
-            foreach (var (property, itemName, _) in mappings.Where(it => IsRepeatingSectionPropertyType(it.Property.PropertyType)))
-            {
-                var items = (IEnumerable?)property.GetValue(data);
-                var preparedItems = items?.Cast<object>().ToArray();
-                repeatingValues ??= [];
-                repeatingValues.Add(property, preparedItems);
-                if (preparedItems is not null)
-                {
-                    sections[itemName].ValidateRequiredTargets(preparedItems);
-                }
-            }
-        }
+        var repeatingValues =
+            !allowMissingTargets && repeatingSections is { } sections
+                ? PrepareRepeatingValues(sections).ToDictionary()
+                : null;
 
         foreach (var (property, itemName, write) in mappings)
         {
@@ -192,6 +181,24 @@ sealed class DocumentObjectMapper
             write!(this, itemName, repeatingValues is not null && repeatingValues.TryGetValue(property, out var value)
                 ? value!
                 : property.GetValue(data)!);
+        }
+
+        IEnumerable<(PropertyInfo Property, object[]? Items)> PrepareRepeatingValues(RepeatingSectionCollection sectionTargets)
+        {
+            foreach (var (property, itemName, _) in
+                from mapping in mappings
+                where IsRepeatingSectionPropertyType(mapping.Property.PropertyType)
+                select mapping)
+            {
+                var items = (IEnumerable?)property.GetValue(data);
+                var preparedItems = items?.Cast<object>().ToArray();
+                if (preparedItems is not null)
+                {
+                    sectionTargets[itemName].ValidateRequiredTargets(preparedItems);
+                }
+
+                yield return (property, preparedItems);
+            }
         }
     }
 
