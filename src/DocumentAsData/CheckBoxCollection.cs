@@ -8,15 +8,6 @@ namespace Marimo.DocumentAsData;
 public class CheckBoxCollection : ContentControlCollection<CheckBox>
 {
     /// <summary>
-    /// 文書全体をチェックボックスの列挙対象にします。
-    /// </summary>
-    /// <param name="document">チェックボックスを取得する文書。</param>
-    internal CheckBoxCollection(Document document)
-        : this(document, document.Elements)
-    {
-    }
-
-    /// <summary>
     /// 指定した範囲をチェックボックスの列挙対象にします。
     /// </summary>
     /// <param name="document">チェックボックスが属する文書。</param>

@@ -16,7 +16,7 @@ public partial class Document : IDisposable
     /// <summary>
     /// 文書内の名前付き項目とオブジェクトのプロパティを対応付けます。
     /// </summary>
-    readonly DocumentObjectMapper objectMapper;
+    readonly DocumentItemScope items;
 
     /// <summary>
     /// 同じOOXML要素を参照するMERGEFIELDを、文書内の各コレクションで共有します。
@@ -57,12 +57,8 @@ public partial class Document : IDisposable
         this.session = session;
         try
         {
-            MergeFields = new(this);
-            ContentControls = new(this);
-            CheckBoxes = new(this);
-            DatePickers = new(this);
+            items = new(this, Elements);
             RepeatingSections = new(this);
-            objectMapper = new(this);
         }
         catch
         {
@@ -165,7 +161,7 @@ public partial class Document : IDisposable
     /// 未対応のプロパティ型を含む場合、または bool・DateTimeOffset に対応する項目が見つからない場合。
     /// </exception>
     public T Read<T>() =>
-        objectMapper.Read<T>();
+        items.Mapper.Read<T>();
 
     /// <summary>
     /// 指定したオブジェクトのpublicなインスタンスプロパティを、対応するContent ControlまたはMERGEFIELDへ書き込みます。
@@ -188,27 +184,27 @@ public partial class Document : IDisposable
     /// 複数の文書項目がプロパティ名に一致し、対象を一つに決められない場合。
     /// </exception>
     public void Replace<T>(T data) =>
-        objectMapper.Replace(data);
+        items.Mapper.Replace(data);
 
     /// <summary>
     /// 本文のMERGEFIELDを名前で検索・列挙するためのコレクションです。
     /// </summary>
-    public MergeFieldCollection MergeFields { get; }
+    public MergeFieldCollection MergeFields => items.MergeFields;
 
     /// <summary>
     /// 本文の文字列Content ControlをTagで検索・列挙するためのコレクションです。
     /// </summary>
-    public ContentControlCollection ContentControls { get; }
+    public ContentControlCollection ContentControls => items.ContentControls;
 
     /// <summary>
     /// 本文のチェックボックスをTagで検索・列挙するためのコレクションです。
     /// </summary>
-    public CheckBoxCollection CheckBoxes { get; }
+    public CheckBoxCollection CheckBoxes => items.CheckBoxes;
 
     /// <summary>
     /// 本文の日付選択Content ControlをTagで検索・列挙するためのコレクションです。
     /// </summary>
-    public DatePickerCollection DatePickers { get; }
+    public DatePickerCollection DatePickers => items.DatePickers;
 
     /// <summary>
     /// 本文にある繰り返しセクションをTagで検索・列挙するためのコレクションです。

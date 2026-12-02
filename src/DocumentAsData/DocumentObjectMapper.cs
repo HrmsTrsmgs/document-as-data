@@ -31,62 +31,24 @@ sealed class DocumentObjectMapper
         stringMapping,
         new(
             typeof(bool),
-            (mapper, name) => (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
+            (mapper, name) => (mapper.items.CheckBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
             (mapper, name, value) =>
-                (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked = (bool)value),
+                (mapper.items.CheckBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked = (bool)value),
         new(
             typeof(DateTimeOffset),
-            (mapper, name) => (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
+            (mapper, name) => (mapper.items.DatePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
             (mapper, name, value) =>
-                (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime = (DateTimeOffset)value)
+                (mapper.items.DatePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime = (DateTimeOffset)value)
     ];
 
-    /// <summary>
-    /// 対応付けの対象範囲にある文字列Content Controlです。
-    /// </summary>
-    readonly ContentControlCollection contentControls;
+    /// <summary>DTOとの対応付けに使う項目の検索範囲。</summary>
+    readonly DocumentItemScope items;
 
-    /// <summary>
-    /// 対応付けの対象範囲にあるMERGEFIELDです。
-    /// </summary>
-    readonly MergeFieldCollection mergeFields;
-
-    /// <summary>
-    /// 対応付けの対象範囲にあるチェックボックスです。
-    /// </summary>
-    readonly CheckBoxCollection checkBoxes;
-
-    /// <summary>
-    /// 対応付けの対象範囲にある日付選択Content Controlです。
-    /// </summary>
-    readonly DatePickerCollection datePickers;
-
-    /// <summary>
-    /// 指定した文書に対するオブジェクト対応付けを作成します。
-    /// </summary>
-    /// <param name="document">名前付き項目の読み書き対象となる文書。</param>
-    internal DocumentObjectMapper(Document document)
-        : this(document.ContentControls, document.MergeFields, document.CheckBoxes, document.DatePickers)
+    /// <summary>公開コレクションと同じ範囲で対応付けを行います。</summary>
+    /// <param name="items">対応付けに使う項目を所有する検索範囲。</param>
+    internal DocumentObjectMapper(DocumentItemScope items)
     {
-    }
-
-    /// <summary>
-    /// 同じ検索範囲に属する項目を、オブジェクト対応付けの対象にします。
-    /// </summary>
-    /// <param name="contentControls">文字列Content Control。</param>
-    /// <param name="mergeFields">MERGEFIELD。</param>
-    /// <param name="checkBoxes">チェックボックス。</param>
-    /// <param name="datePickers">日付選択Content Control。</param>
-    internal DocumentObjectMapper(
-        ContentControlCollection contentControls,
-        MergeFieldCollection mergeFields,
-        CheckBoxCollection checkBoxes,
-        DatePickerCollection datePickers)
-    {
-        this.contentControls = contentControls;
-        this.mergeFields = mergeFields;
-        this.checkBoxes = checkBoxes;
-        this.datePickers = datePickers;
+        this.items = items;
     }
 
     /// <summary>
@@ -209,10 +171,10 @@ sealed class DocumentObjectMapper
     /// </summary>
     IEnumerable<string> GetItemNames() =>
     [
-        .. contentControls.Select(it => it.Tag),
-        .. mergeFields.Select(it => it.Name),
-        .. checkBoxes.Select(it => it.Tag),
-        .. datePickers.Select(it => it.Tag)
+        .. items.ContentControls.Select(it => it.Tag),
+        .. items.MergeFields.Select(it => it.Name),
+        .. items.CheckBoxes.Select(it => it.Tag),
+        .. items.DatePickers.Select(it => it.Tag)
     ];
 
     /// <summary>型が完全に一致する読み書き規則を取得します。未対応の型をどう扱うかは呼び出し側が決めます。</summary>
@@ -231,10 +193,10 @@ sealed class DocumentObjectMapper
     {
         IEnumerable<IDocumentTextItem> targets =
         [
-            .. from contentControl in contentControls
+            .. from contentControl in items.ContentControls
                where contentControl.Tag == name
                select contentControl,
-            .. from mergeField in mergeFields
+            .. from mergeField in items.MergeFields
                where mergeField.Name == name
                select mergeField
         ];
