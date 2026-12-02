@@ -939,10 +939,33 @@ public sealed class MSBuild連携タスクのテスト
 
         tested.Succeeded.Should().BeTrue();
         tested.GeneratedFilePaths
-            .Should().BeEquivalentTo(
+            .Should().Equal(
                 [
                     project.GeneratedFilePathFor(@"Orders\Master.docx"),
                     project.GeneratedFilePathFor(@"Archive\Master.docx")
                 ]);
+    }
+
+    /// <summary>診断より前に処理した正常な文書だけを生成結果に残します。</summary>
+    /// <param name="diagnosticFirst">診断対象の文書を先に処理するかどうか。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 生成の途中で衝突を診断した後は後続の正常な文書を出力しません(bool diagnosticFirst)
+    {
+        using var project = MSBuild連携テストプロジェクト.Create();
+        var valid = project.AddBasicStructureDocument("Valid.docx");
+        var conflicting = project.AddMergeFieldNameCollisionDocument("Conflicting.docx");
+        string[] inputs = diagnosticFirst ? [conflicting, valid] : [valid, conflicting];
+
+        var tested = project.Generate(inputs);
+
+        tested.Succeeded.Should().BeFalse();
+        tested.Errors.Should().ContainSingle().Which.File.Should().Be(conflicting);
+        var validOutput = project.GeneratedFilePathFor("Valid.docx");
+        string[] expectedPaths = diagnosticFirst ? [] : [validOutput];
+        tested.GeneratedFilePaths.Should().Equal(expectedPaths);
+        File.Exists(validOutput).Should().Be(!diagnosticFirst);
+        File.Exists(project.GeneratedFilePathFor("Conflicting.docx")).Should().BeFalse();
     }
 }
