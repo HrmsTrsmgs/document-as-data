@@ -1,5 +1,7 @@
-<Project TreatAsLocalProperty="_DocumentAsDataGeneratedFileSuffix">
+<Project TreatAsLocalProperty="_DocumentAsDataGeneratedFileSuffix;_DocumentAsDataBuildTargetFramework;_DocumentAsDataBuildToolsPath">
   <PropertyGroup>
+    <_DocumentAsDataBuildTargetFramework>net11.0</_DocumentAsDataBuildTargetFramework>
+    <_DocumentAsDataBuildToolsPath>tools\$(_DocumentAsDataBuildTargetFramework)</_DocumentAsDataBuildToolsPath>
     <_DocumentAsDataGeneratedFileSuffix>.DocumentAsData.g.cs</_DocumentAsDataGeneratedFileSuffix>
     <_DocumentAsDataBuildNamingImported>true</_DocumentAsDataBuildNamingImported>
   </PropertyGroup>

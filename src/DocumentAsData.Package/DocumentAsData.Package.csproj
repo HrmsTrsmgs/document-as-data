@@ -9,6 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="..\DocumentAsData.Build\DocumentAsData.Build.csproj" />
     <!-- 参照DLLを追加せず、.NET 11向けの依存関係グループに対応させます。 -->
-    <None Include="..\DocumentAsData.Build\PackagePlaceholder\_._" Pack="true" PackagePath="lib\net11.0\_._" Visible="false" />
+    <None Include="..\DocumentAsData.Build\PackagePlaceholder\_._" Pack="true" PackagePath="lib\$(TargetFramework)\_._" Visible="false" />
   </ItemGroup>
 </Project>
