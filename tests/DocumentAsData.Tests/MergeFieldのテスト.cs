@@ -31,6 +31,42 @@ public class MergeFieldのテスト
     static readonly string DirtyComplexMergeFieldPath =
         Path.Combine("TestData", "結果が古い複合MERGEFIELD.docx");
 
+    /// <summary>単純MERGEFIELDの結果がハイパーリンク内にあっても通常の表示文字は読み取れます。</summary>
+    [Fact]
+    public void 単純MERGEFIELDのTextはハイパーリンク内の通常文字を読み取ります()
+    {
+        using var source = TestDocument.CreateMemoryStream(TestFilePath);
+        WrapCustomerNameResultInHyperlink(source);
+        using var document = Document.Open(source, validate: true);
+
+        document.MergeFields["CustomerName"].Text.Should().Be("株式会社○○");
+    }
+
+    /// <summary>顧客名の単純フィールドの通常結果を、文書内のリンクで囲みます。</summary>
+    /// <param name="source">顧客名の単純フィールドを含む文書。</param>
+    /// <param name="configure">リンク内に検証用の要素を追加する処理。</param>
+    static void WrapCustomerNameResultInHyperlink(
+        MemoryStream source,
+        Action<Wordprocessing.Hyperlink>? configure = null)
+    {
+        using (var package = WordprocessingDocument.Open(source, true))
+        {
+            var field = package.RequiredDocument.Descendants<Wordprocessing.SimpleField>()
+                .Single(it => it.Instruction?.Value == """ MERGEFIELD "CustomerName" """);
+            var hyperlink = new Wordprocessing.Hyperlink { Anchor = "CustomerName" };
+            foreach (var run in field.Elements<Wordprocessing.Run>().ToArray())
+            {
+                run.Remove();
+                hyperlink.AppendChild(run);
+            }
+
+            configure?.Invoke(hyperlink);
+            field.AppendChild(hyperlink);
+        }
+
+        source.Position = 0;
+    }
+
     /// <summary>取得したCustomerNameのDocumentが、開いた文書と同じインスタンスであることを確認します。</summary>
     [Fact]
     public void DocumentプロパティはMERGEFIELDが属する文書を取得します()
