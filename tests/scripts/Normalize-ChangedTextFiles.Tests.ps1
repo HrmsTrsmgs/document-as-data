@@ -38,13 +38,23 @@ try {
     Copy-Item -LiteralPath $scriptPath -Destination $fixtureScript
     $selected = Join-Path $fixture.FullName 'selected [notes].md'
     $unrelated = Join-Path $fixture.FullName 'unrelated.md'
-    [IO.File]::WriteAllText($selected, "selected `n")
+    [IO.File]::WriteAllText($selected, "selected `n `n")
     [IO.File]::WriteAllText($unrelated, "unrelated `n")
 
     & $fixtureScript -IncludeUntracked -Path 'selected [notes].md'
     if ($LASTEXITCODE -ne 0 -or [IO.File]::ReadAllText($selected) -cne "selected`r`n") {
         throw 'The selected file was not normalized.'
     }
+    $normalizedBytes = [IO.File]::ReadAllBytes($selected)
+    & $fixtureScript -Check -IncludeUntracked -Path 'selected [notes].md'
+    if ($LASTEXITCODE -ne 0) {
+        throw 'The first normalization did not satisfy -Check.'
+    }
+    & $fixtureScript -IncludeUntracked -Path 'selected [notes].md'
+    if ($LASTEXITCODE -ne 0 -or -not [Linq.Enumerable]::SequenceEqual($normalizedBytes, [IO.File]::ReadAllBytes($selected))) {
+        throw 'A second normalization changed the selected file.'
+    }
+
     if ([IO.File]::ReadAllText($unrelated) -cne "unrelated `n") {
         throw 'The unrelated file was normalized.'
     }
