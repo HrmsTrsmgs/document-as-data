@@ -20,9 +20,9 @@ DocumentAsDataは、DOCXの本文に名前を付けた項目とプログラム�
 
 ### パッケージ
 
-現在のソースは .NET 11（`net11.0`）が対象で、名前空間は `Marimo.DocumentAsData` です。
+0.5.0は .NET 11（`net11.0`）が対象で、名前空間は `Marimo.DocumentAsData` です。
 ライブラリの実行にWordのインストールは必要ありません。
-パッケージ参照の例では、.NET 10 向けの公開済み `0.4.0` を使用します。NuGetからの導入手順は[README](../README.md)を参照してください。
+NuGetからの導入手順と0.4.0からの更新は[README](../README.md)を参照してください。
 
 | パッケージ | 用途 |
 | --- | --- |
@@ -36,12 +36,12 @@ DocumentAsDataは、DOCXの本文に名前を付けた項目とプログラム�
 #### 共用ライブラリで生成する場合
 
 DOCXと生成コードを持つクラスライブラリでは、Coreを通常参照し、Buildを `PrivateAssets="all"` で参照すると、生成用のMSBuild設定を利用アプリへ渡さずに済みます。
-0.4.0では次のように設定します。
+例えば次のように設定します。
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="Marimo.DocumentAsData.Core" Version="0.4.0" />
-  <PackageReference Include="Marimo.DocumentAsData.Build" Version="0.4.0" PrivateAssets="all" />
+  <PackageReference Include="Marimo.DocumentAsData.Core" Version="0.5.0" />
+  <PackageReference Include="Marimo.DocumentAsData.Build" Version="0.5.0" PrivateAssets="all" />
   <DocumentAsData Include="template.docx" />
   <EmbeddedResource Include="template.docx" />
 </ItemGroup>
@@ -96,7 +96,7 @@ document.SaveAs("output.docx");
 
 既定の `Replace(data)` も、書き込みを始める前にデータ型の各プロパティに対応する書き込み先を確認します。繰り返しセクションそのものや、指定した明細内の書き込み先が欠けている場合も `DocumentMappingException` となり、その呼び出しでは他の項目も変更しません。
 
-現在のソースで生成する型では、ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、生成元にあった項目の欠落を許して開けます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目、CheckBox、DatePicker、繰り返しセクションについて、存在する対応先へ書き込み、欠けた対応先を飛ばします。
+ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、生成元にあった項目の欠落を許して開けます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目、CheckBox、DatePicker、繰り返しセクションについて、存在する対応先へ書き込み、欠けた対応先を飛ばします。
 
 ```csharp
 using var document = TemplateDocument.Open("variant.docx", allowMissingTargets: true);
@@ -125,11 +125,11 @@ SDK形式の利用側プロジェクトで `Marimo.DocumentAsData` を参照し�
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>MyDocuments</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Marimo.DocumentAsData" Version="0.4.0" />
+    <PackageReference Include="Marimo.DocumentAsData" Version="0.5.0" />
     <DocumentAsData Include="template.docx" />
   </ItemGroup>
 </Project>
@@ -139,7 +139,7 @@ SDK形式の利用側プロジェクトで `Marimo.DocumentAsData` を参照し�
 生成コードの名前空間にはプロジェクトの `RootNamespace` を使用します。
 パッケージ内のprops/targetsは自動で読み込まれ、DLLパスの指定や手動importは不要です。
 `DocumentAsData` をビルドアクションの候補へ登録する設定も含みます。
-この例のコード生成には .NET 10 SDKを使用します。現在のソースから作成したパッケージには .NET 11 SDKが必要です。Visual Studio版MSBuildの確認範囲は[手引き](build-and-release.md)に記載しています。
+この例のコード生成には .NET 11 SDKを使用します。Visual Studio版MSBuildの確認範囲は[手引き](build-and-release.md)に記載しています。
 
 #### 名前変換辞書
 
@@ -399,7 +399,7 @@ document.Items.Replace(items);
 
 `NameMappings` によるセクション・明細プロパティの名前変更と、元のTagへの書き戻しにも対応します。
 生成される通常項目のプロパティは、明細内の同名項目を除いて読み書きします。文字列項目をMERGEFIELDとContent Controlの間で代用するときも同様です。
-生成された文書全体のData型は明細リストを含みません。明細はセクションのプロパティから別に読み書きしてください。
+生成された文書全体のData型は明細リストを含みません。明細の読み取りはセクションのプロパティから行います。自作の型では、通常項目と[明細をまとめて置換](#文書全体と明細をまとめて置換する)できます。
 
 ### 名前を指定して扱う
 
@@ -422,16 +422,40 @@ section.Replace(items);
 `ContentControl.IsInRepeatingSection` と `MergeField.IsInRepeatingSection` で明細への所属を判定できます。
 汎用の `Document.Read<T>()`／`Replace(data)` と生成Documentの `Read()`／`Replace(data)` も文書全体を検索し、生成プロパティとは検索範囲が異なります。
 
-### 繰り返しセクションの制約
+### 文書全体と明細をまとめて置換する
 
-0.4.0では基本対応として、次の範囲で利用してください。
+文書全体の `Replace(data)` に渡す自作の型では、セクションのTagに対応する列挙プロパティを用意します。
+次の例では、文書の通常項目 `CustomerName` と、Tagが `Items` のセクションにある `ItemName` を書き込みます。
+
+```csharp
+document.Replace(new ReportData
+{
+    CustomerName = "株式会社サンプル",
+    Items = [new() { ItemName = "商品A" }]
+});
+
+public sealed class ReportData
+{
+    public string CustomerName { get; set; } = "";
+    public ItemData[] Items { get; set; } = [];
+}
+
+public sealed class ItemData
+{
+    public string ItemName { get; set; } = "";
+}
+```
+
+明細の件数と項目の条件は `RepeatingSection.Replace(items)` と同じです。自作の型から書き込んだ明細を読み取るには、セクションの `Read<T>()` を使います。
+
+### 繰り返しセクションの制約
 
 * テンプレートと置換データは1件以上が必要です。空の列挙を `Replace` へ渡すと、既存の明細を変更する前に `ArgumentException` が発生します。個別の `Add`・`Remove` APIもありません。
 * `RepeatingSection.Replace(items)` は、既定では必要な項目が置換対象の明細に欠けていると、件数や値を変更する前に `DocumentMappingException` を投げます。生成型の `Open` で `allowMissingTargets: true` を指定した場合は、明細ごとに欠けた項目を飛ばし、存在する書き込み先を更新します。
 * 明細は同じ項目構成を前提にします。繰り返しの入れ子や、画像・ブックマーク等を含む任意構造の複製は対応範囲に含めません。
 * `Replace` 失敗時に、既に行った件数変更や値の変更を戻す保証はありません。失敗した文書を保存せず、元の文書を開き直してから再試行してください。
-* 生成型の `Open` は各明細の文字列Content Control不足を検査します。他の3種類の明細別不足検査と、明細内でのMERGEFIELD・文字列Content Controlの置き換え互換性は未対応です。通常項目と明細のどちらに必須の名前があるかを、完全に検査するものでもありません。
-* 名前の診断は通常項目と明細を分けます。明細間の同名は衝突とせず、セクションと通常項目・予約メンバーの衝突、セクション間の明細データ型名の衝突を検出します。明細内の診断は最初の明細の文字列Content Controlが対象で、他の3種類の重複診断や、すべての生成型名の衝突検出は保証しません。
+* 既定の生成型の `Open` は、生成元のセクションと、先頭明細を見本にした4種類の項目が各明細にあることを検査します。文字列Content ControlとMERGEFIELDは同名なら明細内でも互換です。
+* 名前の診断は通常項目と明細を分けます。各セクションでは最初の明細から生成する4種類の項目を照合し、項目名の重複や生成型名との衝突を診断します。別の明細に同名項目があること自体は衝突になりません。
 * `Open(..., validate: true)` はOffice 2013向けの検証です。繰り返しセクションのOffice 2013要素も検証します。
 * 自動テストでは固定DOCXの構造、値、保存後の再読み込みを確認しています。繰り返し部分のWord上での表示・編集は未確認です。
 
