@@ -47,7 +47,8 @@ public class CheckBox : ContentControl
         set
         {
             EnsureNotDataBound();
-            CheckedValue.Val = value
+            var checkedElement = CheckBoxProperties.Checked ??= new();
+            checkedElement.Val = value
                 ? Word2010.OnOffValues.One
                 : Word2010.OnOffValues.Zero;
             DisplayText.Text = DisplayCharacter(value);
@@ -59,12 +60,6 @@ public class CheckBox : ContentControl
     /// </summary>
     Word2010.SdtContentCheckBox CheckBoxProperties =>
         Element.PropertyElements<Word2010.SdtContentCheckBox>().Single();
-
-    /// <summary>
-    /// このチェックボックスの状態を保持するOOXML要素を取得します。
-    /// </summary>
-    Word2010.Checked CheckedValue =>
-        CheckBoxProperties.Checked ?? throw new InvalidOperationException();
 
     /// <summary>
     /// Word上でチェックボックスを表示する文字列要素を取得します。
