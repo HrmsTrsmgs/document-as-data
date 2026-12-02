@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $scriptPath = Join-Path $PSScriptRoot '../../scripts/Prepare-Release.ps1'
-$tempDirectory = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+
 
 function Get-VisualStudioTestFilter([string]$ReleaseScript, [string]$MSBuildPath) {
     # この関数のスコープでだけ dotnet を置き換え、追加検証のフィルターを取得します。
@@ -75,19 +75,24 @@ function Get-SelectedTests([string[]]$Filter) {
     if ($LASTEXITCODE -ne 0) { throw "MTP discovery failed: $output" }
     @($output | Where-Object { $_ -match '^\s+Marimo\.DocumentAsData\.' } | ForEach-Object { $_.Trim() })
 }
+function New-ReleaseTestInputs([string]$RepositoryPath, [string]$ScriptPath) {
+    $scripts = [IO.Directory]::CreateDirectory((Join-Path $RepositoryPath 'scripts'))
+    $releaseScript = Copy-Item -LiteralPath $ScriptPath -Destination $scripts.FullName -PassThru
+    $visualStudioMSBuild = Join-Path $RepositoryPath 'MSBuild.exe'
+    [IO.File]::WriteAllText($visualStudioMSBuild, '')
+    [PSCustomObject]@{ Script = $releaseScript.FullName; MSBuild = $visualStudioMSBuild }
+}
+
+$fixture = [IO.Directory]::CreateTempSubdirectory('document-release-test-')
 try {
-    $scriptDirectory = Join-Path $tempDirectory 'scripts'
-    New-Item -ItemType Directory -Path $scriptDirectory | Out-Null
-    $releaseScript = Copy-Item -LiteralPath $scriptPath -Destination $scriptDirectory -PassThru
-    $visualStudioMSBuild = Join-Path $tempDirectory 'MSBuild.exe'
-    New-Item -ItemType File -Path $visualStudioMSBuild | Out-Null
+    $inputs = New-ReleaseTestInputs $fixture.FullName $scriptPath
 
-    Assert-ReleasePackageInventory $releaseScript.FullName $tempDirectory 'Missing' 'パッケージ不足'
-    Assert-ReleasePackageInventory $releaseScript.FullName $tempDirectory 'Duplicate' 'パッケージが重複'
-    Assert-ReleasePackageInventory $releaseScript.FullName $tempDirectory 'Unexpected' '予定外のパッケージ'
-    Assert-ReleasePackageInventory $releaseScript.FullName $tempDirectory 'Complete'
+    Assert-ReleasePackageInventory $inputs.Script $fixture.FullName 'Missing' 'パッケージ不足'
+    Assert-ReleasePackageInventory $inputs.Script $fixture.FullName 'Duplicate' 'パッケージが重複'
+    Assert-ReleasePackageInventory $inputs.Script $fixture.FullName 'Unexpected' '予定外のパッケージ'
+    Assert-ReleasePackageInventory $inputs.Script $fixture.FullName 'Complete'
 
-    $filter = @(Get-VisualStudioTestFilter $releaseScript.FullName $visualStudioMSBuild)
+    $filter = @(Get-VisualStudioTestFilter $inputs.Script $inputs.MSBuild)
     $previousSelection = @(Get-SelectedTests '*パッケージ*')
     if ($previousSelection.Count -eq 0) { throw 'MTP did not discover the existing package tests.' }
     $selection = @(Get-SelectedTests $filter)
@@ -100,5 +105,9 @@ try {
     if ($missing.Count -gt 0) { throw "Visual Studio validation omitted tests: $($missing -join ', ')" }
 }
 finally {
-    if (Test-Path -LiteralPath $tempDirectory) { Remove-Item -LiteralPath $tempDirectory -Recurse -Force }
+    $resolved = (Resolve-Path -LiteralPath $fixture.FullName).Path
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    if ((Split-Path $resolved -Parent) -eq $tempRoot -and $fixture.Name.StartsWith('document-release-test-')) {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
 }

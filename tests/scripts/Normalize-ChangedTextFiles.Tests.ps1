@@ -1,63 +1,80 @@
 $ErrorActionPreference = 'Stop'
 
-$scriptPath = Join-Path $PSScriptRoot '../../scripts/Normalize-ChangedTextFiles.ps1'
-$startInfo = [System.Diagnostics.ProcessStartInfo]::new()
-$startInfo.FileName = 'pwsh'
-$startInfo.ArgumentList.Add('-NoProfile')
-$startInfo.ArgumentList.Add('-File')
-$startInfo.ArgumentList.Add($scriptPath)
-$startInfo.ArgumentList.Add('-Check')
-$startInfo.ArgumentList.Add('-IncludeUntracked')
-$startInfo.UseShellExecute = $false
-$startInfo.RedirectStandardOutput = $true
-$startInfo.RedirectStandardError = $true
-$startInfo.Environment['GIT_DIR'] = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+function Invoke-CheckWithMissingGitDirectory([string]$ScriptPath) {
+    $startInfo = [Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = 'pwsh'
+    foreach ($argument in @('-NoProfile', '-File', $ScriptPath, '-Check', '-IncludeUntracked')) {
+        $startInfo.ArgumentList.Add($argument)
+    }
+    $startInfo.UseShellExecute = $false
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $startInfo.Environment['GIT_DIR'] = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 
-$process = [System.Diagnostics.Process]::Start($startInfo)
-try {
-    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-    $stderrTask = $process.StandardError.ReadToEndAsync()
-    $process.WaitForExit()
-    if ($process.ExitCode -eq 0) {
-        throw "Git failed to obtain changed files, but the check succeeded. stdout: $($stdoutTask.Result) stderr: $($stderrTask.Result)"
+    $process = [Diagnostics.Process]::Start($startInfo)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        $process.WaitForExit()
+        [PSCustomObject]@{ ExitCode = $process.ExitCode; Stdout = $stdout.Result; Stderr = $stderr.Result }
+    }
+    finally {
+        $process.Dispose()
     }
 }
-finally {
-    $process.Dispose()
-}
 
-$fixture = [IO.Directory]::CreateTempSubdirectory('document-normalization-')
-try {
-    git init --quiet $fixture.FullName
+function Copy-NormalizerToTestRepository([string]$ScriptPath, [string]$RepositoryPath) {
+    git init --quiet $RepositoryPath
     if ($LASTEXITCODE -ne 0) {
         throw 'Could not create the temporary Git repository.'
     }
 
-    $scriptDirectory = New-Item -ItemType Directory -Path (Join-Path $fixture.FullName 'scripts')
-    $fixtureScript = Join-Path $scriptDirectory.FullName 'Normalize-ChangedTextFiles.ps1'
-    Copy-Item -LiteralPath $scriptPath -Destination $fixtureScript
-    $selected = Join-Path $fixture.FullName 'selected [notes].md'
+    $scripts = [IO.Directory]::CreateDirectory((Join-Path $RepositoryPath 'scripts'))
+    (Copy-Item -LiteralPath $ScriptPath -Destination $scripts.FullName -PassThru).FullName
+}
+
+function Assert-FileBytes([string]$Path, [byte[]]$Expected) {
+    if (-not [Linq.Enumerable]::SequenceEqual($Expected, [IO.File]::ReadAllBytes($Path))) {
+        throw "Unexpected bytes in $Path"
+    }
+}
+
+$scriptPath = Join-Path $PSScriptRoot '../../scripts/Normalize-ChangedTextFiles.ps1'
+$result = Invoke-CheckWithMissingGitDirectory $scriptPath
+if ($result.ExitCode -eq 0) {
+    throw "Git failed to obtain changed files, but the check succeeded. stdout: $($result.Stdout) stderr: $($result.Stderr)"
+}
+
+$fixture = [IO.Directory]::CreateTempSubdirectory('document-normalization-')
+try {
+    $normalizer = Copy-NormalizerToTestRepository $scriptPath $fixture.FullName
+    $markdown = Join-Path $fixture.FullName 'selected [notes].md'
+    $csharp = Join-Path $fixture.FullName 'selected.cs'
     $unrelated = Join-Path $fixture.FullName 'unrelated.md'
-    [IO.File]::WriteAllText($selected, "selected `n `n")
-    [IO.File]::WriteAllText($unrelated, "unrelated `n")
+    $withoutBom = [Text.UTF8Encoding]::new($false)
+    $withBom = [Text.UTF8Encoding]::new($true)
+    [IO.File]::WriteAllText($markdown, "selected `n `n", $withBom)
+    [IO.File]::WriteAllText($csharp, "class Sample {} `n", $withoutBom)
+    [IO.File]::WriteAllText($unrelated, "unrelated `n", $withBom)
+    $unrelatedBytes = [IO.File]::ReadAllBytes($unrelated)
+    $selectedPaths = @('selected [notes].md', 'selected.cs')
 
-    & $fixtureScript -IncludeUntracked -Path 'selected [notes].md'
-    if ($LASTEXITCODE -ne 0 -or [IO.File]::ReadAllText($selected) -cne "selected`r`n") {
-        throw 'The selected file was not normalized.'
-    }
-    $normalizedBytes = [IO.File]::ReadAllBytes($selected)
-    & $fixtureScript -Check -IncludeUntracked -Path 'selected [notes].md'
-    if ($LASTEXITCODE -ne 0) {
-        throw 'The first normalization did not satisfy -Check.'
-    }
-    & $fixtureScript -IncludeUntracked -Path 'selected [notes].md'
-    if ($LASTEXITCODE -ne 0 -or -not [Linq.Enumerable]::SequenceEqual($normalizedBytes, [IO.File]::ReadAllBytes($selected))) {
-        throw 'A second normalization changed the selected file.'
-    }
+    & $normalizer -IncludeUntracked -Path $selectedPaths
+    if ($LASTEXITCODE -ne 0) { throw 'Normalization failed.' }
 
-    if ([IO.File]::ReadAllText($unrelated) -cne "unrelated `n") {
-        throw 'The unrelated file was normalized.'
-    }
+    $markdownBytes = $withoutBom.GetBytes("selected`r`n")
+    $csharpBytes = [byte[]]($withBom.GetPreamble() + $withoutBom.GetBytes("class Sample {}`r`n"))
+    Assert-FileBytes $markdown $markdownBytes
+    Assert-FileBytes $csharp $csharpBytes
+    Assert-FileBytes $unrelated $unrelatedBytes
+
+    & $normalizer -Check -IncludeUntracked -Path $selectedPaths
+    if ($LASTEXITCODE -ne 0) { throw 'The first normalization did not satisfy -Check.' }
+    & $normalizer -IncludeUntracked -Path $selectedPaths
+    if ($LASTEXITCODE -ne 0) { throw 'A second normalization failed.' }
+    Assert-FileBytes $markdown $markdownBytes
+    Assert-FileBytes $csharp $csharpBytes
+    Assert-FileBytes $unrelated $unrelatedBytes
 }
 finally {
     $resolved = (Resolve-Path -LiteralPath $fixture.FullName).Path
