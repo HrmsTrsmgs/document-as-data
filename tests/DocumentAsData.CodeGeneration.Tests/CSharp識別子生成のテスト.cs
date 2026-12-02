@@ -60,9 +60,8 @@ public sealed class CSharp識別子生成のテスト
     [Fact]
     public void キャメルケース文書ファイル名はPascalCaseのDocument型名へ変換します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     キャメルケースIdentifierDocumentFilePath))
             .DefinedTypes
             .Select(it => it.Name)
@@ -75,9 +74,8 @@ public sealed class CSharp識別子生成のテスト
     [Fact]
     public void キャメルケースMERGEFIELD名はPascalCaseのプロパティ名へ変換します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     キャメルケースMergeFieldDocumentFilePath))
             .GeneratedType("CustomerDataDocument")
             .GetProperty("CustomerName")
@@ -90,9 +88,8 @@ public sealed class CSharp識別子生成のテスト
     [Fact]
     public void キャメルケース文字列ContentControlのTagはPascalCaseのプロパティ名へ変換します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     キャメルケースTextContentControlDocumentFilePath))
             .GeneratedType("CustomerFormDocument")
             .GetProperty("CustomerName")
@@ -105,9 +102,8 @@ public sealed class CSharp識別子生成のテスト
     [Fact]
     public void キャメルケースCheckBoxのTagはPascalCaseのプロパティ名へ変換します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     キャメルケースCheckBoxDocumentFilePath))
             .GeneratedType("AcceptanceFormDocument")
             .GetProperty("TermsAccepted")
@@ -120,9 +116,8 @@ public sealed class CSharp識別子生成のテスト
     [Fact]
     public void キャメルケースDatePickerのTagはPascalCaseのプロパティ名へ変換します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     キャメルケースDatePickerDocumentFilePath))
             .GeneratedType("DeliveryFormDocument")
             .GetProperty("DeliveryDate")

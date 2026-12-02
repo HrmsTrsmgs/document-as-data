@@ -36,8 +36,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 自動変換後に同じMERGEFIELDプロパティ名となる場合にエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(MergeFieldNameCollisionDocumentFilePath)
+        DocumentWrapperGenerator.GenerateDiagnostics(MergeFieldNameCollisionDocumentFilePath)
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
                     true,
@@ -51,8 +50,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void MERGEFIELDプロパティ名の衝突を自動的な連番追加では解消しません()
     {
-        GeneratedCodeInspection
-            .GenerateSources(MergeFieldNameCollisionDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(MergeFieldNameCollisionDocumentFilePath)
             .TypeDeclaration("MERGEFIELD名衝突Document")
             .Members.OfType<PropertyDeclarationSyntax>()
             .Select(it => it.Identifier.ValueText)
@@ -65,8 +63,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void NameMappingsで生成名を変更するとMERGEFIELDプロパティ名の衝突を解消できます()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
                 options =>
                     options.NameMappings["customer-id"] = "CustomerIdDash")
@@ -95,8 +92,7 @@ public sealed class コード生成診断のテスト
         string sourceName,
         string reservedName)
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 Path.Combine("TestData", "コード生成", template),
                 options => options.NameMappings[sourceName] = reservedName)
             .Should().ContainEquivalentOf(new CodeGenerationDiagnostic(true, reservedName, [sourceName]));
@@ -108,8 +104,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 生成プロパティ名が生成Document型名と同じ場合にエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
                 options => options.NameMappings["customerName"] = "CustomerDataDocument")
             .Should().ContainEquivalentOf(
@@ -122,8 +117,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 生成プロパティ名が生成Data型名と同じ場合にエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
                 options => options.NameMappings["customerName"] = "CustomerDataData")
             .Should().ContainEquivalentOf(
@@ -139,8 +133,7 @@ public sealed class コード生成診断のテスト
     [InlineData("OrderData")]
     public void NameMappingsで変更した生成型名とプロパティ名が同じ場合にもエラーを診断します(string propertyName)
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
                 options => options.NameMappings = new()
                 {
@@ -157,8 +150,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 同じ生成Document型内の異なる種類のプロパティ名が衝突した場合にも診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(DifferentItemTypeNameCollisionDocumentFilePath)
+        DocumentWrapperGenerator.GenerateDiagnostics(DifferentItemTypeNameCollisionDocumentFilePath)
             .Should().Contain(it => it.IsError
                 && it.GeneratedName == "CustomerId"
                 && it.SourceNames.Contains("customer_id")
@@ -171,8 +163,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 明細内のMERGEFIELDと文字列ContentControlの生成プロパティ名が衝突するとエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingKinds.docx",
                 options => options.NameMappings["Code"] = "ItemName")
             .Should().ContainEquivalentOf(
@@ -188,8 +179,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 明細内のCheckBoxと文字列ContentControlの生成プロパティ名が衝突するとエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingKinds.docx",
                 options => options.NameMappings["Agreement"] = "ItemName")
             .Should().ContainEquivalentOf(
@@ -205,8 +195,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 明細内のDatePickerと文字列ContentControlの生成プロパティ名が衝突するとエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingKinds.docx",
                 options => options.NameMappings["DeliveryDate"] = "ItemName")
             .Should().ContainEquivalentOf(
@@ -222,8 +211,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 明細内の生成プロパティ名が明細データ型名と同じ場合にエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingTemplate.docx",
                 options => options.NameMappings["ItemName"] = "ItemsData")
             .Should().ContainEquivalentOf(
@@ -236,8 +224,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 明細型名と衝突する元名は文字列ContentControlとMERGEFIELDの順に診断へ含めます()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingKinds.docx",
                 options => options.NameMappings = new()
                 {
@@ -255,7 +242,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 生成時に同じ明細内で重複した名前は診断します()
     {
-        GeneratedCodeInspection.GenerateDiagnostics(@"TestData\コード生成\repeatingDuplicateItem.docx")
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingDuplicateItem.docx")
             .Should().Contain(it => it.IsError && it.GeneratedName == "ItemName");
     }
 
@@ -266,8 +253,7 @@ public sealed class コード生成診断のテスト
     public void 異なる明細に同じTagがあっても生成名の衝突と診断しません()
     {
         // Itemsの二つの明細には、それぞれItemNameが一つずつあります。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(@"TestData\コード生成\repeatingItems.docx")
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingItems.docx")
             .Should().BeEmpty();
     }
 
@@ -278,8 +264,7 @@ public sealed class コード生成診断のテスト
     public void 異なる明細の同名MERGEFIELDを生成名の衝突と診断しません()
     {
         // 二つの明細には、それぞれCodeというMERGEFIELDが一つずつあります。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(@"TestData\コード生成\repeatingKinds.docx")
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingKinds.docx")
             .Should().NotContain(it => it.GeneratedName == "Code");
     }
 
@@ -290,8 +275,7 @@ public sealed class コード生成診断のテスト
     public void 異なる明細の同名CheckBoxを生成名の衝突と診断しません()
     {
         // 二つの明細には、それぞれAgreementというCheckBoxが一つずつあります。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(@"TestData\コード生成\repeatingKinds.docx")
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingKinds.docx")
             .Should().NotContain(it => it.GeneratedName == "Agreement");
     }
 
@@ -302,8 +286,7 @@ public sealed class コード生成診断のテスト
     public void 異なる明細の同名DatePickerを生成名の衝突と診断しません()
     {
         // 二つの明細には、それぞれDeliveryDateというDatePickerが一つずつあります。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(@"TestData\コード生成\repeatingKinds.docx")
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingKinds.docx")
             .Should().NotContain(it => it.GeneratedName == "DeliveryDate");
     }
 
@@ -314,8 +297,7 @@ public sealed class コード生成診断のテスト
     public void 通常項目と明細内項目が同名でも生成名の衝突と診断しません()
     {
         // 外側のItemNameと、Items内の各明細のItemNameは別の生成データ型に属します。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(@"TestData\コード生成\repeatingOutside.docx")
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingOutside.docx")
             .Should().BeEmpty();
     }
 
@@ -325,8 +307,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 繰り返しセクションの生成プロパティ名が既存メンバー名と衝突すると診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingTemplate.docx",
                 options => options.NameMappings["Items"] = "RepeatingSections")
             .Should().ContainEquivalentOf(
@@ -339,8 +320,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 繰り返しセクションと通常項目の生成プロパティ名が衝突すると診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingOutside.docx",
                 options => options.NameMappings["Items"] = "ItemName")
             .Should().Contain(it => it.IsError
@@ -355,8 +335,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 異なるセクションの明細データ型名が衝突すると診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingSections.docx",
                 options => options.NameMappings["Options"] = "Items")
             .Should().Contain(it => it.IsError
@@ -371,8 +350,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 明細データ型名と別のセクションの生成プロパティ名が衝突すると診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\repeatingSections.docx",
                 options => options.NameMappings["Options"] = "ItemsData")
             .Should().Contain(it => it.IsError
@@ -388,8 +366,7 @@ public sealed class コード生成診断のテスト
     public void 異なる明細データ型名を生成する二つのセクションは衝突と診断しません()
     {
         // 固定文書にはItemsとOptionsという二つの繰り返しセクションがあります。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(@"TestData\コード生成\repeatingSections.docx")
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingSections.docx")
             .Should().BeEmpty();
     }
 
@@ -401,8 +378,7 @@ public sealed class コード生成診断のテスト
     {
         // 固定文書にはCustomerName・Address・Telephoneの単純MERGEFIELDが一つずつあります。
         // 元の名前は重複しておらず、生成名の割り当てによって初めて3項目が衝突します。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\3項目のMERGEFIELD.docx",
                 options => options.NameMappings = new()
                 {
@@ -424,8 +400,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 区切り文字だけの文書名はCSharp識別子を生成できないため診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(InvalidDocumentNameFilePath)
+        DocumentWrapperGenerator.GenerateDiagnostics(InvalidDocumentNameFilePath)
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
                     true,
@@ -440,8 +415,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void CheckBoxとDatePickerの生成プロパティ名が衝突した場合にも診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 CheckBoxAndDatePickerNameCollisionDocumentFilePath)
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -456,8 +430,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void NameMappingsで生成プロパティ名を空にした場合にエラーを診断します()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
                 options => options.NameMappings["customerName"] = "")
             .Should().ContainEquivalentOf(
@@ -472,8 +445,7 @@ public sealed class コード生成診断のテスト
     {
         // U+200CはC#の識別子の比較では無視される書式文字です。
         // 文字列としては異なる名前でも、生成した二つのプロパティは衝突します。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
                 options => options.NameMappings = new()
                 {
@@ -491,8 +463,7 @@ public sealed class コード生成診断のテスト
     public void 先頭のアットマークだけが異なる生成プロパティ名も同じ識別子として診断します()
     {
         // C#の識別子の先頭に付ける@は、識別子名自体には含まれません。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
                 options => options.NameMappings = new()
                 {
@@ -503,7 +474,7 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, "SharedValue", ["customer_id", "customer-id"]));
     }
 
-    // 識別子の同一性に関する残りのレビュー用メモ。
+    // C#の識別子の同一性に従って名前を比較します。
     // プロパティ同士の@・書式文字の比較は上の有効テストで確認済みです。
     // 以下は比較相手と非衝突の境界で分類し、項目種別×表記の直積にはしません。
     // 異種項目の集約は既存テストで確認済みで、Excel固有のSheet・Table・行データの区別はありません。
@@ -518,8 +489,7 @@ public sealed class コード生成診断のテスト
     [InlineData("Re\u200Cad")]
     public void 表記が異なってもReadと同じ識別子になる生成プロパティ名は診断します(string propertyName)
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
                 options => options.NameMappings["customerName"] = propertyName)
             .Should().ContainEquivalentOf(
@@ -537,8 +507,7 @@ public sealed class コード生成診断のテスト
     [InlineData("OrderData")]
     public void 書式文字を除くと生成型名と同じになるプロパティ名は診断します(string propertyName)
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
                 options => options.NameMappings = new()
                 {
@@ -557,8 +526,7 @@ public sealed class コード生成診断のテスト
     {
         // @OrderDocumentとOrderDocumentは、C#では同じ型名です。
         // プロパティ側ではなく、比較相手の生成型名に@を付けます。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 @"TestData\コード生成\customerData.docx",
                 options => options.NameMappings = new()
                 {
@@ -576,8 +544,7 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 大文字小文字だけが異なる生成プロパティ名は衝突にはなりません()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
                 options => options.NameMappings = new()
                 {
@@ -594,8 +561,7 @@ public sealed class コード生成診断のテスト
     public void 書式文字を含む生成名との衝突をNameMappingsで解消できます()
     {
         // 書式文字入りの名前は残し、もう一方だけを別の識別子に変更します。
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
+        DocumentWrapperGenerator.GenerateDiagnostics(
                 MergeFieldNameCollisionDocumentFilePath,
                 options => options.NameMappings = new()
                 {

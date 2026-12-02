@@ -14,7 +14,7 @@ public sealed class コード生成型構造のテスト
     /// </summary>
     const string BasicStructureDocumentFilePath = @"TestData\コード生成\BasicStructure.docx";
     /// <summary>
-    /// 複数種類の名前付き項目をまとめて扱う固定テンプレート。
+    /// 名前付き項目を持たない文書に対する型生成を確認する固定テンプレート。
     /// </summary>
     const string IntegratedDocumentFilePath = @"TestData\コード生成\統合.docx";
     /// <summary>
@@ -300,9 +300,8 @@ public sealed class コード生成型構造のテスト
         string documentFilePath,
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(documentFilePath))
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(documentFilePath))
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(generatedTypeName);
@@ -314,9 +313,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型はDocumentを継承します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     BasicStructureDocumentFilePath))
             .GeneratedType("BasicStructureDocument")
             .Should().BeAssignableTo<Document>();
@@ -328,9 +326,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void Word文書全体のデータを表す型を生成します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     BasicStructureDocumentFilePath))
             .DefinedTypes
             .Select(it => it.Name)
@@ -353,9 +350,8 @@ public sealed class コード生成型構造のテスト
         string documentFilePath,
         string dataTypeName)
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(documentFilePath))
+        var tested = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(documentFilePath))
             .GeneratedType(dataTypeName)
             .GetProperty("CustomerName");
 
@@ -369,9 +365,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void CheckBoxを文書データ型のboolプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var tested = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     CheckBoxDocumentFilePath))
             .GeneratedType("チェック済みCheckBoxData")
             .GetProperty("Agreement");
@@ -386,9 +381,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void DatePickerを文書データ型のDateTimeOffsetプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var tested = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     DatePickerDocumentFilePath))
             .GeneratedType("日付選択ContentControlData")
             .GetProperty("DeliveryDate");
@@ -403,8 +397,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は文書データ型を返すReadメソッドを公開します()
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(
+        var generatedAssembly = GeneratedSourceCompiler.Compile(
+            DocumentWrapperGenerator.GenerateSources(
                 BasicStructureDocumentFilePath));
         var dataType = generatedAssembly.GeneratedType("BasicStructureData");
         var tested = generatedAssembly
@@ -428,8 +422,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のReadは明細データ型が同名でも文書全体のデータ型を返します()
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(
+        var generatedAssembly = GeneratedSourceCompiler.Compile(
+            DocumentWrapperGenerator.GenerateSources(
                 @"TestData\コード生成\repeatingTemplate.docx",
                 options => options.NameMappings["Items"] = "RepeatingTemplate"));
         var tested = generatedAssembly
@@ -452,8 +446,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は文書データ型を受け取るReplaceメソッドを公開します()
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(
+        var generatedAssembly = GeneratedSourceCompiler.Compile(
+            DocumentWrapperGenerator.GenerateSources(
                 BasicStructureDocumentFilePath));
         var dataType = generatedAssembly.GeneratedType("BasicStructureData");
         var tested = generatedAssembly
@@ -479,7 +473,7 @@ public sealed class コード生成型構造のテスト
     {
         var generatedAssembly = GeneratedSourceCompiler.Compile(
             [
-                .. GeneratedCodeInspection.GenerateSources(
+                .. DocumentWrapperGenerator.GenerateSources(
                     @"TestData\コード生成\repeatingTemplate.docx",
                     options => options.NameMappings["Items"] = "RepeatingTemplate"),
                 """
@@ -508,9 +502,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は指定ファイルを開く静的Openメソッドを公開します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var tested = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     BasicStructureDocumentFilePath))
             .GeneratedType("BasicStructureDocument")
             .GetMethod("Open", [typeof(string)]);
@@ -527,9 +520,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要なMERGEFIELDが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     MergeFieldDocumentFilePath))
             .GeneratedType("MergefieldDocument");
 
@@ -552,9 +544,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は項目の検証でOpenに失敗するとファイルを解放します()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(MergeFieldDocumentFilePath))
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(MergeFieldDocumentFilePath))
             .GeneratedType("MergefieldDocument");
         using var temporaryFiles = new TemporaryDocumentFiles();
         var filePath = temporaryFiles.NewFilePath();
@@ -580,9 +571,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足したMERGEFIELDの名前と種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     MergeFieldDocumentFilePath))
             .GeneratedType("MergefieldDocument");
 
@@ -606,9 +596,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要な文字列ContentControlが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     TextContentControlDocumentFilePath))
             .GeneratedType("文字列ContentControlDocument");
 
@@ -631,9 +620,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足した文字列ContentControlのTagと種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     TextContentControlDocumentFilePath))
             .GeneratedType("文字列ContentControlDocument");
 
@@ -657,9 +645,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要なCheckBoxが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     CheckBoxDocumentFilePath))
             .GeneratedType("チェック済みCheckBoxDocument");
 
@@ -682,9 +669,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足したCheckBoxのTagと種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     CheckBoxDocumentFilePath))
             .GeneratedType("チェック済みCheckBoxDocument");
 
@@ -708,9 +694,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は必要なDatePickerが不足した文書をOpenすると例外になります()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     DatePickerDocumentFilePath))
             .GeneratedType("日付選択ContentControlDocument");
 
@@ -733,9 +718,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型のOpenで不足したDatePickerのTagと種類を例外メッセージで確認できます()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     DatePickerDocumentFilePath))
             .GeneratedType("日付選択ContentControlDocument");
 
@@ -762,9 +746,8 @@ public sealed class コード生成型構造のテスト
         using var stream = new MemoryStream();
         stream.Write(File.ReadAllBytes(BasicStructureDocumentFilePath));
         stream.Position = 0;
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     BasicStructureDocumentFilePath))
             .GeneratedType("BasicStructureDocument");
 
@@ -808,9 +791,8 @@ public sealed class コード生成型構造のテスト
         using var stream = new MemoryStream();
         stream.Write(File.ReadAllBytes(BasicStructureDocumentFilePath));
         stream.Position = 0;
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     MergeFieldDocumentFilePath))
             .GeneratedType("MergefieldDocument");
 
@@ -833,9 +815,8 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたDocument型は項目の検証でOpenに失敗しても呼び出し側のStreamを閉じません()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(MergeFieldDocumentFilePath))
+        var generatedType = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(MergeFieldDocumentFilePath))
             .GeneratedType("MergefieldDocument");
         using var stream = new MemoryStream(File.ReadAllBytes(BasicStructureDocumentFilePath));
 
@@ -859,7 +840,7 @@ public sealed class コード生成型構造のテスト
         GeneratedSourceCompiler
             .Compile(
                 [
-                    .. GeneratedCodeInspection.GenerateSources(
+                    .. DocumentWrapperGenerator.GenerateSources(
                         BasicStructureDocumentFilePath),
                     """
                     namespace Generated;

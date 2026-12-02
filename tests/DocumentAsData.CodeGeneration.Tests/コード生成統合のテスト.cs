@@ -9,7 +9,7 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test;
 public sealed class コード生成統合のテスト
 {
     /// <summary>
-    /// 複数種類の名前付き項目をまとめて扱う固定テンプレート。
+    /// 名前付き項目を持たない文書に対する型生成を確認する固定テンプレート。
     /// </summary>
     const string IntegratedDocumentFilePath = @"TestData\コード生成\統合.docx";
 
@@ -19,9 +19,8 @@ public sealed class コード生成統合のテスト
     [Fact]
     public void 基本的なWord文書からコンパイルできるソースを生成します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     IntegratedDocumentFilePath))
             .Should().NotBeNull();
     }
@@ -32,9 +31,8 @@ public sealed class コード生成統合のテスト
     [Fact]
     public void 指定した名前空間へすべての型を生成します()
     {
-        var generatedTypes = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        var generatedTypes = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     IntegratedDocumentFilePath,
                     options => options.Namespace = "Generated.Custom"))
             .DefinedTypes
@@ -53,9 +51,8 @@ public sealed class コード生成統合のテスト
     [Fact]
     public void 同じWord文書と設定から同じ生成結果を返します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(IntegratedDocumentFilePath)
-            .Should().Equal(GeneratedCodeInspection.GenerateSources(
+        DocumentWrapperGenerator.GenerateSources(IntegratedDocumentFilePath)
+            .Should().Equal(DocumentWrapperGenerator.GenerateSources(
                 IntegratedDocumentFilePath));
     }
 
@@ -65,8 +62,7 @@ public sealed class コード生成統合のテスト
     [Fact]
     public void 正常なWord文書ではエラー診断を返しません()
     {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(IntegratedDocumentFilePath)
+        DocumentWrapperGenerator.GenerateDiagnostics(IntegratedDocumentFilePath)
             .Should().BeEmpty();
     }
 }

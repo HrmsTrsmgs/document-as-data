@@ -6,7 +6,7 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 /// <summary>
 /// 生成ソースの構文木から宣言やコメントを取り出す低レベルなテスト補助です。
 /// </summary>
-static class GeneratedSourceAssertions
+static class GeneratedSourceDeclarations
 {
     /// <summary>
     /// 生成ソース全体から、テスト対象の型宣言を構文木上で探すための拡張です。

@@ -54,6 +54,44 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     /// </summary>
     readonly TemporaryDocumentFiles temporaryFiles = new();
 
+    /// <summary>アンパサンドを含むTagの元のチェック状態を、改名したプロパティで読み取ります。</summary>
+    [Fact]
+    public void アンパサンドを含むCheckBoxのTagに対応する生成プロパティでチェック状態を読み取れます()
+    {
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
+            @"TestData\コード生成\AmpersandCheckBox.docx",
+            "AmpersandCheckBoxDocument",
+            configure: options => options.NameMappings["R&D"] = "Research");
+        dynamic documentAccessor = document;
+
+        bool tested = documentAccessor.Research;
+
+        tested.Should().BeTrue();
+    }
+
+    /// <summary>アンパサンドを含むTagの日付を、改名したプロパティで読み取ります。</summary>
+    [Fact]
+    public void アンパサンドを含む日付選択のTagに対応する生成プロパティで日時を読み取れます()
+    {
+        const string tag = "A&B";
+        using var files = new TemporaryDocumentFiles();
+        var filePath = files.NewFilePath();
+        DatePickerTestDocument.CopyWithTag(DatePickerDocumentFilePath, filePath, tag);
+        using var document = GeneratedCodeInspection.OpenGeneratedDocument(
+            filePath,
+            "DatedDocument",
+            configure: options =>
+            {
+                options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "Dated";
+                options.NameMappings[tag] = "Delivery";
+            });
+        dynamic documentAccessor = document;
+
+        DateTimeOffset tested = documentAccessor.Delivery;
+
+        tested.Should().Be(new DateTimeOffset(2026, 9, 4, 0, 0, 0, TimeSpan.Zero));
+    }
+
     /// <summary>
     /// 文書全体の Read では通常と明細で文字列 Tag が重なると、読み込み先を一意に決められず InvalidOperationException になることを確かめます。
     /// </summary>
@@ -257,9 +295,9 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された繰り返し項目へ明細データを書き込んで件数を変更できます()
     {
-        var assembly = GeneratedCodeInspection.AssemblyFrom(
+        var assembly = GeneratedSourceCompiler.Compile(
             [
-                .. GeneratedCodeInspection.GenerateSources(@"TestData\コード生成\repeatingTemplate.docx"),
+                .. DocumentWrapperGenerator.GenerateSources(@"TestData\コード生成\repeatingTemplate.docx"),
                 """
                 using System.Linq;
                 namespace Generated;
@@ -550,9 +588,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void MERGEFIELDから生成したプロパティは同名の文字列ContentControlから文字列を読み取れます()
     {
         // 生成元はCustomerNameだけを持つMERGEFIELD文書、開く文書は同名の文字列Content Controlです。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     @"TestData\コード生成\単一項目.docx"))
             .GeneratedType("単一項目Document")
             .InvokeStaticMethod<Document>(
@@ -572,9 +609,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void MERGEFIELDから生成したプロパティは同名の文字列ContentControlよりMERGEFIELDを優先して読み取ります()
     {
         // 生成元はCustomerNameが1件、開く文書には同名のMERGEFIELDと文字列Content Controlが各1件あります。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     @"TestData\コード生成\単一項目.docx"))
             .GeneratedType("単一項目Document")
             .InvokeStaticMethod<Document>(
@@ -593,9 +629,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void バックスラッシュを含む名前から生成したMERGEFIELDプロパティで文字列を読み取れます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     BackslashMergeFieldNameDocumentFilePath,
                     options =>
                         options.NameMappings[
@@ -621,9 +656,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         // w:instrText内で引用符に囲まれた名前Customer\nNameの一部です。
         // 生成コードをコンパイルし、元の名前のまま文書を開いて読み取れることを確認します。
         var filePath = @"TestData\コード生成\名前に改行を含むMERGEFIELD.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\nName"] = "CustomerName"))
             .GeneratedType("名前に改行を含むMERGEFIELDDocument")
@@ -645,9 +679,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         // 表示内容の改行ではありません。生成コメントと文字列リテラルを壊さず、
         // 元のTagで項目へ到達できることを、生成コードのコンパイルと実行で確認します。
         var filePath = @"TestData\コード生成\LFを含むTagの文字列ContentControl.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\nName"] = "CustomerName"))
             .GeneratedType("LFを含むTagの文字列ContentControlDocument")
@@ -667,9 +700,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // LF入りの固定DOCXを基に、Tagの文字参照だけをUnicode行区切りの&#x2028;へ変更しています。
         var filePath = @"TestData\コード生成\U2028を含むTagの文字列ContentControl.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\u2028Name"] = "CustomerName"))
             .GeneratedType("U2028を含むTagの文字列ContentControlDocument")
@@ -689,9 +721,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // U2028入りの固定DOCXを基に、Tagの文字参照だけをUnicode段落区切りの&#x2029;へ変更しています。
         var filePath = @"TestData\コード生成\U2029を含むTagの文字列ContentControl.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\u2029Name"] = "CustomerName"))
             .GeneratedType("U2029を含むTagの文字列ContentControlDocument")
@@ -711,9 +742,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // U2028入りの固定DOCXを基に、Tagの文字参照だけを&#x0085;へ変更しています。
         var filePath = @"TestData\コード生成\U0085を含むTagの文字列ContentControl.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\u0085Name"] = "CustomerName"))
             .GeneratedType("U0085を含むTagの文字列ContentControlDocument")
@@ -734,9 +764,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         // w:tagのvalにLFを含みます。CheckBoxには文字列Content Controlとは別の
         // Document/Dataプロパティの生成処理があるため、その経路を確認します。
         var filePath = @"TestData\コード生成\LFを含むTagのCheckBox.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\nName"] = "Agreement"))
             .GeneratedType("LFを含むTagのCheckBoxDocument")
@@ -756,9 +785,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     {
         // 既存のLF入りCheckBoxの固定データを基に、Tagの文字参照をCRへ変更しています。
         var filePath = @"TestData\コード生成\CRを含むTagのCheckBox.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Agree\rment"] = "Agreement"))
             .GeneratedType("CRを含むTagのCheckBoxDocument")
@@ -779,9 +807,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         // w:tagのvalにLFを含みます。日付の表示形式ではなく、
         // DatePickerのDocument/DataプロパティへTagを埋め込む経路を確認します。
         var filePath = @"TestData\コード生成\LFを含むTagのDatePicker.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\nName"] = "DeliveryDate"))
             .GeneratedType("LFを含むTagのDatePickerDocument")
@@ -800,11 +827,10 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void CRを含むTagから生成した文字列ContentControlプロパティで文字列を読み取れます()
     {
         // w:tagのvalの文字参照&#13;はCRです。LFとは異なり、
-        // 現状は生成コメントだけでなくC#の文字列リテラルにも生の改行が入ります。
+        // 生成するC#ではCRをエスケープし、実行時にはCRを含む元のTagで検索します。
         var filePath = @"TestData\コード生成\CRを含むTagの文字列ContentControl.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     filePath,
                     options => options.NameMappings["Customer\rName"] = "CustomerName"))
             .GeneratedType("CRを含むTagの文字列ContentControlDocument")
@@ -844,9 +870,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void MERGEFIELDから生成したプロパティは同名の文字列ContentControlへ文字列を書き込めます()
     {
         // 生成元はMERGEFIELDですが、開く文書では同名の文字列Content Controlです。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     @"TestData\コード生成\単一項目.docx"))
             .GeneratedType("単一項目Document")
             .InvokeStaticMethod<Document>(
@@ -865,9 +890,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void MERGEFIELDから生成したプロパティは同名の文字列ContentControlを変更せずMERGEFIELDへ書き込みます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     @"TestData\コード生成\単一項目.docx"))
             .GeneratedType("単一項目Document")
             .InvokeStaticMethod<Document>(
@@ -903,9 +927,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void 文字列ContentControlから生成したプロパティは同名のMERGEFIELDから文字列を読み取れます()
     {
         // 生成元はTagがCustomerNameの文字列Content Controlですが、開く文書では同名のMERGEFIELDです。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     TextContentControlDocumentFilePath))
             .GeneratedType("文字列ContentControlDocument")
             .InvokeStaticMethod<Document>(
@@ -925,9 +948,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void 文字列ContentControlから生成したプロパティは同名のMERGEFIELDより文字列ContentControlを優先して読み取ります()
     {
         // 生成元はCustomerNameが1件、開く文書には同名のMERGEFIELDと文字列Content Controlが各1件あります。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     TextContentControlDocumentFilePath))
             .GeneratedType("文字列ContentControlDocument")
             .InvokeStaticMethod<Document>(
@@ -946,9 +968,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 特殊文字を含むTagから生成したプロパティで文字列を読み取れます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     SpecialCharacterTagDocumentFilePath,
                     options =>
                         options.NameMappings[
@@ -992,9 +1013,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     public void 文字列ContentControlから生成したプロパティは同名のMERGEFIELDへ文字列を書き込めます()
     {
         // 生成元は文字列Content Controlですが、開く文書では同名のMERGEFIELDです。
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     TextContentControlDocumentFilePath))
             .GeneratedType("文字列ContentControlDocument")
             .InvokeStaticMethod<Document>(
@@ -1013,9 +1033,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 文字列ContentControlから生成したプロパティは同名のMERGEFIELDを変更せず文字列ContentControlへ書き込みます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     TextContentControlDocumentFilePath))
             .GeneratedType("文字列ContentControlDocument")
             .InvokeStaticMethod<Document>(
@@ -1065,9 +1084,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 特殊文字を含むTagから生成したCheckBoxプロパティでチェック状態を読み取れます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     SpecialCharacterCheckBoxTagDocumentFilePath,
                     options =>
                         options.NameMappings[
@@ -1150,9 +1168,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 特殊文字を含むTagから生成したDatePickerプロパティで日時を読み取れます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
+        using var document = GeneratedSourceCompiler.Compile(
+                DocumentWrapperGenerator.GenerateSources(
                     SpecialCharacterDatePickerTagDocumentFilePath,
                     options =>
                         options.NameMappings[
