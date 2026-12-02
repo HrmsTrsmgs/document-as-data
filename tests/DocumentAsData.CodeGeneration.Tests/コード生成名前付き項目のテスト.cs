@@ -532,11 +532,11 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
     [Fact]
     public void 生成された明細データでチェック状態を読み取れます()
     {
-        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingKinds.docx", "RepeatingKindsDocument");
+        using var document = OpenGeneratedDocument(@"TestData\コード生成\repeatingOutsideCheckBox.docx", "RepeatingOutsideCheckBoxDocument");
         dynamic documentAccessor = document;
         IEnumerable<dynamic> items = documentAccessor.Items;
 
-        items.Select(it => it.Agreement as object).Should().Equal(true, true);
+        items.Select(it => it.Agreement as object).Should().Equal(false, true);
     }
 
     /// <summary>

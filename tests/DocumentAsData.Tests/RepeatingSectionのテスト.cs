@@ -19,26 +19,29 @@ public class RepeatingSectionのテスト
     public void 削除した明細のMERGEFIELDは参照を手放すと回収されます()
     {
         using var document = Document.Open(Path.Combine("TestData", "明細に4種類の項目.docx"));
-        var field = 削除した明細のMERGEFIELDを取得する(document.RepeatingSections["Items"]);
+        var section = document.RepeatingSections["Items"];
+        var field = SecondDetailFieldReference(section);
 
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
+        section.Replace<CodeData>([new() { Code = "A" }]);
+        CollectPendingObjects();
 
         field.IsAlive.Should().BeFalse();
         GC.KeepAlive(document);
     }
 
-    /// <summary>二件目のCodeへの弱参照を作ってから明細を一件に戻し、呼び出し元で回収の可否を調べられるようにします。</summary>
-    /// <param name="section">Codeを持つ明細の件数を増減するセクションです。</param>
-    /// <returns>削除した二件目の項目を観測する弱参照です。</returns>
+    /// <summary>二件目のフィールドを呼び出し元へ強参照として返さずに観測できるようにします。</summary>
+    /// <param name="section">二件目にCodeを持つセクション。</param>
+    /// <returns>二件目のCodeへの弱参照。</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    static WeakReference 削除した明細のMERGEFIELDを取得する(RepeatingSection section)
+    static WeakReference SecondDetailFieldReference(RepeatingSection section) =>
+        new(section.Items[1].MergeFields["Code"]);
+
+    /// <summary>強参照を失ったオブジェクトを回収し、ファイナライザーの終了も待ちます。</summary>
+    static void CollectPendingObjects()
     {
-        section.Replace<CodeData>([new() { Code = "A" }, new() { Code = "B" }]);
-        var field = new WeakReference(section.Items[1].MergeFields["Code"]);
-        section.Replace<CodeData>([new() { Code = "A" }]);
-        return field;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
     }
 
     /// <summary>明細が一件だけの文書でも、Itemsコレクションにその一件が含まれることを確認します。</summary>
@@ -82,9 +85,51 @@ public class RepeatingSectionのテスト
         using var document = Document.Open(
             Path.Combine("TestData", "繰り返しセクションの明細に項目が不足.docx"));
 
-        var action = () => document.RepeatingSections["Items"].Read<ItemData>().ToArray();
+        using var rows = document.RepeatingSections["Items"].Read<ItemData>().GetEnumerator();
+
+        rows.MoveNext().Should().BeTrue();
+        rows.Current.ItemName.Should().Be("商品A");
+
+        var action = () => rows.MoveNext();
 
         action.Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>呼び出し時の明細だけを対象にし、列挙時の値を取得することを確認します。</summary>
+    [Fact]
+    public void Readは呼び出し時の明細から列挙時の値を取得します()
+    {
+        using var document = Document.Open(Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        var section = document.RepeatingSections["Items"];
+        var selected = section.Read<ItemData>();
+
+        section.Replace<ItemData>([new() { ItemName = "変更A" }, new() { ItemName = "変更B" }, new() { ItemName = "追加C" }]);
+
+        selected.Select(it => it.ItemName).Should().Equal("変更A", "変更B");
+        section.Read<ItemData>().Select(it => it.ItemName).Should().Equal("変更A", "変更B", "追加C");
+    }
+
+    /// <summary>型付き明細を公開APIから文書順に列挙できることを確認します。</summary>
+    [Fact]
+    public void 型付き明細は元の文書順に列挙できます()
+    {
+        using var document = Document.Open(Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        var typed = new RepeatingSection<ItemData>(document.RepeatingSections["Items"]);
+
+        typed.Select(it => it.ItemName).Should().Equal("商品A", "商品B");
+    }
+
+    /// <summary>型付きの置換が元文書のセクションに反映されることを確認します。</summary>
+    [Fact]
+    public void 型付き明細を置き換えると元文書の明細が更新されます()
+    {
+        using var document = Document.Open(Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        var section = document.RepeatingSections["Items"];
+        var typed = new RepeatingSection<ItemData>(section);
+
+        typed.Replace([new() { ItemName = "商品C" }]);
+
+        section.Read<ItemData>().Select(it => it.ItemName).Should().Equal("商品C");
     }
 
     /// <summary>二件の明細を入力順に置き換えても、セクション外の同じTagの値は元のままであることを確認します。</summary>
