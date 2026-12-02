@@ -551,6 +551,50 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>外側だけをDTOから更新すると、内側の元の値が保存後も残ります。</summary>
+    [Fact]
+    public void 外側だけを更新すると内側の文字列は保存後も元の値です()
+    {
+        using var document =
+            Document.Open(Path.Combine("TestData", "後続段落が別のContent Controlに属する文書.docx"), validate: true);
+        using var output = new MemoryStream();
+
+        document.Replace(new { Outer = "更新後" });
+        document.SaveAs(output);
+
+        using var saved = TestDocument.OpenSavedDocument(output);
+        saved.ContentControls["Outer"].Text.Should().StartWith("更新後");
+        saved.ContentControls["Inner"].Text.Should().Be("山田太郎");
+    }
+
+    /// <summary>外側に独立した書き込み先がない場合は、内側の値を変更せずに失敗します。</summary>
+    [Fact]
+    public void 外側に書き込み先がなければ内側の欄を更新しません()
+    {
+        using var document = Document.Open(Path.Combine("TestData", "ネストしたContent Control.docx"), validate: true);
+
+        var action = () => document.Replace(new { Outer = "更新後" });
+
+        action.Should().Throw<InvalidOperationException>();
+        document.ContentControls["Inner"].Text.Should().Be("山田太郎");
+    }
+
+    /// <summary>外側の欄を書き換えても、内側の文字に含まれるタブと改行は残ります。</summary>
+    [Fact]
+    public void 外側の更新は内側のタブと改行を消しません()
+    {
+        using var document =
+            Document.Open(Path.Combine("TestData", "後続段落が別のContent Controlに属する文書.docx"), validate: true);
+        using var output = new MemoryStream();
+        document.ContentControls["Inner"].Text = "先頭\t次\r\n末尾";
+
+        document.Replace(new { Outer = "更新後" });
+        document.SaveAs(output);
+
+        using var saved = TestDocument.OpenSavedDocument(output);
+        saved.ContentControls["Inner"].Text.Should().Be("先頭\t次\r\n末尾");
+    }
+
     /// <summary>同じrunに文字列要素が二つあっても、保存後に先頭要素が設定値を持つことを確認します。</summary>
     [Fact]
     public void 同じrunの先頭の文字列要素へ値を保存します()
