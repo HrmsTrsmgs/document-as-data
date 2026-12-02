@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
@@ -61,5 +61,10 @@ static partial class WordTextValue
         "\t" => new Wordprocessing.TabChar(),
         "\r\n" or "\n" => new Wordprocessing.Break(),
         _ => new Wordprocessing.Text(part)
+        {
+            Space = char.IsWhiteSpace(part[0]) || char.IsWhiteSpace(part[^1])
+                ? SpaceProcessingModeValues.Preserve
+                : null
+        }
     };
 }

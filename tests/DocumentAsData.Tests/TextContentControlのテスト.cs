@@ -440,7 +440,7 @@ public class TextContentControlのテスト
             var text = saved.RequiredDocument
                 .Descendants<Wordprocessing.Text>()
                 .Single(it => it.Text == value);
-            text.Space?.Value.Should().Be(
+            (text.Space?.Value).Should().Be(
                 DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve);
         }
         finally
