@@ -1,4 +1,5 @@
-﻿using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
+﻿using DocumentFormat.OpenXml;
+using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData;
 
@@ -150,8 +151,17 @@ public class TextContentControl : ContentControl, IDocumentTextItem
             return;
         }
 
-        var parent = text.Parent ?? throw new InvalidOperationException();
+        if (text.Parent is null)
+        {
+            throw new InvalidOperationException();
+        }
+
         var elements = WordTextValue.CreateElements(value).ToArray();
+        OpenXmlElement position = text;
+        foreach (var element in elements)
+        {
+            position = position.InsertAfterSelf(element);
+        }
 
         if (elements.Any(it => it is Wordprocessing.Text))
         {
@@ -161,7 +171,6 @@ public class TextContentControl : ContentControl, IDocumentTextItem
         {
             text.Text = "";
         }
-        parent.Append(elements);
     }
 
     /// <summary>
