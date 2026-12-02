@@ -73,6 +73,30 @@ public class CheckBoxのテスト
         document.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
     }
 
+    /// <summary>状態要素を省略した文書でも、チェック状態と表示記号を保存できることを確認します。</summary>
+    [Fact]
+    public void 状態要素のないチェックボックスをオンにして保存できます()
+    {
+        var filePath = Path.Combine("TestData", "チェック状態要素を省略したチェックボックス.docx");
+        using var document = Document.Open(filePath, validate: true);
+        using var output = new MemoryStream();
+
+        document.CheckBoxes["Agreement"].IsChecked = true;
+        document.SaveAs(output);
+
+        output.Position = 0;
+        using (var saved = Document.Open(output, validate: true))
+        {
+            saved.CheckBoxes["Agreement"].IsChecked.Should().BeTrue();
+        }
+
+        output.Position = 0;
+        using var package = WordprocessingDocument.Open(output, false);
+        new OpenXmlValidator(FileFormatVersions.Office2010)
+            .Validate(package, TestCancellation.Token).Should().BeEmpty();
+        package.RequiredDocument.Descendants<Wordprocessing.Text>().Single().Text.Should().Be("☒");
+    }
+
     /// <summary>状態要素があり値だけを省略した有効な文書では、チェックボックスがtrueを返すことを確認します。</summary>
     [Fact]
     public void チェック状態要素の値属性が省略されたチェックボックスはチェック済みです()
