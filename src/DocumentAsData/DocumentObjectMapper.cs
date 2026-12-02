@@ -161,7 +161,8 @@ sealed class DocumentObjectMapper
             select new
             {
                 Property = property,
-                ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name)
+                ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name),
+                ItemMapping = FindItemMapping(property.PropertyType)
             }
         ).ToArray();
 
@@ -170,7 +171,7 @@ sealed class DocumentObjectMapper
             throw new DocumentMappingException();
         }
 
-        if (mappings.Any(it => !IsSupportedPropertyType(it.Property.PropertyType)))
+        if (mappings.Any(it => it.ItemMapping is null))
         {
             throw new DocumentMappingException();
         }
@@ -182,7 +183,9 @@ sealed class DocumentObjectMapper
 
         foreach (var mapping in mappings)
         {
-            ReplaceValue(
+            // 上の検証で、すべてのプロパティ型に書き込み規則があることを確認済みです。
+            mapping.ItemMapping!.Write(
+                this,
                 mapping.ItemName,
                 // boolとDateTimeOffsetは値型です。stringの実行時のnullも従来どおり書き込み先へ渡します。
                 mapping.Property.GetValue(data)!);
@@ -212,28 +215,11 @@ sealed class DocumentObjectMapper
         .. datePickers.Select(it => it.Tag)
     ];
 
-    /// <summary>
-    /// オブジェクトとの対応付けで扱えるプロパティ型かを取得します。
-    /// </summary>
-    /// <param name="type">確認するプロパティ型。</param>
-    /// <returns>対応している型の場合は<c>true</c>。</returns>
-    static bool IsSupportedPropertyType(Type type) => FindItemMapping(type) is not null;
-
     /// <summary>型が完全に一致する読み書き規則を取得します。未対応の型をどう扱うかは呼び出し側が決めます。</summary>
-    /// <param name="type">規則を探すプロパティ型または値の実行時型。</param>
+    /// <param name="type">規則を探すプロパティ型。</param>
     /// <returns>一致する規則。未対応の型の場合は <see langword="null"/>。</returns>
     static ItemMapping? FindItemMapping(Type type) =>
         itemMappings.FirstOrDefault(it => it.PropertyType == type);
-
-    /// <summary>
-    /// 値の実行時型から書き込み先の種類を選び、指定された名前の文書項目へ書き込みます。
-    /// </summary>
-    /// <param name="name">書き込む名前。</param>
-    /// <param name="value">書き込む値。</param>
-    /// <exception cref="DocumentMappingException">対応する文書項目が存在しない場合。</exception>
-    void ReplaceValue(string name, object value) =>
-        // nullは文字列の書き込み先へ従来どおり渡します。
-        (FindItemMapping(value?.GetType() ?? typeof(string)) ?? stringMapping).Write(this, name, value!);
 
     /// <summary>
     /// 同じ名前のContent ControlとMERGEFIELDから、一件だけある読み書き対象を取得します。

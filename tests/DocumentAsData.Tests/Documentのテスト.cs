@@ -998,29 +998,12 @@ public class Documentのテスト
         using var temporaryFile = new TemporaryFile(filePath);
         using var document = Document.Open(filePath, true);
 
-        document.Replace(
-            new DateDocumentData
-            {
-                DeliveryDate = new DateTimeOffset(
-                    2027,
-                    1,
-                    2,
-                    0,
-                    0,
-                    0,
-                    TimeSpan.FromHours(9))
-            });
+        var deliveryDate = new DateTimeOffset(2027, 1, 2, 0, 0, 0, TimeSpan.FromHours(9));
+        document.Replace(new DateDocumentData { DeliveryDate = deliveryDate });
 
-        document.DatePickers["DeliveryDate"].SelectedDateTime
-            .Should().Be(
-                new DateTimeOffset(
-                    2027,
-                    1,
-                    2,
-                    0,
-                    0,
-                    0,
-                    TimeSpan.FromHours(9)));
+        var selected = document.DatePickers["DeliveryDate"].SelectedDateTime;
+        selected.Should().Be(deliveryDate);
+        selected.Offset.Should().Be(deliveryDate.Offset);
     }
 
     /// <summary>対応属性で指定した日付選択欄が文書にない場合は、書き込みが対応付けエラーとなることを確認します。</summary>
@@ -1380,7 +1363,9 @@ public class Documentのテスト
 
         output.Position = 0;
         using var saved = Document.Open(output, true);
-        saved.Read<DateDocumentData>().Should().BeEquivalentTo(data);
+        var savedData = saved.Read<DateDocumentData>();
+        savedData.Should().BeEquivalentTo(data);
+        savedData.DeliveryDate.Offset.Should().Be(data.DeliveryDate.Offset);
     }
 
     /// <summary>別ストリームへの保存後に文書を破棄しても、入力は元の内容を保ち、出力の利用を続けられることを確認します。</summary>
