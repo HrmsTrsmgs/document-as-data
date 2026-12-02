@@ -25,6 +25,31 @@ public sealed class コード生成統合のテスト
             .Should().NotBeNull();
     }
 
+    /// <summary>同じ明細にある4種類の項目を、利用側コードから一緒に参照できます。</summary>
+    [Fact]
+    public void 同じWord文書の4種類の明細項目を利用側コードと一緒にコンパイルできます()
+    {
+        var sources = DocumentWrapperGenerator.GenerateSources(@"TestData\コード生成\repeatingKinds.docx");
+        const string consumer = """
+            using System;
+            using System.Linq;
+            using Generated;
+
+            public static class Consumer
+            {
+                public static (string Name, string Code, bool Agreement, DateTimeOffset DeliveryDate)
+                    ReadFirst(RepeatingKindsDocument document)
+                {
+                    var item = document.Items.First();
+                    return (item.ItemName, item.Code, item.Agreement, item.DeliveryDate);
+                }
+            }
+            """;
+
+        GeneratedSourceCompiler.Compile([.. sources, consumer])
+            .GetType("Consumer").Should().NotBeNull();
+    }
+
     /// <summary>
     /// 名前空間を指定したとき、その名前空間にすべての生成型が収まることを確かめます。
     /// </summary>
