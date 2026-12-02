@@ -226,8 +226,8 @@ public class RepeatingSectionのテスト
     [Fact]
     public void Replaceで増やした明細は表行の構造と書式を保持します()
     {
-        using var document = Document.Open(
-            Path.Combine("TestData", "表行を繰り返す2件の明細.docx"));
+        using var input = CreateTableFixtureWithBoldLastDetail();
+        using var document = Document.Open(input, validate: true);
 
         document.RepeatingSections["Items"].Replace<ItemData>(
             [new() { ItemName = "商品C" }, new() { ItemName = "商品D" }, new() { ItemName = "商品E" }]);
@@ -240,16 +240,32 @@ public class RepeatingSectionのテスト
 
         body.Should().NotBeNull();
 
-        // w:trは表の行。見出し1行と明細3行が残り、各明細のw:rPr/w:b（太字）も保持します。
+        // w:trは表の行。見出し1行と明細3行が残り、最後の明細とその複製だけを太字にします。
         // w15:repeatingSectionItemは明細1件の枠で、行だけを複製してこの枠を失ってもいけません。
         // 表の後ろにある段落は繰り返しの対象外です。
         body.Descendants<Wordprocessing.TableRow>().Should().HaveCount(4);
         body.Descendants<Word2013.SdtRepeatedSectionItem>().Should().HaveCount(3);
-        body.Descendants<Wordprocessing.Bold>().Should().HaveCount(3);
+        body.Descendants<Wordprocessing.TableRow>().Select(it => it.Descendants<Wordprocessing.Bold>().Any())
+            .Should().Equal(false, false, true, true);
         body.Descendants<Wordprocessing.Text>().Select(it => it.Text)
             .Should().Equal("見出し", "商品C", "商品D", "商品E", "後書き");
         new OpenXmlValidator(FileFormatVersions.Office2013)
             .Validate(saved, TestCancellation.Token).Should().BeEmpty();
+    }
+
+    /// <summary>最後の明細だけが太字の表を用意し、複製元を結果から見分けられるようにします。</summary>
+    /// <returns>先頭から読み込めるDOCXストリーム。</returns>
+    static MemoryStream CreateTableFixtureWithBoldLastDetail()
+    {
+        using var input =
+            TestDocument.CreateMemoryStream(Path.Combine("TestData", "表行を繰り返す2件の明細.docx"));
+        using (var package = WordprocessingDocument.Open(input, true))
+        {
+            package.RequiredDocument.Descendants<Wordprocessing.TableRow>().Skip(1).First()
+                .Descendants<Wordprocessing.Bold>().Single().Remove();
+        }
+
+        return new(input.ToArray());
     }
 
     /// <summary>二件の明細を四件に増やすと、元の識別IDが残り、新しいIDにも欠落や重複がないことを確認します。</summary>
@@ -260,9 +276,9 @@ public class RepeatingSectionのテスト
     public void Replaceで明細を増やすと既存の識別IDを保持し重複しません(string fileName)
     {
         var inputPath = Path.Combine("TestData", fileName);
-        int?[] originalIds;
-        using (var input = WordprocessingDocument.Open(inputPath, false))
-            originalIds = ContentControlIds(input);
+        using var input = WordprocessingDocument.Open(inputPath, false);
+        var originalIds = ContentControlIds(input);
+        var originalDetailIds = DetailControlIds(input);
 
         using var document = Document.Open(inputPath);
 
@@ -279,6 +295,7 @@ public class RepeatingSectionのテスト
         output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
         saved.RequiredDocument.Descendants<Word2013.SdtRepeatedSectionItem>().Should().HaveCount(4);
+        DetailControlIds(saved).Take(originalDetailIds.Length).Should().Equal(originalDetailIds);
 
         // w:idはWordがContent Controlを識別するIDです。
         // 追加した2明細には、それぞれ明細の枠と入力欄の2つに新しいw:idが必要です。
@@ -288,6 +305,17 @@ public class RepeatingSectionのテスト
             .And.NotContainNulls()
             .And.OnlyHaveUniqueItems();
     }
+
+    /// <summary>各明細の枠と、その中の欄のIDを行ごとの順序で取得します。</summary>
+    /// <param name="document">複製前または複製後の文書。</param>
+    /// <returns>明細順に並ぶ枠と欄のID。</returns>
+    static (int? Detail, int? Field)[] DetailControlIds(WordprocessingDocument document) =>
+    [
+        .. from detail in document.RequiredDocument.Descendants<Word2013.SdtRepeatedSectionItem>()
+           let control = detail.Ancestors<Wordprocessing.SdtElement>().First()
+           let ids = control.Descendants<Wordprocessing.SdtId>().ToArray()
+           select (ids[0].Val?.Value, ids[1].Val?.Value)
+    ];
 
     /// <summary>保存された本文からContent Controlの識別IDを取得します。</summary>
     /// <param name="document">変更前または明細を増やした後のWord文書です。</param>

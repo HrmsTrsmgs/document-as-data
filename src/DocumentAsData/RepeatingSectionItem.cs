@@ -79,17 +79,27 @@ public class RepeatingSectionItem : ContentControl
             var copy = Element.CloneNode(true);
             foreach (var id in copy.Descendants<Wordprocessing.SdtId>())
             {
-                do
-                {
-                    candidateId++;
-                }
-                while (existingIds.Contains(candidateId));
-
+                candidateId = NextUnusedId(existingIds, candidateId);
                 id.Val = candidateId;
             }
 
             Element.InsertAfterSelf(copy);
         }
+    }
+
+    /// <summary>元文書で使われていない、前回より大きい最初の識別IDを選びます。</summary>
+    /// <param name="existingIds">複製を始める前に元文書で使われていたID。</param>
+    /// <param name="previousId">前に割り当てたID。初回は0。</param>
+    /// <returns>この複製操作で次に使用するID。</returns>
+    static int NextUnusedId(HashSet<int?> existingIds, int previousId)
+    {
+        var candidate = previousId + 1;
+        while (existingIds.Contains(candidate))
+        {
+            candidate++;
+        }
+
+        return candidate;
     }
 
     /// <summary>
