@@ -1,4 +1,6 @@
-﻿using AwesomeAssertions;
+﻿using System.Buffers.Binary;
+
+using AwesomeAssertions;
 using DocumentFormat.OpenXml.Packaging;
 using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
@@ -51,5 +53,36 @@ static class TestDocument
         stream.Write(File.ReadAllBytes(sourcePath));
         stream.Position = 0;
         return stream;
+    }
+
+    /// <summary>保存直後のストリームを先頭へ戻し、DOCXとして検証付きで開きます。</summary>
+    /// <param name="stream">保存済みDOCXを持つ呼び出し側の出力ストリーム。</param>
+    /// <returns>呼び出し側が破棄する再読込後の文書。</returns>
+    internal static Document OpenSavedDocument(Stream stream)
+    {
+        stream.Position = 0;
+        return Document.Open(stream, validate: true);
+    }
+
+    /// <summary>ZIPの終端レコードから、余分な末尾データを含まないパッケージの長さを求めます。</summary>
+    /// <param name="package">ZIPの先頭から末尾までのバイト列。</param>
+    /// <returns>終端レコードに宣言されたコメントを含む長さ。</returns>
+    internal static int PackageEnd(ReadOnlySpan<byte> package)
+    {
+        const int endRecordLength = 22;
+        const uint endSignature = 0x06054b50;
+
+        for (var offset = package.Length - endRecordLength; offset >= 0; offset--)
+        {
+            if (BinaryPrimitives.ReadUInt32LittleEndian(package[offset..]) != endSignature)
+            {
+                continue;
+            }
+
+            var commentLength = BinaryPrimitives.ReadUInt16LittleEndian(package[(offset + 20)..]);
+            return offset + endRecordLength + commentLength;
+        }
+
+        throw new InvalidDataException("保存結果にZIPの終端レコードがありません。");
     }
 }

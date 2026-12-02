@@ -1258,7 +1258,7 @@ public class Documentのテスト
     [Fact]
     public void SaveAsはStreamへReplaceした文字列を保存しReadで読み直せます()
     {
-        using var source = new MemoryStream(File.ReadAllBytes(ContentControlsPath));
+        using var source = TestDocument.CreateMemoryStream(ContentControlsPath);
         using var document = Document.Open(source);
         using var output = new MemoryStream();
         var data = new DocumentData { CustomerName = "変更後の名前", Address = "変更後の住所" };
@@ -1266,8 +1266,7 @@ public class Documentのテスト
 
         document.SaveAs(output);
 
-        output.Position = 0;
-        using var saved = Document.Open(output, true);
+        using var saved = TestDocument.OpenSavedDocument(output);
         saved.Read<DocumentData>().Should().BeEquivalentTo(data);
     }
 
@@ -1285,8 +1284,8 @@ public class Documentのテスト
 
         output.Length.Should().BeLessThan(1024 * 1024);
         output.Position.Should().Be(output.Length);
-        output.Position = 0;
-        using var saved = Document.Open(output, true);
+        output.Length.Should().Be(TestDocument.PackageEnd(output.ToArray()));
+        using var saved = TestDocument.OpenSavedDocument(output);
         saved.Read<DocumentData>().CustomerName.Should().Be("変更後");
     }
 
@@ -1318,15 +1317,14 @@ public class Documentのテスト
     [Fact]
     public void SaveAsはStreamへReplaceしたMERGEFIELDを保存できます()
     {
-        using var source = new MemoryStream(File.ReadAllBytes(SimpleMergeFieldsPath));
+        using var source = TestDocument.CreateMemoryStream(SimpleMergeFieldsPath);
         using var document = Document.Open(source);
         using var output = new MemoryStream();
         document.Replace(new CustomerNameOnlyDocumentData { CustomerName = "変更後" });
 
         document.SaveAs(output);
 
-        output.Position = 0;
-        using var saved = Document.Open(output, true);
+        using var saved = TestDocument.OpenSavedDocument(output);
         saved.Read<CustomerNameOnlyDocumentData>().CustomerName.Should().Be("変更後");
     }
 
@@ -1334,15 +1332,14 @@ public class Documentのテスト
     [Fact]
     public void SaveAsはStreamへReplaceしたチェック状態を保存できます()
     {
-        using var source = new MemoryStream(File.ReadAllBytes(@"TestData\acceptanceForm.docx"));
+        using var source = TestDocument.CreateMemoryStream(@"TestData\acceptanceForm.docx");
         using var document = Document.Open(source);
         using var output = new MemoryStream();
         document.Replace(new AcceptanceDocumentData { TermsAccepted = false });
 
         document.SaveAs(output);
 
-        output.Position = 0;
-        using var saved = Document.Open(output, true);
+        using var saved = TestDocument.OpenSavedDocument(output);
         saved.Read<AcceptanceDocumentData>().TermsAccepted.Should().BeFalse();
     }
 
@@ -1350,7 +1347,7 @@ public class Documentのテスト
     [Fact]
     public void SaveAsはStreamへReplaceした日付を保存できます()
     {
-        using var source = new MemoryStream(File.ReadAllBytes(@"TestData\deliveryForm.docx"));
+        using var source = TestDocument.CreateMemoryStream(@"TestData\deliveryForm.docx");
         using var document = Document.Open(source);
         using var output = new MemoryStream();
         var data = new DateDocumentData
@@ -1361,8 +1358,7 @@ public class Documentのテスト
 
         document.SaveAs(output);
 
-        output.Position = 0;
-        using var saved = Document.Open(output, true);
+        using var saved = TestDocument.OpenSavedDocument(output);
         var savedData = saved.Read<DateDocumentData>();
         savedData.Should().BeEquivalentTo(data);
         savedData.DeliveryDate.Offset.Should().Be(data.DeliveryDate.Offset);
