@@ -551,6 +551,38 @@ public class TextContentControlのテスト
         }
     }
 
+    /// <summary>同じrunに文字列要素が二つあっても、保存後に先頭要素が設定値を持つことを確認します。</summary>
+    [Fact]
+    public void 同じrunの先頭の文字列要素へ値を保存します()
+    {
+        using var input = CreateContentControlWithTwoTextElementsInOneRun();
+        using var document = Document.Open(input, validate: true);
+        using var output = new MemoryStream();
+
+        document.ContentControls["CustomerName"].Text = "変更後";
+        document.SaveAs(output);
+
+        output.Position = 0;
+        using var saved = WordprocessingDocument.Open(output, false);
+        saved.RequiredDocument.Descendants<Wordprocessing.Text>().Select(it => it.Text)
+            .Should().Equal("変更後", "");
+    }
+
+    /// <summary>別々のrunにある文字列要素を、同じrunに並べた固定入力のコピーを返します。</summary>
+    /// <returns>先頭から読み込めるDOCXストリーム。</returns>
+    static MemoryStream CreateContentControlWithTwoTextElementsInOneRun()
+    {
+        using var input = TestDocument.CreateMemoryStream(SplitContentControlTextPath);
+        using (var package = WordprocessingDocument.Open(input, true))
+        {
+            var texts = package.RequiredDocument.Descendants<Wordprocessing.Text>().ToArray();
+            texts[1].Remove();
+            texts[0].InsertAfterSelf(texts[1]);
+        }
+
+        return new(input.ToArray());
+    }
+
     /// <summary>案内文を表示していた欄に値を保存すると、案内表示の印が消え、入力文字列だけが残ることを確認します。</summary>
     [Fact]
     public void Textプロパティはプレースホルダー表示状態を解除します()
