@@ -102,7 +102,7 @@ Coreテストの`TestData/`には「セクション名の値が欠落した不�
 
 ### RS-02：生成診断の検索範囲と対象名
 
-* 変更前に確認した問題：[GenerateDiagnostics](../src/DocumentAsData.CodeGeneration/DocumentWrapperGenerator.cs)は4種類の項目名を文書全体でまとめて診断していたため、異なる明細の同名も衝突と判定していました。現在は文字列Content Controlだけ各セクションの最初の明細を診断し、MERGEFIELD・CheckBox・DatePickerは明細内を診断対象から外して、それぞれ別明細間の誤診断を解消しています。明細内の後者3種類の重複を引き続き検出できるかは未確認です。
+* 変更前は4種類の項目名を文書全体でまとめて診断していたため、異なる明細の同名も衝突と判定していました。現在は各セクションの最初の明細の4種類を対象にします。MERGEFIELD・CheckBox・DatePickerの明細内衝突はそれぞれ d179403、f3c23dd、e26caa1 で対応しました。
 * 確認済み：セクションから生成するプロパティ名は文書直下の項目と同じ範囲で診断し、通常項目や`RepeatingSections`との衝突を検出します。異なるセクションが同じ明細データ型名を生成する場合も診断します。
 * 確認済み：通常項目と明細の文字列Content Controlが同名でも、別の生成データ型に属するため衝突と診断しません。
 * 未確認：生成されるすべての型名の衝突を検出することまでは保証していません。
@@ -135,13 +135,11 @@ Coreテストの`TestData/`には「セクション名の値が欠落した不�
 ### RS-05：型付きOpenでセクション・通常項目の不足を独立に確認できていない
 
 * 確認した挙動：[セクション不足の既存テスト](../tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs)では、セクションだけでなく内側の`ItemName`も不足していました。新しい固定データでは通常の`ItemName`を残して`Items`セクションだけを除き、セクション自体の不足を独立に確認しました。Redでは`KeyNotFoundException`が出たため、生成されたOpenの必須項目検査でセクション名を照合し、`DocumentMappingException`を投げるようにしました。
-* 確認済み：[文書全体の必須項目検査](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs)は、明細内を含む名前で照合し、通常項目の所属位置までは照合していません。
-* 未確認：通常項目だけがなくなり同名が明細内に残っている場合です。この観測は調査時点のものです。
+* 調査当時は明細内の名前でも通常項目の必須条件を満たしていました。e24fa9f で検査を文書直下に限定し、通常項目がなく同名項目が明細のみにある文書は不足として扱います。
 
 ### RS-06：明細ごとの必須項目検査の範囲
 
-* 確認済み：[明細別の検査生成](../src/DocumentAsData.CodeGeneration/DocumentWrapperComponents.Validation.cs)は、生成元の最初の明細にある文字列Content Controlを、各明細の文字列Content Controlと照合します。
-* 未対応：各明細のMERGEFIELD・CheckBox・DatePickerの不足検査と、文字列Content ControlとMERGEFIELDを置き換えた場合の互換性です。文書全体の名前検査や、生成した値を読み取れるテストでは代替できません。
+* 生成元の最初の明細を基準に、実入力の各明細で4種類の必須項目を検査します。文字列Content Controlは f8b649d、MERGEFIELD・CheckBox・DatePickerの不足は 2c78e11、a3196d9、4060427 で確認しました。同じ明細にあれば、文字列Content ControlとMERGEFIELDは互いを代用できます。
 
 ### RS-07：OpenのOOXML検証バージョンとの整合
 
