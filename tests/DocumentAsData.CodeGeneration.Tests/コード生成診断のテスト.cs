@@ -1,5 +1,6 @@
 ﻿using AwesomeAssertions;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
@@ -45,17 +46,17 @@ public sealed class コード生成診断のテスト
     }
 
     /// <summary>
-    /// 識別子が衝突したとき、生成ソースに自動連番付きの CustomerId2 が現れないことを確かめます。
+    /// 識別子が衝突したとき、両方のプロパティに CustomerId が割り当てられることを確かめます。
     /// </summary>
     [Fact]
     public void MERGEFIELDプロパティ名の衝突を自動的な連番追加では解消しません()
     {
         GeneratedCodeInspection
             .GenerateSources(MergeFieldNameCollisionDocumentFilePath)
-            .Should().NotContain(
-                source => source.Contains(
-                    "CustomerId2",
-                    StringComparison.Ordinal));
+            .TypeDeclaration("MERGEFIELD名衝突Document")
+            .Members.OfType<PropertyDeclarationSyntax>()
+            .Select(it => it.Identifier.ValueText)
+            .Should().Equal("CustomerId", "CustomerId");
     }
 
     /// <summary>
@@ -72,187 +73,33 @@ public sealed class コード生成診断のテスト
             .Should().BeEmpty();
     }
 
-    /// <summary>
-    /// 顧客名の生成名を Read にすると、読み込みメソッドとの衝突が元名付きで報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名が生成Document型のReadメソッドと衝突した場合にエラーを診断します()
+    /// <summary>元の項目へ文書型の予約名を割り当てた場合に衝突を診断します。</summary>
+    /// <param name="template">入力テンプレートのファイル名。</param>
+    /// <param name="sourceName">文書上の元名。</param>
+    /// <param name="reservedName">割り当てる予約された生成名。</param>
+    [Theory]
+    [InlineData("customerData.docx", "customerName", "Read")]
+    [InlineData("customerData.docx", "customerName", "Open")]
+    [InlineData("customerData.docx", "customerName", "Replace")]
+    [InlineData("customerData.docx", "customerName", "Save")]
+    [InlineData("customerData.docx", "customerName", "SaveAs")]
+    [InlineData("customerData.docx", "customerName", "Close")]
+    [InlineData("customerData.docx", "customerName", "Dispose")]
+    [InlineData("customerData.docx", "customerName", "MergeFields")]
+    [InlineData("文字列ContentControl.docx", "CustomerName", "ContentControls")]
+    [InlineData("チェック済みCheckBox.docx", "Agreement", "CheckBoxes")]
+    [InlineData("日付選択ContentControl.docx", "DeliveryDate", "DatePickers")]
+    [InlineData("customerData.docx", "customerName", "ValidateRequiredItems")]
+    public void 文書型の予約名へ割り当てた生成プロパティは元名を含むエラーになります(
+        string template,
+        string sourceName,
+        string reservedName)
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "Read")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(
-                    true,
-                    "Read",
-                    ["customerName"]));
-    }
-
-    /// <summary>
-    /// 顧客名の生成名を Open にすると、文書を開くメソッドとの衝突が元名付きで報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名が生成Document型のOpenメソッドと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "Open")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(
-                    true,
-                    "Open",
-                    ["customerName"]));
-    }
-
-    /// <summary>
-    /// 顧客名の生成名を Replace にすると、置換メソッドとの衝突が元名付きで報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名が生成Document型のReplaceメソッドと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "Replace")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(
-                    true,
-                    "Replace",
-                    ["customerName"]));
-    }
-
-    /// <summary>
-    /// 顧客名の生成名を Save にすると、継承した上書き保存メソッドとの衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのSaveメソッドと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "Save")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, "Save", ["customerName"]));
-    }
-
-    /// <summary>
-    /// 顧客名の生成名を SaveAs にすると、継承した別名保存メソッドとの衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのSaveAsメソッドと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "SaveAs")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, "SaveAs", ["customerName"]));
-    }
-
-    /// <summary>
-    /// 顧客名の生成名を Close にすると、継承した文書を閉じるメソッドとの衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのCloseメソッドと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "Close")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, "Close", ["customerName"]));
-    }
-
-    /// <summary>
-    /// 顧客名の生成名を Dispose にすると、継承した解放メソッドとの衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのDisposeメソッドと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "Dispose")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, "Dispose", ["customerName"]));
-    }
-
-    /// <summary>
-    /// 差し込みフィールドにコレクション名 MergeFields を割り当てると、元のフィールド名とともに衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのMergeFieldsコレクションと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "MergeFields")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(
-                    true,
-                    "MergeFields",
-                    ["customerName"]));
-    }
-
-    /// <summary>
-    /// 文字列項目にコレクション名 ContentControls を割り当てると、元の Tag とともに衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのContentControlsコレクションと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\文字列ContentControl.docx",
-                options => options.NameMappings["CustomerName"] = "ContentControls")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(
-                    true,
-                    "ContentControls",
-                    ["CustomerName"]));
-    }
-
-    /// <summary>
-    /// 同意欄にコレクション名 CheckBoxes を割り当てると、元の Tag とともに衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのCheckBoxesコレクションと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\チェック済みCheckBox.docx",
-                options => options.NameMappings["Agreement"] = "CheckBoxes")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, "CheckBoxes", ["Agreement"]));
-    }
-
-    /// <summary>
-    /// 配送日にコレクション名 DatePickers を割り当てると、元の Tag とともに衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名がDocumentのDatePickersコレクションと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\日付選択ContentControl.docx",
-                options => options.NameMappings["DeliveryDate"] = "DatePickers")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, "DatePickers", ["DeliveryDate"]));
-    }
-
-    /// <summary>
-    /// 項目名が生成型の ValidateRequiredItems と重なると、予約された検証メソッド名との衝突が報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成プロパティ名が生成Document型の項目検証メソッドと衝突した場合にエラーを診断します()
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                @"TestData\コード生成\customerData.docx",
-                options => options.NameMappings["customerName"] = "ValidateRequiredItems")
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, "ValidateRequiredItems", ["customerName"]));
+                Path.Combine("TestData", "コード生成", template),
+                options => options.NameMappings[sourceName] = reservedName)
+            .Should().ContainEquivalentOf(new CodeGenerationDiagnostic(true, reservedName, [sourceName]));
     }
 
     /// <summary>
@@ -400,6 +247,16 @@ public sealed class コード生成診断のテスト
             .Should().Contain(it => it.IsError
                 && it.GeneratedName == "ItemsData"
                 && it.SourceNames.SequenceEqual(new[] { "ItemName", "Code" }));
+    }
+
+    /// <summary>
+    /// 同じ明細で重複する名前があると、生成時に ItemName のエラーとして報告されることを確かめます。
+    /// </summary>
+    [Fact]
+    public void 生成時に同じ明細内で重複した名前は診断します()
+    {
+        GeneratedCodeInspection.GenerateDiagnostics(@"TestData\コード生成\repeatingDuplicateItem.docx")
+            .Should().Contain(it => it.IsError && it.GeneratedName == "ItemName");
     }
 
     /// <summary>

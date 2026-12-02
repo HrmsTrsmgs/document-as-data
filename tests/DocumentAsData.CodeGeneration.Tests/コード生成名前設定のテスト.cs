@@ -111,16 +111,6 @@ public sealed class コード生成名前設定のテスト
     }
 
     /// <summary>
-    /// 同じ明細で重複する名前があると、生成時に ItemName のエラーとして報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成時に同じ明細内で重複した名前は診断します()
-    {
-        GeneratedCodeInspection.GenerateDiagnostics(@"TestData\コード生成\repeatingDuplicateItem.docx")
-            .Should().Contain(it => it.IsError && it.GeneratedName == "ItemName");
-    }
-
-    /// <summary>
     /// C# が識別子で無視する書式文字を含む Tag でも、文書データに元の文字列を読み込めることを確かめます。
     /// </summary>
     [Fact]
