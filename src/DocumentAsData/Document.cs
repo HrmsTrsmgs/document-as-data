@@ -22,6 +22,11 @@ public class Document : IDisposable
     readonly DocumentObjectMapper objectMapper;
 
     /// <summary>
+    /// 項目の欠落を許す設定を取得します。
+    /// </summary>
+    internal bool AllowMissingTargets => objectMapper.AllowMissingTargets;
+
+    /// <summary>
     /// 同じOOXML要素を参照するMERGEFIELDを、文書内の各コレクションで共有します。
     /// </summary>
     internal OpenXmlElementCache<MergeField> MergeFieldCache { get; } = new();
@@ -32,7 +37,17 @@ public class Document : IDisposable
     /// <param name="filePath">開くDOCXファイルのパス。</param>
     /// <exception cref="InvalidDataException">ファイルの内容が0バイトの場合。</exception>
     protected Document(string filePath)
-        : this(DocumentSession.Open(filePath))
+        : this(filePath, allowMissingTargets: false)
+    {
+    }
+
+    /// <summary>
+    /// 欠落を許す設定とともに、派生した型付き文書から指定したDOCXファイルを開きます。
+    /// </summary>
+    /// <param name="filePath">開くDOCXファイルのパス。</param>
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    protected Document(string filePath, bool allowMissingTargets)
+        : this(DocumentSession.Open(filePath), allowMissingTargets)
     {
     }
 
@@ -47,7 +62,17 @@ public class Document : IDisposable
     /// <see cref="Save"/> を呼ぶと <see cref="NotSupportedException"/> が発生します。編集結果は別のファイルまたはストリームへ <c>SaveAs</c> で保存してください。
     /// </remarks>
     protected Document(Stream stream)
-        : this(DocumentSession.Open(stream))
+        : this(stream, allowMissingTargets: false)
+    {
+    }
+
+    /// <summary>
+    /// 欠落を許す設定とともに、派生した型付き文書から指定したストリーム上のDOCX文書を開きます。
+    /// </summary>
+    /// <param name="stream">現在位置からDOCX文書を読み取れるストリーム。</param>
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    protected Document(Stream stream, bool allowMissingTargets)
+        : this(DocumentSession.Open(stream), allowMissingTargets)
     {
     }
 
@@ -55,7 +80,8 @@ public class Document : IDisposable
     /// 開いた文書のセッションを保持し、名前付き項目とオブジェクトの対応付けを初期化します。
     /// </summary>
     /// <param name="session">SDK文書と入出力リソースを所有するセッション。</param>
-    Document(DocumentSession session)
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    Document(DocumentSession session, bool allowMissingTargets)
     {
         this.session = session;
         try
@@ -65,7 +91,7 @@ public class Document : IDisposable
             CheckBoxes = new(this);
             DatePickers = new(this);
             RepeatingSections = new(this);
-            objectMapper = new(this);
+            objectMapper = new(this, allowMissingTargets);
         }
         catch
         {
@@ -177,6 +203,7 @@ public class Document : IDisposable
     /// <remarks>
     /// DocumentItemName属性に指定した元名を優先します。属性がない場合は文書内の名前・Tagを
     /// C#識別子へ変換してプロパティ名と照合し、該当がなければプロパティ名をそのまま使います。
+    /// 通常の文字列項目、CheckBox、またはDatePickerが欠けており欠落許容が無効な場合は、文書を書き換える前に失敗します。
     /// </remarks>
     /// <typeparam name="T">文書へ書き込むデータの型。</typeparam>
     /// <param name="data">文書へ書き込むデータ。</param>

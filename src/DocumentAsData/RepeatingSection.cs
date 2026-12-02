@@ -58,6 +58,27 @@ public class RepeatingSection : ContentControl
     /// <param name="items">1件以上の、置き換え後の明細データ。</param>
     /// <exception cref="ArgumentException"><paramref name="items"/>に明細データが含まれていません。</exception>
     public void Replace<T>(IEnumerable<T> items)
+        => ReplaceItems(items, _ => typeof(T), (item, data) => item.Replace(data));
+
+    /// <summary>実行時の型を使って明細を置き換えます。</summary>
+    /// <param name="items">置き換え後の明細データ。</param>
+    internal void ReplaceObjects(System.Collections.IEnumerable items) =>
+        ReplaceItems(items.Cast<object>(), it => it.GetType(), (item, data) => item.ReplaceObject(data));
+
+    /// <summary>指定された明細の書き込み先を、セクションを書き換える前に確認します。</summary>
+    /// <param name="items">置き換え後の明細。</param>
+    internal void ValidateRequiredTargets(IReadOnlyList<object> items) =>
+        ValidateRequiredTargets(Items, items, it => it.GetType());
+
+    /// <summary>件数を調整して各明細を書き込みます。</summary>
+    /// <typeparam name="T">明細データの型。</typeparam>
+    /// <param name="items">置き換え後の明細データ。</param>
+    /// <param name="getDataType">対応付けに使う明細データの型を取得する操作。</param>
+    /// <param name="replace">各明細の書き込み操作。</param>
+    void ReplaceItems<T>(
+        IEnumerable<T> items,
+        Func<T, Type> getDataType,
+        Action<RepeatingSectionItem, T> replace)
     {
         var dataItems = items.ToArray();
 
@@ -66,11 +87,30 @@ public class RepeatingSection : ContentControl
             throw new ArgumentException("明細データを1件以上指定してください。", nameof(items));
         }
 
+        ValidateRequiredTargets(Items, dataItems, getDataType);
+
         ResizeItems(dataItems.Length);
 
         foreach (var (item, data) in Items.Zip(dataItems))
         {
-            item.Replace(data);
+            replace(item, data);
+        }
+    }
+
+    /// <summary>追加する明細については、複製元になる最後の明細で書き込み先を確認します。</summary>
+    /// <typeparam name="T">明細データの型。</typeparam>
+    /// <param name="existingItems">置換前の明細。</param>
+    /// <param name="dataItems">置き換え後の明細データ。</param>
+    /// <param name="getDataType">対応付けに使う明細データの型を取得する操作。</param>
+    static void ValidateRequiredTargets<T>(
+        IReadOnlyList<RepeatingSectionItem> existingItems,
+        IReadOnlyList<T> dataItems,
+        Func<T, Type> getDataType)
+    {
+        for (var index = 0; index < dataItems.Count; index++)
+        {
+            existingItems[Math.Min(index, existingItems.Count - 1)]
+                .ValidateRequiredTargets(getDataType(dataItems[index]));
         }
     }
 

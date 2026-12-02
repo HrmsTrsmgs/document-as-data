@@ -91,13 +91,23 @@ document.SaveAs("output.docx");
 
 ### 生成型で開く文書の条件
 
-生成Documentには、ファイルパスとStreamをそれぞれ一つ受け取る `Open` が生成されます。
-生成元にあった項目が開く文書にも存在するかを検査し、不足していれば `DocumentMappingException` を投げます。
-例外メッセージには不足した名前と種類を含みます。この必須項目検査を無効にするオプションはありません。
+生成Documentの `Open` は、ファイルパスとStreamのどちらでも既定で必須項目を検査します。
+生成元に対応する項目が不足していれば `DocumentMappingException` を投げ、例外メッセージに不足した名前と種類を含めます。
+
+既定の `Replace(data)` も、書き込みを始める前にデータ型の各プロパティに対応する書き込み先を確認します。繰り返しセクションそのものや、指定した明細内の書き込み先が欠けている場合も `DocumentMappingException` となり、その呼び出しでは他の項目も変更しません。
+
+現在のソースで生成する型では、ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、生成元にあった項目の欠落を許して開けます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目、CheckBox、DatePicker、繰り返しセクションについて、存在する対応先へ書き込み、欠けた対応先を飛ばします。
+
+```csharp
+using var document = TemplateDocument.Open("variant.docx", allowMissingTargets: true);
+```
+
+欠落を許して開いた場合も、`Read()` に必要な項目が不足していれば読み込みは失敗します。
 
 文字列項目については、同名のMERGEFIELDと文字列Content Controlを互換として扱います。
 生成プロパティは生成元と同じ種類を優先し、存在しない場合だけもう一方を使用します。
 CheckBoxとDatePickerは、それぞれ同じTagの同じ種類が必要です。
+`allowMissingTargets: true` でも、文書直下で互換な対応先がなく、別の種類の通常項目だけが同じ名前で存在する場合は `DocumentMappingException` になります。
 
 生成型の `Read()`・`Replace(data)` は、通常のオブジェクト対応付けを使います。
 生成プロパティの「元の種類を優先する」挙動とは異なり、同名のMERGEFIELDと文字列Content Controlが両方あると対応先を決められず例外になります。
@@ -296,6 +306,8 @@ public sealed class CustomerData
 
 * オブジェクトに対応プロパティのない文書項目は変更しません。
 * 指定した文書項目が存在しない場合、対応していない型の場合、複数のプロパティが同じ項目へ対応する場合は `DocumentMappingException` になります。
+* 既定の `Replace(data)` は、通常の文字列、`bool`、または `DateTimeOffset` プロパティに対応する書き込み先（文字列項目、CheckBox、またはDatePicker）が欠けていると、書き込みを始める前に、最初に見つかった欠落項目名をメッセージに含む `DocumentMappingException` になります。欠落許容時の動作は[生成型で開く文書の条件](#生成型で開く文書の条件)を参照してください。
+* 通常項目への書き込みで、欠落を許して開いた場合でも、書き込み先がなく、別の種類の項目が同じ名前で存在すると `DocumentMappingException` になります。
 * `DocumentItemName` 属性のない、publicなgetterを持たないプロパティは書き込み元にしません。
 * `DocumentItemName` 属性で指定したプロパティにpublicなgetterがない場合は `DocumentMappingException` になります。
 
@@ -415,6 +427,7 @@ section.Replace(items);
 0.4.0では基本対応として、次の範囲で利用してください。
 
 * テンプレートと置換データは1件以上が必要です。空の列挙を `Replace` へ渡すと、既存の明細を変更する前に `ArgumentException` が発生します。個別の `Add`・`Remove` APIもありません。
+* `RepeatingSection.Replace(items)` は、既定では必要な項目が置換対象の明細に欠けていると、件数や値を変更する前に `DocumentMappingException` を投げます。生成型の `Open` で `allowMissingTargets: true` を指定した場合は、明細ごとに欠けた項目を飛ばし、存在する書き込み先を更新します。
 * 明細は同じ項目構成を前提にします。繰り返しの入れ子や、画像・ブックマーク等を含む任意構造の複製は対応範囲に含めません。
 * `Replace` 失敗時に、既に行った件数変更や値の変更を戻す保証はありません。失敗した文書を保存せず、元の文書を開き直してから再試行してください。
 * 生成型の `Open` は各明細の文字列Content Control不足を検査します。他の3種類の明細別不足検査と、明細内でのMERGEFIELD・文字列Content Controlの置き換え互換性は未対応です。通常項目と明細のどちらに必須の名前があるかを、完全に検査するものでもありません。
