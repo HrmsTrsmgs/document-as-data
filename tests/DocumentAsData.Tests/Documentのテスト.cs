@@ -1,8 +1,10 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Xml;
 using AwesomeAssertions;
+using DocumentFormat.OpenXml.Packaging;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
+using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.Test;
 
@@ -1064,6 +1066,46 @@ public class Documentのテスト
             });
 
         document.MergeFields["customerName"].Text.Should().Be("変更後の氏名");
+    }
+
+    /// <summary>単純形式の差し込み結果を更新して保存しても、結果内にある別の入力欄のTagと値が残ることを確認します。</summary>
+    [Fact]
+    public void Replaceは単純MERGEFIELDの結果を更新して保存しても結果内の別TagのContentControlを保持します()
+    {
+        using var source = TestDocument.CreateMemoryStream(SimpleMergeFieldsPath);
+        AddContentControlToCustomerNameResult(source, tag: "Other", text: "元の値");
+        using var document = Document.Open(source, validate: true);
+        using var output = new MemoryStream();
+
+        document.Replace(new { CustomerName = "更新後" });
+        document.SaveAs(output);
+
+        output.Position = 0;
+        using var saved = Document.Open(output, validate: true);
+        saved.MergeFields["CustomerName"].Text.Should().Be("更新後");
+        saved.ContentControls.Should().ContainSingle(it => it.Tag == "Other")
+            .Which.Text.Should().Be("元の値");
+    }
+
+    /// <summary>既存の差し込み結果に、独立したTagと値を持つ文字列入力欄を加えます。</summary>
+    /// <param name="source">CustomerNameの単純形式の差し込みフィールドを持つ文書です。</param>
+    /// <param name="tag">入力欄のTagです。</param>
+    /// <param name="text">入力欄の元の値です。</param>
+    static void AddContentControlToCustomerNameResult(MemoryStream source, string tag, string text)
+    {
+        using (var package = WordprocessingDocument.Open(source, true))
+        {
+            var customerNameField = package.RequiredDocument.Descendants<Wordprocessing.SimpleField>()
+                .Single(it => it.Instruction?.Value == """ MERGEFIELD "CustomerName" """);
+            customerNameField.AppendChild(
+                new Wordprocessing.SdtRun(
+                    new Wordprocessing.SdtProperties(
+                        new Wordprocessing.Tag { Val = tag },
+                        new Wordprocessing.SdtContentText()),
+                    new Wordprocessing.SdtContentRun(new Wordprocessing.Run(new Wordprocessing.Text(text)))));
+        }
+
+        source.Position = 0;
     }
 
     /// <summary>同名の差し込み欄と文字列コントロールがある場合、書き込み先が曖昧なため失敗することを確認します。</summary>

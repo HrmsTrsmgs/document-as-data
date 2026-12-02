@@ -107,12 +107,18 @@ public class MergeField : DocumentItem, IDocumentTextItem
         /// <inheritdoc />
         internal override string Value
         {
-            get => WordTextValue.Read(simpleField.Descendants());
+            get => WordTextValue.Read(simpleField.Descendants().Where(it =>
+                    !it.Ancestors<Wordprocessing.SdtRun>().Any(control => control.Parent == simpleField)));
             set
             {
+                var nestedContentControls = simpleField.Elements<Wordprocessing.SdtRun>().ToArray();
+                foreach (var contentControl in nestedContentControls)
+                {
+                    contentControl.Remove();
+                }
                 simpleField.RemoveAllChildren();
-                simpleField.AppendChild(
-                    new Wordprocessing.Run(WordTextValue.CreateElements(value)));
+                simpleField.AppendChild(new Wordprocessing.Run(WordTextValue.CreateElements(value)));
+                simpleField.Append(nestedContentControls);
                 // 古い結果の印を解除し、Wordの更新で値が戻らないようにします。
                 simpleField.Dirty = null;
                 simpleField.FieldLock = true;
