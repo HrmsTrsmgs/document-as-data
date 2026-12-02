@@ -52,7 +52,9 @@ public class RepeatingSectionItemのテスト
         using var document = Document.Open(
             Path.Combine("TestData", "1件の明細内に同じTag.docx"));
 
-        var action = () => document.RepeatingSections["Items"].Items[0].ContentControls["ItemName"];
+        var tested = document.RepeatingSections["Items"].Items[0];
+
+        var action = () => tested.ContentControls["ItemName"];
 
         action.Should().Throw<InvalidOperationException>();
     }

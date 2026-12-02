@@ -32,9 +32,7 @@ public class TextContentControlのテスト
     [Fact]
     public void DocumentプロパティはContentControlが属する文書を取得します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(ContentControlPath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath);
+        using var document = Document.Open(ContentControlPath);
 
         document.ContentControls.Single().Document.Should().BeSameAs(document);
     }
@@ -43,9 +41,7 @@ public class TextContentControlのテスト
     [Fact]
     public void TagプロパティはContentControlのTagを取得します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(ContentControlPath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath);
+        using var document = Document.Open(ContentControlPath);
 
         document.ContentControls.Single().Tag.Should().Be("CustomerName");
     }
@@ -54,9 +50,7 @@ public class TextContentControlのテスト
     [Fact]
     public void ToStringは種類と引用符で囲んだTagを返します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(ContentControlPath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath);
+        using var document = Document.Open(ContentControlPath);
 
         document.ContentControls.Single().ToString().Should().Be(
             "TextContentControl { Tag = \"CustomerName\" }");
@@ -76,12 +70,11 @@ public class TextContentControlのテスト
     [Fact]
     public void Tagプロパティは不正なOOXMLでTagに値がない場合に失敗します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(InvalidContentControlWithoutTagValuePath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath);
+        using var document = Document.Open(InvalidContentControlWithoutTagValuePath);
 
-        var action = () =>
-            _ = document.ContentControls.Single().Tag;
+        var tested = document.ContentControls.Single();
+
+        var action = () => _ = tested.Tag;
 
         action.Should().Throw<InvalidOperationException>();
     }
@@ -90,9 +83,7 @@ public class TextContentControlのテスト
     [Fact]
     public void TextプロパティはContentControlの値を取得します()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(ContentControlPath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath);
+        using var document = Document.Open(ContentControlPath);
 
         document.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
     }
@@ -129,10 +120,7 @@ public class TextContentControlのテスト
     [Fact]
     public void Textプロパティは複数の文字列要素からContentControlの値を取得します()
     {
-        var filePath =
-            TestDocument.CreateTemporaryCopy(SplitContentControlTextPath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath);
+        using var document = Document.Open(SplitContentControlTextPath);
 
         document.ContentControls["CustomerName"].Text
             .Should().Be("山田太郎");

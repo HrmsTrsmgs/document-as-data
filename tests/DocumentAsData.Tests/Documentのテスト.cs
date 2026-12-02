@@ -65,7 +65,8 @@ public class Documentのテスト
     public void Closeはファイルの束縛を解除します()
     {
         var copyPath = TestDocument.CreateTemporaryCopy(EmptyDocumentPath);
-        var tested = Document.Open(copyPath);
+        using var temporaryFile = new TemporaryFile(copyPath);
+        using var tested = Document.Open(copyPath);
 
         tested.Close();
         FluentActions.Invoking(
@@ -95,7 +96,8 @@ public class Documentのテスト
     public void Disposeはファイルの束縛を解除します()
     {
         var copyPath = TestDocument.CreateTemporaryCopy(EmptyDocumentPath);
-        var tested = Document.Open(copyPath);
+        using var temporaryFile = new TemporaryFile(copyPath);
+        using var tested = Document.Open(copyPath);
 
         tested.Should().NotBeNull();
         tested.Dispose();
@@ -1262,6 +1264,7 @@ public class Documentのテスト
     public void Dispose後のSaveは例外を投げて元ファイルを再び束縛しません()
     {
         var filePath = TestDocument.CreateTemporaryCopy(EmptyDocumentPath);
+        using var temporaryFile = new TemporaryFile(filePath);
         using var tested = Document.Open(filePath);
         tested.Dispose();
 
@@ -1539,21 +1542,15 @@ public class Documentのテスト
     public void SaveAsは保存先ファイルを束縛しません()
     {
         var sourcePath = TestDocument.CreateTemporaryCopy(EmptyDocumentPath);
+        using var sourceFile = new TemporaryFile(sourcePath);
         var outputPath = TestDocument.CreateOutputPath();
-        try
-        {
-            using var document = Document.Open(sourcePath);
+        using var outputFile = new TemporaryFile(outputPath);
+        using var document = Document.Open(sourcePath);
 
-            document.SaveAs(outputPath);
+        document.SaveAs(outputPath);
 
-            FluentActions.Invoking(
-                () => File.Delete(outputPath)
-            ).Should().NotThrow();
-        }
-        finally
-        {
-            File.Delete(sourcePath);
-        }
+        File.Exists(outputPath).Should().BeTrue();
+        FluentActions.Invoking(() => File.Delete(outputPath)).Should().NotThrow();
     }
 
     /// <summary>別名保存したファイルが DOCX として再度開けることを確認します。</summary>

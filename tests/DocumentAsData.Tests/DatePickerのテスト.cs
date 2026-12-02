@@ -183,55 +183,48 @@ public class DatePickerのテスト
     {
         // 既存の未入力DOCXにw:showingPlcHdrと案内文を加えた最小OOXMLです。
         // Wordで作成・表示確認したデータではなく、保存形式の契約を検証します。
-        var sourcePath = TestDocument.CreateTemporaryCopy(
-            Path.Combine("TestData", "プレースホルダー表示中の未入力の日付選択Content Control.docx"));
+        var sourcePath =
+            TestDocument.CreateTemporaryCopy(
+                Path.Combine("TestData", "プレースホルダー表示中の未入力の日付選択Content Control.docx"));
+        using var sourceFile = new TemporaryFile(sourcePath);
         var outputPath = TestDocument.CreateOutputPath();
+        using var outputFile = new TemporaryFile(outputPath);
+        VerifyUnfilledDatePlaceholderFixture(sourcePath);
+
         var value = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.FromHours(9));
-        try
+        using (var document = Document.Open(sourcePath, validate: true))
         {
-            using (var source = WordprocessingDocument.Open(sourcePath, false))
-            {
-                new OpenXmlValidator(FileFormatVersions.Office2007)
-                    .Validate(source, TestCancellation.Token).Should().BeEmpty();
-                var contentControl = source.RequiredDocument
-                    .Descendants<Wordprocessing.SdtElement>().Single();
-                contentControl.Descendants<Wordprocessing.SdtContentDate>()
-                    .Single().FullDate.Should().BeNull();
-                (contentControl.Descendants<Wordprocessing.ShowingPlaceholder>()
-                    .Single().Val?.Value ?? true).Should().BeTrue();
-                contentControl.Descendants<Wordprocessing.Text>()
-                    .Single().Text.Should().Be("日付を選択してください。");
-            }
-
-            using (var document = Document.Open(sourcePath, validate: true))
-            {
-                document.DatePickers["DeliveryDate"].SelectedDateTime = value;
-                document.SaveAs(outputPath);
-            }
-
-            using (var saved = Document.Open(outputPath, validate: true))
-            {
-                saved.DatePickers["DeliveryDate"].SelectedDateTime.Should().Be(value);
-                saved.DatePickers["DeliveryDate"].SelectedDateTime.Offset.Should().Be(value.Offset);
-            }
-
-            using var savedPackage = WordprocessingDocument.Open(outputPath, false);
-            // 日時の再取得だけでは、表示文字とプレースホルダー表示状態は分かりません。
-            // w:showingPlcHdrが有効ならw:sdtContentは案内文として解釈されるため、
-            // 保存した文字が入力内容として扱われる状態（要素なし、またはfalse）を確認します。
-            // https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.showingplaceholder
-            var savedContentControl = savedPackage.RequiredDocument
-                .Descendants<Wordprocessing.SdtElement>().Single();
-            savedContentControl.Descendants<Wordprocessing.Text>()
-                .Single().Text.Should().Be("2026/12/31");
-            savedContentControl.Descendants<Wordprocessing.ShowingPlaceholder>()
-                .Any(it => it.Val == null || it.Val.Value).Should().BeFalse();
+            document.DatePickers["DeliveryDate"].SelectedDateTime = value;
+            document.SaveAs(outputPath);
         }
-        finally
+
+        using (var saved = Document.Open(outputPath, validate: true))
         {
-            File.Delete(sourcePath);
-            File.Delete(outputPath);
+            var savedValue = saved.DatePickers["DeliveryDate"].SelectedDateTime;
+            savedValue.Should().Be(value);
+            savedValue.Offset.Should().Be(value.Offset);
         }
+
+        using var savedPackage = WordprocessingDocument.Open(outputPath, false);
+        // 日時の再取得だけでは、表示文字とプレースホルダー表示状態は分かりません。
+        var savedContentControl = savedPackage.RequiredDocument.Descendants<Wordprocessing.SdtElement>().Single();
+        savedContentControl.Descendants<Wordprocessing.Text>().Single().Text.Should().Be("2026/12/31");
+        savedContentControl.Descendants<Wordprocessing.ShowingPlaceholder>()
+            .Should().NotContain(it => it.Val == null || it.Val.Value);
+    }
+
+    /// <summary>固定文書がOffice 2007形式で有効な未入力欄であり、日付の案内を表示していることを確認します。</summary>
+    /// <param name="sourcePath">日付選択の案内文を持つ固定文書またはそのコピー。</param>
+    static void VerifyUnfilledDatePlaceholderFixture(string sourcePath)
+    {
+        using var source = WordprocessingDocument.Open(sourcePath, false);
+        new OpenXmlValidator(FileFormatVersions.Office2007)
+            .Validate(source, TestCancellation.Token).Should().BeEmpty();
+        var contentControl = source.RequiredDocument.Descendants<Wordprocessing.SdtElement>().Single();
+        contentControl.Descendants<Wordprocessing.SdtContentDate>().Single().FullDate.Should().BeNull();
+        (contentControl.Descendants<Wordprocessing.ShowingPlaceholder>()
+            .Single().Val?.Value ?? true).Should().BeTrue();
+        contentControl.Descendants<Wordprocessing.Text>().Single().Text.Should().Be("日付を選択してください。");
     }
 
     /// <summary>MM-YYYY書式に2026年12月を設定すると、保存した表示文字列が「12-2026」になることを確認します。</summary>
