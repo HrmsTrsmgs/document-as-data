@@ -170,11 +170,28 @@ sealed class DocumentObjectMapper
     internal void Replace(object? data, Type dataType)
     {
         var mappings = GetReplacementMappings(dataType);
+        Dictionary<PropertyInfo, object[]?>? repeatingValues = null;
+        if (!allowMissingTargets && repeatingSections is { } sections)
+        {
+            foreach (var (property, itemName, _) in mappings.Where(it => IsRepeatingSectionPropertyType(it.Property.PropertyType)))
+            {
+                var items = (IEnumerable?)property.GetValue(data);
+                var preparedItems = items?.Cast<object>().ToArray();
+                repeatingValues ??= [];
+                repeatingValues.Add(property, preparedItems);
+                if (preparedItems is not null)
+                {
+                    sections[itemName].ValidateRequiredTargets(preparedItems);
+                }
+            }
+        }
 
         foreach (var (property, itemName, write) in mappings)
         {
             // 未対応の型は検証済みで、nullの値も書き込み先へそのまま渡します。
-            write!(this, itemName, property.GetValue(data)!);
+            write!(this, itemName, repeatingValues is not null && repeatingValues.TryGetValue(property, out var value)
+                ? value!
+                : property.GetValue(data)!);
         }
     }
 

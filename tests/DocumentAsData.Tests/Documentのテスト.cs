@@ -811,6 +811,25 @@ public class Documentのテスト
             .Should().Equal("商品C");
     }
 
+    /// <summary>一括置換時に明細の書き込み先が欠けていれば、通常項目の元の値が保持されることを確認します。</summary>
+    [Fact]
+    public void Replaceは既定で明細の書き込み先が欠けていれば通常項目も変更しません()
+    {
+        using var stream = 通常項目と明細を持つ文書を用意する();
+        using var tested = Document.Open(stream);
+        var data =
+            new
+            {
+                CustomerName = "変更後の氏名",
+                Items = new[] { new { ItemName = "商品C", Code = "C001" } }
+            };
+
+        var replace = () => tested.Replace(data);
+
+        replace.Should().Throw<DocumentMappingException>().WithMessage("*Code*");
+        tested.ContentControls["CustomerName"].Text.Should().Be("文書全体の商品名");
+    }
+
     /// <summary>通常項目をCustomerName、明細項目をItemNameにした文書を用意します。</summary>
     /// <returns>編集可能な文書ストリームです。</returns>
     static MemoryStream 通常項目と明細を持つ文書を用意する()
