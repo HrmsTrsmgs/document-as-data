@@ -161,6 +161,71 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Text.Should().Be("変更後");
     }
 
+    /// <summary>結果の読み取りだけでは、設定済みのWord更新ロックを変えないことを確認します。</summary>
+    /// <param name="complex">複合形式を使う場合はtrue。</param>
+    /// <param name="locked">読み取る前に設定しておくロック状態。</param>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void 差し込み結果を読み取って保存しても更新ロックを維持します(bool complex, bool locked)
+    {
+        using var input = CreateMergeFieldWithLock(complex, locked);
+        using var document = Document.Open(input);
+        using var output = new MemoryStream();
+
+        document.MergeFields["CustomerName"].Text.Should().Be("株式会社○○");
+        document.SaveAs(output);
+
+        output.Position = 0;
+        using var saved = WordprocessingDocument.Open(output, false);
+        ReadMergeFieldLock(saved, complex).Should().Be(locked);
+    }
+
+    /// <summary>読み取り用文書に、確認する更新ロックの状態を設定します。</summary>
+    /// <param name="complex">複合形式を使う場合はtrue。</param>
+    /// <param name="locked">設定するロック状態。</param>
+    /// <returns>先頭から読み込めるDOCXストリーム。</returns>
+    static MemoryStream CreateMergeFieldWithLock(bool complex, bool locked)
+    {
+        using var input = TestDocument.CreateMemoryStream(complex ? DirtyComplexMergeFieldPath : DirtySimpleMergeFieldPath);
+        using (var package = WordprocessingDocument.Open(input, true))
+        {
+            if (complex)
+            {
+                ComplexFieldStart(package).FieldLock = locked;
+            }
+            else
+            {
+                CustomerNameSimpleField(package).FieldLock = locked;
+            }
+        }
+
+        return new(input.ToArray());
+    }
+
+    /// <summary>保存後の指定形式のフィールドから更新ロックを読み取ります。</summary>
+    /// <param name="package">読み直したDOCXパッケージ。</param>
+    /// <param name="complex">複合形式を調べる場合はtrue。</param>
+    /// <returns>Wordでの更新がロックされているかどうか。</returns>
+    static bool? ReadMergeFieldLock(WordprocessingDocument package, bool complex) =>
+        complex ? ComplexFieldStart(package).FieldLock?.Value : CustomerNameSimpleField(package).FieldLock?.Value;
+
+    /// <summary>複合フィールドのロックが記録される開始要素を取得します。</summary>
+    /// <param name="package">複合形式の固定文書。</param>
+    /// <returns>複合フィールドの開始要素。</returns>
+    static Wordprocessing.FieldChar ComplexFieldStart(WordprocessingDocument package) =>
+        package.RequiredDocument.Descendants<Wordprocessing.FieldChar>()
+            .Single(it => it.FieldCharType?.Value == Wordprocessing.FieldCharValues.Begin);
+
+    /// <summary>単純形式のCustomerNameフィールドを取得します。</summary>
+    /// <param name="package">単純形式の固定文書。</param>
+    /// <returns>CustomerNameの差し込みフィールド。</returns>
+    static Wordprocessing.SimpleField CustomerNameSimpleField(WordprocessingDocument package) =>
+        package.RequiredDocument.Descendants<Wordprocessing.SimpleField>()
+            .Single(it => it.Instruction?.Value?.Contains("CustomerName") == true);
+
     /// <summary>結果を変更した単純フィールドが、保存後に再計算を要求する状態から外れることを確認します。</summary>
     [Fact]
     public void Textプロパティは単純MERGEFIELDの結果を設定したとき古い結果の印を解除します()

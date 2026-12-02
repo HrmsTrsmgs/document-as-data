@@ -35,26 +35,13 @@ public class MergeField : DocumentItem, IDocumentTextItem
     /// </summary>
     /// <param name="document">MERGEFIELDが属する文書。</param>
     /// <param name="name">MERGEFIELDの名前。</param>
-    /// <param name="fieldStart">複合フィールドの開始要素。</param>
-    /// <param name="resultSeparator">命令部分と表示結果を区切る要素。</param>
-    /// <param name="fieldEnd">複合フィールドの終了要素。</param>
-    /// <param name="valueElements">MERGEFIELDの表示値を構成する文字列、タブ、改行要素。</param>
-    internal MergeField(
-        Document document,
-        string name,
-        Wordprocessing.FieldChar fieldStart,
-        Wordprocessing.FieldChar resultSeparator,
-        Wordprocessing.FieldChar fieldEnd,
-        IEnumerable<OpenXmlElement> valueElements)
+    /// <param name="field">読み取りを完了した複合フィールド。</param>
+    internal MergeField(Document document, string name, ComplexField field)
         : base(document)
     {
-        content = new ComplexFieldContent(
-            fieldStart,
-            resultSeparator,
-            fieldEnd,
-            valueElements);
+        content = new ComplexFieldContent(field);
         Name = name;
-        IsInRepeatingSection = fieldStart.IsInRepeatingSection;
+        IsInRepeatingSection = field.FieldStart.IsInRepeatingSection;
     }
 
     /// <summary>
@@ -163,20 +150,13 @@ public class MergeField : DocumentItem, IDocumentTextItem
         /// <summary>
         /// 複合フィールドの各構成要素から、値を読み書きする内部表現を作成します。
         /// </summary>
-        /// <param name="fieldStart">複合フィールドの開始要素。</param>
-        /// <param name="resultSeparator">命令部分と表示結果を区切る要素。</param>
-        /// <param name="fieldEnd">複合フィールドの終了要素。</param>
-        /// <param name="valueElements">表示値を構成する文字列、タブ、改行要素。</param>
-        internal ComplexFieldContent(
-            Wordprocessing.FieldChar fieldStart,
-            Wordprocessing.FieldChar resultSeparator,
-            Wordprocessing.FieldChar fieldEnd,
-            IEnumerable<OpenXmlElement> valueElements)
+        /// <param name="field">読み取り済みの構成要素。</param>
+        internal ComplexFieldContent(ComplexField field)
         {
-            this.fieldStart = fieldStart;
-            this.resultSeparator = resultSeparator;
-            this.fieldEnd = fieldEnd;
-            this.valueElements = [.. valueElements];
+            fieldStart = field.FieldStart;
+            resultSeparator = field.ResultSeparator;
+            fieldEnd = field.FieldEnd;
+            valueElements = [.. field.ResultElements];
         }
 
         /// <inheritdoc />

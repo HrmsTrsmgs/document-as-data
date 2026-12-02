@@ -16,15 +16,23 @@ static partial class WordTextValue
     /// <param name="elements">値を構成するOOXML要素。</param>
     /// <returns>タブをタブ文字、改行をCRLFで表した値。</returns>
     internal static string Read(IEnumerable<OpenXmlElement> elements) =>
-        string.Concat(
-            from element in elements
-            select element switch
-            {
-                Wordprocessing.Text text => text.Text,
-                Wordprocessing.TabChar => "\t",
-                Wordprocessing.Break => "\r\n",
-                _ => ""
-            });
+        string.Concat(elements.Select(ReadElement));
+
+    /// <summary>要素が文字列、タブ、改行のいずれかを表すか調べます。</summary>
+    /// <param name="element">表示結果の候補要素。</param>
+    /// <returns>表示文字列の一部である場合はtrue。</returns>
+    internal static bool IsValueElement(OpenXmlElement element) => ReadElement(element) is not null;
+
+    /// <summary>一つの要素を文字列に変換します。</summary>
+    /// <param name="element">表示結果を構成する要素。</param>
+    /// <returns>対応する文字列。表示値を持たない型の場合はnull。</returns>
+    static string? ReadElement(OpenXmlElement element) => element switch
+    {
+        Wordprocessing.Text text => text.Text,
+        Wordprocessing.TabChar => "\t",
+        Wordprocessing.Break => "\r\n",
+        _ => null
+    };
 
     /// <summary>
     /// 公開APIの文字列をWordが表示できる文字列、タブ、改行要素へ分解します。
