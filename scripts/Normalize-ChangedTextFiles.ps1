@@ -109,27 +109,21 @@ function Get-TextFilePolicy {
 function ConvertTo-NormalizedText {
     param([string]$Text)
 
-    $lines = $Text -split "\r\n|\n|\r"
-
-    while ($lines.Count -gt 0 -and $lines[$lines.Count - 1] -eq "") {
-        if ($lines.Count -eq 1) {
-            $lines = @()
+    $lines = @(
+        foreach ($line in ($Text -split "\r\n|\n|\r")) {
+            $line.TrimEnd()
         }
-        else {
-            $lines = $lines[0..($lines.Count - 2)]
-        }
+    )
+    $last = $lines.Count - 1
+    while ($last -ge 0 -and $lines[$last] -eq "") {
+        $last--
     }
 
-    if ($lines.Count -eq 0) {
+    if ($last -lt 0) {
         return ""
     }
 
-    $normalizedLines =
-        foreach ($line in $lines) {
-            $line.TrimEnd()
-        }
-
-    return ($normalizedLines -join "`r`n") + "`r`n"
+    return ($lines[0..$last] -join "`r`n") + "`r`n"
 }
 
 function Test-HasUtf8Bom {
