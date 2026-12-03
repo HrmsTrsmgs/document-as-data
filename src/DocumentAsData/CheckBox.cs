@@ -31,7 +31,7 @@ public class CheckBox : ContentControl
     /// チェックボックスがチェックされているかを取得または設定します。
     /// </summary>
     /// <remarks>
-    /// 設定時は状態に合わせて表示文字も更新します。チェック済みの表示文字の指定がなければ「☒」を使用します。
+    /// 設定時は表示文字も更新します。文書に記号の指定がなければ、チェック済みには「☒」、未チェックには「☐」を使います。
     /// </remarks>
     /// <exception cref="NotSupportedException">
     /// このContent Controlまたは親の繰り返しセクションがWordのXMLマッピングを使用している場合。
@@ -47,10 +47,16 @@ public class CheckBox : ContentControl
         set
         {
             EnsureNotDataBound();
-            CheckedValue.Val = value
-                ? Word2010.OnOffValues.One
-                : Word2010.OnOffValues.Zero;
-            DisplayText.Text = DisplayCharacter(value);
+            var properties = CheckBoxProperties;
+            var displayText = Element.SingleDisplayText;
+            var character = DisplayCharacter(properties, value);
+
+            var checkedElement = properties.Checked ??= new();
+            checkedElement.Val =
+                value
+                    ? Word2010.OnOffValues.One
+                    : Word2010.OnOffValues.Zero;
+            displayText.Text = character;
         }
     }
 
@@ -60,40 +66,19 @@ public class CheckBox : ContentControl
     Word2010.SdtContentCheckBox CheckBoxProperties =>
         Element.PropertyElements<Word2010.SdtContentCheckBox>().Single();
 
-    /// <summary>
-    /// このチェックボックスの状態を保持するOOXML要素を取得します。
-    /// </summary>
-    Word2010.Checked CheckedValue =>
-        CheckBoxProperties.Checked ?? throw new InvalidOperationException();
-
-    /// <summary>
-    /// Word上でチェックボックスを表示する文字列要素を取得します。
-    /// </summary>
-    Wordprocessing.Text DisplayText =>
-        Element.Descendants<Wordprocessing.Text>().Single();
-
-    /// <summary>
-    /// 指定したチェック状態に対して文書に設定された表示文字を取得します。
-    /// </summary>
-    /// <remarks>OOXMLのw14:checkedState/@w14:val省略時は、既定のU+2612（☒）を使用します。</remarks>
+    /// <summary>文書で指定した16進コードポイントを表示文字に変換します。省略時は既定の記号を使います。</summary>
+    /// <param name="properties">チェックボックスの表示設定。</param>
     /// <param name="isChecked">表示するチェック状態。</param>
-    /// <returns>チェック状態に対応する表示文字。</returns>
-    string DisplayCharacter(bool isChecked) =>
-        CharacterFromHexadecimal(
+    /// <returns>状態に対応する表示文字。</returns>
+    static string DisplayCharacter(Word2010.SdtContentCheckBox properties, bool isChecked)
+    {
+        var codePoint =
             isChecked
-                ? CheckBoxProperties.CheckedState?.Val?.Value ?? "2612"
-                : CheckBoxProperties.UncheckedState?.Val?.Value);
+                ? properties.CheckedState?.Val?.Value ?? "2612"
+                : properties.UncheckedState?.Val?.Value ?? "2610";
 
-    /// <summary>
-    /// OOXMLに16進数で保存されたUnicodeコードポイントを文字列へ変換します。
-    /// </summary>
-    /// <param name="value">16進数のUnicodeコードポイント。</param>
-    /// <returns>コードポイントが表す文字。</returns>
-    static string CharacterFromHexadecimal(string? value) =>
-        char.ConvertFromUtf32(
-            Convert.ToInt32(
-                value ?? throw new InvalidOperationException(),
-                16));
+        return char.ConvertFromUtf32(Convert.ToInt32(codePoint, 16));
+    }
 
     /// <summary>
     /// OOXMLのオン・オフ値がチェック済みを表すかを取得します。

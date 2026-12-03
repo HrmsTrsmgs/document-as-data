@@ -53,7 +53,13 @@ try {
         $env:DOCUMENTASDATA_TEST_MSBUILD = $null
     }
 
-    foreach ($projectName in @('DocumentAsData', 'DocumentAsData.CodeGeneration', 'DocumentAsData.Build', 'DocumentAsData.Package')) {
+    $expectedPackages = [ordered]@{
+        'DocumentAsData' = 'Marimo.DocumentAsData.Core'
+        'DocumentAsData.CodeGeneration' = 'Marimo.DocumentAsData.CodeGeneration'
+        'DocumentAsData.Build' = 'Marimo.DocumentAsData.Build'
+        'DocumentAsData.Package' = 'Marimo.DocumentAsData'
+    }
+    foreach ($projectName in $expectedPackages.Keys) {
         Invoke-DotNet @(
             'pack', "./src/$projectName/$projectName.csproj", '--no-build', '--no-restore',
             '--configuration', 'Release', '--disable-build-servers', '-p:TreatWarningsAsErrors=true',
@@ -62,7 +68,18 @@ try {
     }
 
     # 公開時に同じ成果物を選べるよう、ハッシュと検証対象コミットを添えます。
-    Get-ChildItem -LiteralPath $packageDirectory -Filter '*.nupkg' |
+    $packages = @(Get-ChildItem -LiteralPath $packageDirectory -File -Filter '*.nupkg')
+    foreach ($id in $expectedPackages.Values) {
+        $pattern = '^{0}\.\d' -f [regex]::Escape($id)
+        $matchesForId = @($packages | Where-Object Name -Match $pattern)
+        if ($matchesForId.Count -eq 0) { throw "パッケージ不足: $id" }
+        if ($matchesForId.Count -ne 1) { throw "パッケージが重複しています: $id" }
+    }
+    if ($packages.Count -ne $expectedPackages.Count) {
+        throw '予定外のパッケージが見つかりました。'
+    }
+
+    $packages |
         Sort-Object Name |
         ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash, $_.Name } |
         Set-Content -LiteralPath (Join-Path $runDirectory 'SHA256SUMS.txt') -Encoding utf8

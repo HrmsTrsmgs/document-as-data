@@ -35,26 +35,13 @@ public class MergeField : DocumentItem, IDocumentTextItem
     /// </summary>
     /// <param name="document">MERGEFIELDが属する文書。</param>
     /// <param name="name">MERGEFIELDの名前。</param>
-    /// <param name="fieldStart">複合フィールドの開始要素。</param>
-    /// <param name="resultSeparator">命令部分と表示結果を区切る要素。</param>
-    /// <param name="fieldEnd">複合フィールドの終了要素。</param>
-    /// <param name="valueElements">MERGEFIELDの表示値を構成する文字列、タブ、改行要素。</param>
-    internal MergeField(
-        Document document,
-        string name,
-        Wordprocessing.FieldChar fieldStart,
-        Wordprocessing.FieldChar resultSeparator,
-        Wordprocessing.FieldChar fieldEnd,
-        IEnumerable<OpenXmlElement> valueElements)
+    /// <param name="field">読み取りを完了した複合フィールド。</param>
+    internal MergeField(Document document, string name, ComplexField field)
         : base(document)
     {
-        content = new ComplexFieldContent(
-            fieldStart,
-            resultSeparator,
-            fieldEnd,
-            valueElements);
+        content = new ComplexFieldContent(field);
         Name = name;
-        IsInRepeatingSection = fieldStart.IsInRepeatingSection;
+        IsInRepeatingSection = field.FieldStart.IsInRepeatingSection;
     }
 
     /// <summary>
@@ -120,17 +107,49 @@ public class MergeField : DocumentItem, IDocumentTextItem
         /// <inheritdoc />
         internal override string Value
         {
-            get => WordTextValue.Read(simpleField.Descendants());
+            get => WordTextValue.Read(simpleField.Descendants().Where(OwnsResult));
             set
             {
-                simpleField.RemoveAllChildren();
-                simpleField.AppendChild(
-                    new Wordprocessing.Run(WordTextValue.CreateElements(value)));
+                RemoveOldResult();
+                simpleField.PrependChild(new Wordprocessing.Run(WordTextValue.CreateElements(value)));
                 // 古い結果の印を解除し、Wordの更新で値が戻らないようにします。
                 simpleField.Dirty = null;
                 simpleField.FieldLock = true;
             }
         }
+
+        /// <summary>別の入力欄とその親要素を保存し、古いフィールド結果を除去します。</summary>
+        void RemoveOldResult()
+        {
+            foreach (var child in simpleField.ChildElements.ToArray())
+            {
+                if (child is Wordprocessing.SdtRun)
+                {
+                    continue;
+                }
+
+                if (!child.Descendants<Wordprocessing.SdtRun>().Any())
+                {
+                    child.Remove();
+                    continue;
+                }
+
+                foreach (var valueElement in
+                    child.Descendants().Where(it => WordTextValue.IsValueElement(it) && OwnsResult(it)).ToArray())
+                {
+                    valueElement.Remove();
+                }
+            }
+        }
+
+        /// <summary>要素とこのフィールドの間に別の入力欄がある場合は、その欄の結果として扱います。</summary>
+        /// <param name="element">フィールド結果の候補要素。</param>
+        /// <returns>このフィールドの結果を構成する要素の場合はtrue。</returns>
+        bool OwnsResult(OpenXmlElement element) =>
+            !element.Ancestors()
+                .TakeWhile(it => it != simpleField)
+                .OfType<Wordprocessing.SdtRun>()
+                .Any();
     }
 
     /// <summary>
@@ -163,20 +182,13 @@ public class MergeField : DocumentItem, IDocumentTextItem
         /// <summary>
         /// 複合フィールドの各構成要素から、値を読み書きする内部表現を作成します。
         /// </summary>
-        /// <param name="fieldStart">複合フィールドの開始要素。</param>
-        /// <param name="resultSeparator">命令部分と表示結果を区切る要素。</param>
-        /// <param name="fieldEnd">複合フィールドの終了要素。</param>
-        /// <param name="valueElements">表示値を構成する文字列、タブ、改行要素。</param>
-        internal ComplexFieldContent(
-            Wordprocessing.FieldChar fieldStart,
-            Wordprocessing.FieldChar resultSeparator,
-            Wordprocessing.FieldChar fieldEnd,
-            IEnumerable<OpenXmlElement> valueElements)
+        /// <param name="field">読み取り済みの構成要素。</param>
+        internal ComplexFieldContent(ComplexField field)
         {
-            this.fieldStart = fieldStart;
-            this.resultSeparator = resultSeparator;
-            this.fieldEnd = fieldEnd;
-            this.valueElements = [.. valueElements];
+            fieldStart = field.FieldStart;
+            resultSeparator = field.ResultSeparator;
+            fieldEnd = field.FieldEnd;
+            valueElements = [.. field.ResultElements];
         }
 
         /// <inheritdoc />
@@ -201,18 +213,21 @@ public class MergeField : DocumentItem, IDocumentTextItem
                 throw new InvalidOperationException();
             }
 
-            var resultSeparatorRun = resultSeparator.Parent ??
-                throw new InvalidOperationException();
-            var fieldEndRun = fieldEnd.Parent ??
-                throw new InvalidOperationException();
+            var resultSeparatorRun =
+                resultSeparator.Parent ??
+                    throw new InvalidOperationException();
+            var fieldEndRun =
+                fieldEnd.Parent ??
+                    throw new InvalidOperationException();
             if (resultSeparatorRun.Parent != fieldEndRun.Parent)
             {
                 throw new InvalidOperationException();
             }
 
-            var newValueElements = WordTextValue.CreateElements(value)
-                .DefaultIfEmpty(new Wordprocessing.Text())
-                .ToArray();
+            var newValueElements =
+                WordTextValue.CreateElements(value)
+                    .DefaultIfEmpty(new Wordprocessing.Text())
+                    .ToArray();
             if (resultSeparatorRun == fieldEndRun)
             {
                 ReplaceResultWithinRun(newValueElements);

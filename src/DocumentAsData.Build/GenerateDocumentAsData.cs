@@ -41,12 +41,16 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
     {
         try
         {
-            GeneratedFiles =
-            [
-                .. from documentFile in DocumentFiles
-                   from generatedFile in Generate(documentFile)
-                   select generatedFile
-            ];
+            var generatedFiles = new List<ITaskItem>();
+            foreach (var documentFile in DocumentFiles)
+            {
+                if (GenerateIfValid(documentFile) is { } generatedFile)
+                {
+                    generatedFiles.Add(generatedFile);
+                }
+            }
+
+            GeneratedFiles = [.. generatedFiles];
 
             return !Log.HasLoggedErrors;
         }
@@ -65,16 +69,17 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
     /// 一つのWord文書を診断し、エラーがなければC#ソースを生成します。
     /// </summary>
     /// <param name="documentFile">コード生成対象のWord文書。</param>
-    /// <returns>生成したC#ソースファイルを表すMSBuild項目。診断エラーがある場合は空です。</returns>
-    IEnumerable<ITaskItem> Generate(ITaskItem documentFile)
+    /// <returns>生成したC#ソースファイルを表すMSBuild項目。診断エラーがある場合は<c>null</c>です。</returns>
+    TaskItem? GenerateIfValid(ITaskItem documentFile)
     {
         var documentFilePath = Path.GetFullPath(documentFile.ItemSpec);
         var generatedFilePath = Path.ChangeExtension(documentFilePath, GeneratedFileSuffix);
-        var options = new CodeGenerationOptions
-        {
-            NameMappings = LoadNameMappings(documentFilePath),
-            Namespace = RootNamespace
-        };
+        var options =
+            new CodeGenerationOptions
+            {
+                NameMappings = LoadNameMappings(documentFilePath),
+                Namespace = RootNamespace
+            };
 
         string source;
         using (var document = Document.Open(documentFilePath))
@@ -91,7 +96,7 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
 
             if (Log.HasLoggedErrors)
             {
-                yield break;
+                return null;
             }
 
             source = DocumentWrapperComponents.SourceFile(documentFilePath, options, document);
@@ -104,7 +109,7 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
             "DependentUpon",
             Path.GetFileName(documentFilePath));
         generatedFile.SetMetadata("DesignTimeSharedInput", "true");
-        yield return generatedFile;
+        return generatedFile;
     }
 
     /// <summary>
@@ -182,9 +187,10 @@ public sealed partial class GenerateDocumentAsData : Microsoft.Build.Utilities.T
             return sameDirectoryDictionaryPath;
         }
 
-        var projectDirectoryDictionaryPath = Path.Combine(
-            ProjectDirectory,
-            Path.GetFileName(sameDirectoryDictionaryPath));
+        var projectDirectoryDictionaryPath =
+            Path.Combine(
+                ProjectDirectory,
+                Path.GetFileName(sameDirectoryDictionaryPath));
 
         return File.Exists(projectDirectoryDictionaryPath)
             ? projectDirectoryDictionaryPath

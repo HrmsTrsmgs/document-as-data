@@ -96,7 +96,7 @@ static partial class DocumentWrapperComponents
                 /// <summary>
                 /// 生成元の文書にあったMERGEFIELD、文字列Content Control、CheckBox、DatePickerが存在することを検証します。
                 /// 文字列項目は同名のMERGEFIELDと文字列Content Controlを読み取り先として認めます。
-                /// 繰り返しセクション自体と、その中の文字列Content Controlも検証します。
+                /// 繰り返しセクション自体と、各明細にある4種類の必須項目も検証します。
                 /// 文書の生成、返却、解放は呼び出し元のOpenで行います。
                 /// </summary>
                 /// <exception cref="DocumentMappingException">
@@ -111,7 +111,7 @@ static partial class DocumentWrapperComponents
                     }
 
             {{RequiredItemsValidation(
-                [.. from section in document.RepeatingSections select section.Tag],
+                [.. document.RepeatingSections.Select(it => it.Tag)],
                 "RepeatingSections.Select(it => it.Tag)",
                 "繰り返しセクション",
                 null)}}
@@ -138,14 +138,43 @@ static partial class DocumentWrapperComponents
         /// 必須の名前を、文書直下または明細内の対応する項目と照合する検査を生成します。
         /// 文字列項目はMERGEFIELDと文字列Content Controlの両方に照合します。
         /// </summary>
-        static IEnumerable<string> ItemValidationBlocks(IEnumerable<ItemGroup> groups, bool isDetail) =>
-            from itemGroup in groups
-            let target = ValidationTarget(itemGroup.Kind, isDetail)
-            select RequiredItemsValidation(
-                [.. itemGroup.Names],
-                target.NamesExpression,
-                target.ItemKindLabel,
-                isDetail ? null : TopLevelItemNames);
+        static IEnumerable<string> ItemValidationBlocks(IEnumerable<ItemGroup> groups, bool isDetail)
+        {
+            var requiredGroups =
+                (from itemGroup in groups
+                 let requiredNames = itemGroup.Names.ToArray()
+                 where requiredNames.Length > 0
+                 select (itemGroup.Kind, RequiredNames: requiredNames)).ToArray();
+            var reuseTextNames = requiredGroups.Count(it => IsTextItem(it.Kind)) > 1;
+            var textNamesVariable = isDetail ? "detailTextNames" : "documentTextNames";
+            var textNamesDeclared = false;
+
+            foreach (var (kind, requiredNames) in requiredGroups)
+            {
+                var (actualNames, label) = ValidationTarget(kind, isDetail);
+                if (reuseTextNames && IsTextItem(kind))
+                {
+                    if (!textNamesDeclared)
+                    {
+                        yield return $"        string[] {textNamesVariable} = {actualNames};";
+                        textNamesDeclared = true;
+                    }
+
+                    actualNames = textNamesVariable;
+                }
+
+                yield return RequiredItemsValidation(
+                    requiredNames,
+                    actualNames,
+                    label,
+                    isDetail ? null : TopLevelItemNames);
+            }
+        }
+
+        /// <summary>同じ名前なら相互に代用できる文字列項目か確認します。</summary>
+        /// <param name="kind">必須項目の種類。</param>
+        /// <returns>文字列項目のいずれかならtrue。</returns>
+        static bool IsTextItem(ItemKind kind) => kind is ItemKind.MergeField or ItemKind.TextContentControl;
 
         /// <summary>
         /// 開いた文書での照合先と、不足時の例外メッセージに表示する種類名を取得します。

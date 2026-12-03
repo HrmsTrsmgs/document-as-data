@@ -1,38 +1,16 @@
 ﻿using AwesomeAssertions;
+using Marimo.DocumentAsData.Test.TestDocuments;
 
 namespace Marimo.DocumentAsData.Test;
 
 /// <summary>単純・複合形式のMERGEFIELDを文書順に列挙し、フィールド命令から名前を識別して検索する契約を検証します。</summary>
 public class MergeFieldCollectionのテスト
 {
-    /// <summary>CustomerNameとAddressを単純形式で配置した文書のパスです。</summary>
-    static readonly string TestFilePath =
-        Path.Combine("TestData", "単純形式のMERGEFIELD.docx");
-    /// <summary>CustomerNameを複数配置し、名前から一意に選べない文書のパスです。</summary>
-    static readonly string DuplicateMergeFieldsPath =
-        Path.Combine("TestData", "同名のMERGEFIELD.docx");
-    /// <summary>名前を引用符で囲み、MERGEFORMATを付けた複合フィールドの文書のパスです。</summary>
-    static readonly string StandardComplexMergeFieldPath =
-        Path.Combine(
-            "TestData",
-            "Word標準の書式維持スイッチを持つ複合MERGEFIELD.docx");
-    /// <summary>引用符のない名前の後にMERGEFORMATが続く複合フィールドの文書のパスです。</summary>
-    static readonly string UnquotedComplexMergeFieldPath =
-        Path.Combine(
-            "TestData",
-            "引用符なしの書式維持スイッチを持つ複合MERGEFIELD.docx");
-    /// <summary>CustomerNameとAddressを複合形式で順番に配置した文書のパスです。</summary>
-    static readonly string MultipleComplexMergeFieldsPath =
-        Path.Combine("TestData", "複数の複合MERGEFIELD.docx");
-    /// <summary>差し込み項目と区別するためのDATEフィールドを持つ文書のパスです。</summary>
-    static readonly string DateFieldPath =
-        Path.Combine("TestData", "DATEフィールド.docx");
-
     /// <summary>単純形式の文書からCustomerName、Addressの順に名前を取得できることを確認します。</summary>
     [Fact]
     public void MergeFieldsは文書内のMERGEFIELDを列挙します()
     {
-        using var document = Document.Open(TestFilePath);
+        using var document = Arrange();
 
         document.MergeFields
             .Select(it => it.Name)
@@ -43,7 +21,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsは引用符を含む名前を読み取ります()
     {
-        using var document = Document.Open(@"TestData\名前に引用符を含むMERGEFIELD.docx", true);
+        using var document = TestDocument.ArrangeDocument("名前に引用符を含むMERGEFIELD.docx", true);
 
         // w:instrTextの命令は MERGEFIELD "Customer\"Name" です。
         // 名前を囲む引用符と、バックスラッシュでエスケープした名前中の引用符を区別します。
@@ -54,7 +32,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsは名前からMERGEFIELDを取得します()
     {
-        using var document = Document.Open(TestFilePath);
+        using var document = Arrange();
 
         document.MergeFields["CustomerName"].Name.Should().Be("CustomerName");
     }
@@ -63,12 +41,13 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsは列挙と名前検索で同じMERGEFIELDを返します()
     {
-        using var document = Document.Open(TestFilePath);
-        var enumerated = (
-            from field in document.MergeFields
-            where field.Name == "CustomerName"
-            select field
-        ).Single();
+        using var document = Arrange();
+        var enumerated =
+            (
+                from field in document.MergeFields
+                where field.Name == "CustomerName"
+                select field
+            ).Single();
 
         document.MergeFields["CustomerName"].Should().BeSameAs(enumerated);
     }
@@ -77,7 +56,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsは存在しない名前を指定した場合に失敗します()
     {
-        using var document = Document.Open(TestFilePath);
+        using var document = Arrange();
 
         var action = () => _ = document.MergeFields["not_found"];
 
@@ -88,7 +67,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsは同名のMERGEFIELDが複数存在する場合に失敗します()
     {
-        using var document = Document.Open(DuplicateMergeFieldsPath);
+        using var document = TestDocument.ArrangeDocument("同名のMERGEFIELD.docx");
 
         var action = () => _ = document.MergeFields["CustomerName"];
 
@@ -99,7 +78,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsはMERGEFORMATスイッチをMERGEFIELD名に含めません()
     {
-        using var document = Document.Open(StandardComplexMergeFieldPath);
+        using var document = TestDocument.ArrangeDocument("Word標準の書式維持スイッチを持つ複合MERGEFIELD.docx");
 
         // 複合フィールドは、w:fldCharのbegin、w:instrText、separate、
         // 表示結果、endという要素列で保存されます。この固定データの
@@ -114,7 +93,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsは引用符なしの名前にMERGEFORMATスイッチを含めません()
     {
-        using var document = Document.Open(UnquotedComplexMergeFieldPath);
+        using var document = TestDocument.ArrangeDocument("引用符なしの書式維持スイッチを持つ複合MERGEFIELD.docx");
 
         // MERGEFIELD名は引用符なしでも保存できます。固定データの
         // w:instrTextは次の命令を保持しています。
@@ -128,7 +107,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsは複数の複合MERGEFIELDを文書内の順序で列挙します()
     {
-        using var document = Document.Open(MultipleComplexMergeFieldsPath);
+        using var document = TestDocument.ArrangeDocument("複数の複合MERGEFIELD.docx");
 
         // 固定データには、begin、instrText、separate、表示結果、endの
         // 要素列で構成された複合MERGEFIELDが二つ続けて保存されています。
@@ -145,7 +124,7 @@ public class MergeFieldCollectionのテスト
     [Fact]
     public void MergeFieldsはDATEフィールドを列挙しません()
     {
-        using var document = Document.Open(DateFieldPath);
+        using var document = TestDocument.ArrangeDocument("DATEフィールド.docx");
 
         // 固定データには、MERGEFIELDと同じくbegin、instrText、
         // separate、表示結果、endの要素列で構成されたDATEフィールドが
@@ -156,4 +135,8 @@ public class MergeFieldCollectionのテスト
         // 確認します。
         document.MergeFields.Should().BeEmpty();
     }
+
+    /// <summary>CustomerNameとAddressを文書順に配置した、単純形式の既定文書を開きます。</summary>
+    /// <returns>呼び出し側が使用後に閉じる文書。</returns>
+    static Document Arrange() => TestDocument.ArrangeDocument("単純形式のMERGEFIELD.docx");
 }
