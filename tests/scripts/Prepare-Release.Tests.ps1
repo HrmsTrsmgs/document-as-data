@@ -21,7 +21,7 @@ function Get-VisualStudioTestFilter([string]$ReleaseScript, [string]$MSBuildPath
     throw 'Visual Studio validation was not invoked.'
 }
 
-function Assert-ReleasePackageInventory([string]$ReleaseScript, [string]$RepositoryPath, [string]$Scenario, [string]$ExpectedError) {
+function Invoke-ReleaseWithPackageInventory([string]$ReleaseScript, [string]$Scenario) {
     $LASTEXITCODE = 0
     function dotnet {
         if ($args[0] -eq '--version') { return '11.0.100' }
@@ -45,18 +45,21 @@ function Assert-ReleasePackageInventory([string]$ReleaseScript, [string]$Reposit
         if ($args -contains 'rev-parse') { return 'test-commit' }
     }
 
-    $artifacts = Join-Path $RepositoryPath 'artifacts/release'
-    $previousRuns = @(Get-ChildItem -LiteralPath $artifacts -Directory -ErrorAction SilentlyContinue).Name
+    & $ReleaseScript
+}
+
+function Assert-ReleasePackageInventory([string]$ReleaseScript, [string]$RepositoryPath, [string]$Scenario, [string]$ExpectedError) {
+    $before = Arrange-ForReleasePackageInventory $RepositoryPath
     $failed = $false
     try {
-        & $ReleaseScript
+        Invoke-ReleaseWithPackageInventory $ReleaseScript $Scenario
     }
     catch {
         if (-not $ExpectedError -or -not $_.Exception.Message.StartsWith($ExpectedError)) { throw }
         $failed = $true
     }
 
-    $run = Get-ChildItem -LiteralPath $artifacts -Directory | Where-Object Name -NotIn $previousRuns
+    $run = Get-ChildItem -LiteralPath $before.Artifacts -Directory | Where-Object Name -NotIn $before.RunNames
     $verification = Join-Path $run.FullName 'VERIFICATION.md'
     $checksums = Join-Path $run.FullName 'SHA256SUMS.txt'
     if ($ExpectedError) {
@@ -69,13 +72,21 @@ function Assert-ReleasePackageInventory([string]$ReleaseScript, [string]$Reposit
     }
 }
 
+function Arrange-ForReleasePackageInventory([string]$RepositoryPath) {
+    $artifacts = Join-Path $RepositoryPath 'artifacts/release'
+    [PSCustomObject]@{
+        Artifacts = $artifacts
+        RunNames = @(Get-ChildItem -LiteralPath $artifacts -Directory -ErrorAction SilentlyContinue).Name
+    }
+}
+
 function Get-SelectedTests([string[]]$Filter) {
     $project = Join-Path $PSScriptRoot '../DocumentAsData.CodeGeneration.Tests'
     $output = @(& dotnet test --project $project --configuration Release --no-build --list-tests -- --filter-method @Filter 2>&1)
     if ($LASTEXITCODE -ne 0) { throw "MTP discovery failed: $output" }
     @($output | Where-Object { $_ -match '^\s+Marimo\.DocumentAsData\.' } | ForEach-Object { $_.Trim() })
 }
-function New-ReleaseTestInputs([string]$RepositoryPath, [string]$ScriptPath) {
+function Arrange-ReleaseTestInputs([string]$RepositoryPath, [string]$ScriptPath) {
     $scripts = [IO.Directory]::CreateDirectory((Join-Path $RepositoryPath 'scripts'))
     $releaseScript = Copy-Item -LiteralPath $ScriptPath -Destination $scripts.FullName -PassThru
     $visualStudioMSBuild = Join-Path $RepositoryPath 'MSBuild.exe'
@@ -85,7 +96,7 @@ function New-ReleaseTestInputs([string]$RepositoryPath, [string]$ScriptPath) {
 
 $fixture = [IO.Directory]::CreateTempSubdirectory('document-release-test-')
 try {
-    $inputs = New-ReleaseTestInputs $fixture.FullName $scriptPath
+    $inputs = Arrange-ReleaseTestInputs $fixture.FullName $scriptPath
 
     Assert-ReleasePackageInventory $inputs.Script $fixture.FullName 'Missing' 'パッケージ不足'
     Assert-ReleasePackageInventory $inputs.Script $fixture.FullName 'Duplicate' 'パッケージが重複'

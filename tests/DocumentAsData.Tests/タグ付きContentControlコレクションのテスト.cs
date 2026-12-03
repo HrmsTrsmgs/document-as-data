@@ -1,4 +1,5 @@
 ﻿using AwesomeAssertions;
+using Marimo.DocumentAsData.Test.TestDocuments;
 
 namespace Marimo.DocumentAsData.Test;
 
@@ -13,9 +14,9 @@ public class タグ付きContentControlコレクションのテスト
     [InlineData("DatePickers", "日付選択のContent Control.docx")]
     public void 対象の欄を一件列挙できます(string collection, string fileName)
     {
-        using var document = OpenFixture(fileName);
+        using var document = TestDocument.ArrangeDocument(fileName, validate: true);
 
-        OpenCollection(document, collection).Items.Should().ContainSingle();
+        ArrangeCollection(document, collection).Items.Should().ContainSingle();
     }
 
     /// <summary>Tagで検索すると、そのTagを持つ欄が見つかります。</summary>
@@ -27,9 +28,9 @@ public class タグ付きContentControlコレクションのテスト
     [InlineData("DatePickers", "日付選択のContent Control.docx", "DeliveryDate")]
     public void Tagから対象の欄を検索できます(string collection, string fileName, string tag)
     {
-        using var document = OpenFixture(fileName);
+        using var document = TestDocument.ArrangeDocument(fileName, validate: true);
 
-        OpenCollection(document, collection).Find(tag).Tag.Should().Be(tag);
+        ArrangeCollection(document, collection).Find(tag).Tag.Should().Be(tag);
     }
 
     /// <summary>列挙した欄と、Tagで検索した欄は同じインスタンスです。</summary>
@@ -41,8 +42,8 @@ public class タグ付きContentControlコレクションのテスト
     [InlineData("DatePickers", "日付選択のContent Control.docx", "DeliveryDate")]
     public void 列挙とTag検索で同じ欄を返します(string collection, string fileName, string tag)
     {
-        using var document = OpenFixture(fileName);
-        var (items, find) = OpenCollection(document, collection);
+        using var document = TestDocument.ArrangeDocument(fileName, validate: true);
+        var (items, find) = ArrangeCollection(document, collection);
 
         find(tag).Should().BeSameAs(items.Single());
     }
@@ -54,8 +55,8 @@ public class タグ付きContentControlコレクションのテスト
     [InlineData("DatePickers")]
     public void 存在しないTagの検索に失敗します(string collection)
     {
-        using var document = OpenFixture("空の文書.docx");
-        var (_, find) = OpenCollection(document, collection);
+        using var document = TestDocument.ArrangeDocument("空の文書.docx", validate: true);
+        var (_, find) = ArrangeCollection(document, collection);
 
         var action = () => find("not_found");
 
@@ -71,8 +72,8 @@ public class タグ付きContentControlコレクションのテスト
     [InlineData("DatePickers", "同じTagの日付選択Content Control.docx", "DeliveryDate")]
     public void 同じTagの欄が複数あると検索に失敗します(string collection, string fileName, string tag)
     {
-        using var document = OpenFixture(fileName);
-        var (_, find) = OpenCollection(document, collection);
+        using var document = TestDocument.ArrangeDocument(fileName, validate: true);
+        var (_, find) = ArrangeCollection(document, collection);
 
         var action = () => find(tag);
 
@@ -88,22 +89,16 @@ public class タグ付きContentControlコレクションのテスト
     [InlineData("DatePickers", "Tagなしを含む日付選択Content Control.docx", "DeliveryDate")]
     public void Tagのない欄は列挙しません(string collection, string fileName, string tag)
     {
-        using var document = OpenFixture(fileName);
+        using var document = TestDocument.ArrangeDocument(fileName, validate: true);
 
-        OpenCollection(document, collection).Items.Single().Tag.Should().Be(tag);
+        ArrangeCollection(document, collection).Items.Single().Tag.Should().Be(tag);
     }
-
-    /// <summary>テストごとに固定文書を検証付きで開きます。</summary>
-    /// <param name="fileName">固定文書のファイル名。</param>
-    /// <returns>呼び出し側が使用後に閉じる文書。</returns>
-    static Document OpenFixture(string fileName) =>
-        Document.Open(Path.Combine("TestData", fileName), validate: true);
 
     /// <summary>指定した公開コレクションで列挙とインデクサーの検索を実行できるようにします。</summary>
     /// <param name="document">固定文書を開いた文書。</param>
     /// <param name="name">検証する公開コレクション名。</param>
     /// <returns>列挙する項目と、同じコレクションからTagを検索する操作。</returns>
-    static (IEnumerable<ContentControl> Items, Func<string, ContentControl> Find) OpenCollection(
+    static (IEnumerable<ContentControl> Items, Func<string, ContentControl> Find) ArrangeCollection(
         Document document,
         string name) =>
         name switch

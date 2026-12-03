@@ -11,9 +11,12 @@ namespace Marimo.DocumentAsData.Test;
 /// <summary>チェックボックスの識別情報と、保存された状態・表示記号の読み書きを検証します。</summary>
 public class CheckBoxのテスト
 {
+    /// <summary>未チェックのAgreementを持つ既定の固定文書名です。</summary>
+    const string DefaultCheckBoxFileName = "チェックボックスのContent Control.docx";
+
     /// <summary>未チェックのAgreementを持つ固定文書のパスです。</summary>
     static readonly string CheckBoxContentControlPath =
-        Path.Combine("TestData", "チェックボックスのContent Control.docx");
+        Path.Combine("TestData", DefaultCheckBoxFileName);
     /// <summary>チェック済みの状態を読み取るための固定文書のパスです。</summary>
     static readonly string CheckedCheckBoxPath =
         Path.Combine("TestData", "チェック済みのチェックボックス.docx");
@@ -25,7 +28,7 @@ public class CheckBoxのテスト
     [Fact]
     public void Documentプロパティはチェックボックスが属する文書を取得します()
     {
-        using var document = Document.Open(CheckBoxContentControlPath, validate: true);
+        using var document = ArrangeCheckBoxDocument();
 
         document.CheckBoxes.Single().Document.Should().BeSameAs(document);
     }
@@ -34,7 +37,7 @@ public class CheckBoxのテスト
     [Fact]
     public void TagプロパティはチェックボックスのTagを取得します()
     {
-        using var document = Document.Open(CheckBoxContentControlPath, validate: true);
+        using var document = ArrangeCheckBoxDocument();
 
         document.CheckBoxes.Single().Tag.Should().Be("Agreement");
     }
@@ -43,7 +46,7 @@ public class CheckBoxのテスト
     [Fact]
     public void ToStringは種類と引用符で囲んだTagを返します()
     {
-        using var document = Document.Open(CheckBoxContentControlPath, validate: true);
+        using var document = ArrangeCheckBoxDocument();
 
         document.CheckBoxes.Single().ToString().Should().Be(
             "CheckBox { Tag = \"Agreement\" }");
@@ -53,8 +56,8 @@ public class CheckBoxのテスト
     [Fact]
     public void IsCheckedプロパティはチェック状態を取得します()
     {
-        using var uncheckedDocument = Document.Open(CheckBoxContentControlPath, validate: true);
-        using var checkedDocument = Document.Open(CheckedCheckBoxPath, validate: true);
+        using var uncheckedDocument = ArrangeCheckBoxDocument();
+        using var checkedDocument = ArrangeCheckBoxDocument("チェック済みのチェックボックス.docx");
 
         uncheckedDocument.CheckBoxes.Single().IsChecked.Should().BeFalse();
         checkedDocument.CheckBoxes.Single().IsChecked.Should().BeTrue();
@@ -65,10 +68,7 @@ public class CheckBoxのテスト
     public void チェック状態要素が省略されたチェックボックスは未チェックです()
     {
         // w14:checkbox内のw14:checkedを省略し、表示文字には未チェックの☐を保持しています。
-        var filePath = Path.Combine("TestData", "チェック状態要素を省略したチェックボックス.docx");
-        VerifyOffice2010Fixture(filePath);
-
-        using var document = Document.Open(filePath, true);
+        using var document = ArrangeOffice2010Document("チェック状態要素を省略したチェックボックス.docx");
 
         document.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
     }
@@ -79,7 +79,7 @@ public class CheckBoxのテスト
     {
         var filePath = Path.Combine("TestData", "チェック状態要素を省略したチェックボックス.docx");
         using var document = Document.Open(filePath, validate: true);
-        using var output = new MemoryStream();
+        using var output = TestDocument.ArrangeOutputStream();
 
         document.CheckBoxes["Agreement"].IsChecked = true;
         document.SaveAs(output);
@@ -102,10 +102,7 @@ public class CheckBoxのテスト
     public void チェック状態要素の値属性が省略されたチェックボックスはチェック済みです()
     {
         // w14:checkedは存在し、w14:valだけを省略しています。表示文字はチェック済みの☒です。
-        var filePath = Path.Combine("TestData", "チェック状態の値属性を省略したチェックボックス.docx");
-        VerifyOffice2010Fixture(filePath);
-
-        using var document = Document.Open(filePath, true);
+        using var document = ArrangeOffice2010Document("チェック状態の値属性を省略したチェックボックス.docx");
 
         document.CheckBoxes["Agreement"].IsChecked.Should().BeTrue();
     }
@@ -127,10 +124,11 @@ public class CheckBoxのテスト
     [Fact]
     public void IsCheckedプロパティはチェック状態を設定します()
     {
-        var filePath =
-            TestDocument.CreateTemporaryCopy(CheckBoxContentControlPath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath, true);
+        using var input =
+            TestDocument.ArrangeOpenedCopy(
+                CheckBoxContentControlPath,
+                out var document,
+                validate: true);
         var tested = document.CheckBoxes.Single();
 
         tested.IsChecked = true;
@@ -147,29 +145,26 @@ public class CheckBoxのテスト
         // 既存の未チェック文書からw14:checkedStateのw14:valだけを省略した固定DOCXです。
         // CheckedStateの仕様ではvalは省略可能で、チェック済みの既定文字はU+2612です。
         // https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.office2010.word.checkedstate
-        var sourcePath =
-            TestDocument.CreateTemporaryCopy(
-                Path.Combine("TestData", "チェック済み表示記号の値属性を省略したチェックボックス.docx"));
-        using var sourceFile = new TemporaryFile(sourcePath);
-        var outputPath = TestDocument.CreateOutputPath();
-        using var outputFile = new TemporaryFile(outputPath);
+        using var files = ArrangeForチェック済み表示記号の値属性が省略されていてもチェック状態と既定の表示文字を設定します();
+        files.Input.CheckBoxes["Agreement"].IsChecked = true;
 
-        VerifyOffice2010Fixture(sourcePath);
+        files.Input.CheckBoxes["Agreement"].IsChecked.Should().BeTrue();
+        files.SaveAndCloseInput();
 
-        using (var document = Document.Open(sourcePath, true))
-        {
-            document.CheckBoxes["Agreement"].IsChecked = true;
-
-            document.CheckBoxes["Agreement"].IsChecked.Should().BeTrue();
-            document.SaveAs(outputPath);
-        }
-
-        using var saved = WordprocessingDocument.Open(outputPath, false);
+        using var saved = WordprocessingDocument.Open(files.OutputPath, false);
         // 状態のw14:checkedと表示文字のw:tは別なので、保存後の文字も確認します。
         saved.RequiredDocument
             .Descendants<Wordprocessing.Text>()
             .Single().Text.Should().Be("☒");
     }
+
+    /// <summary>表示記号の値属性を省略したチェックボックス文書のコピーを検査し、保存先を用意します。</summary>
+    /// <returns>入力文書と入出力のファイルを所有する準備結果。</returns>
+    static TestDocument.FileSave ArrangeForチェック済み表示記号の値属性が省略されていてもチェック状態と既定の表示文字を設定します() =>
+        TestDocument.ArrangeFileSave(
+            Path.Combine("TestData", "チェック済み表示記号の値属性を省略したチェックボックス.docx"),
+            validate: true,
+            verifyInput: VerifyOffice2010Fixture);
 
     /// <summary>チェックを外したときに、文書の指定または既定の未チェック記号を使うことを確認します。</summary>
     /// <param name="symbol">未チェック記号の指定方法。</param>
@@ -180,30 +175,28 @@ public class CheckBoxのテスト
     [InlineData("明示", "□")]
     public void チェックを外すと未チェックの状態と表示記号を保存できます(string symbol, string expectedText)
     {
-        using var input = CreateCheckedFixture(symbol);
-        using var document = Document.Open(input, validate: true);
-        using var output = new MemoryStream();
+        using var streams = ArrangeForチェックを外すと未チェックの状態と表示記号を保存できます(symbol);
 
-        document.CheckBoxes["Agreement"].IsChecked = false;
-        document.SaveAs(output);
+        streams.Input.CheckBoxes["Agreement"].IsChecked = false;
+        streams.Input.SaveAs(streams.Output);
 
-        output.Position = 0;
-        using (var saved = Document.Open(output, validate: true))
+        streams.Output.Position = 0;
+        using (var saved = Document.Open(streams.Output, validate: true))
         {
             saved.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
         }
 
-        output.Position = 0;
-        using var package = WordprocessingDocument.Open(output, false);
+        streams.Output.Position = 0;
+        using var package = WordprocessingDocument.Open(streams.Output, false);
         package.RequiredDocument.Descendants<Wordprocessing.Text>().Single().Text.Should().Be(expectedText);
     }
 
     /// <summary>チェック済みの文書で、未チェック記号の指定を変更します。</summary>
     /// <param name="symbol">未チェック記号の指定方法。</param>
-    /// <returns>先頭から読み込めるDOCXストリーム。</returns>
-    static MemoryStream CreateCheckedFixture(string symbol)
+    /// <returns>入力文書、保存先、入力ストリームを所有する準備結果。</returns>
+    static TestDocument.StreamSave ArrangeForチェックを外すと未チェックの状態と表示記号を保存できます(string symbol)
     {
-        using var input = TestDocument.CreateMemoryStream(CheckedCheckBoxPath);
+        using var input = TestDocument.ArrangeInputStream(CheckedCheckBoxPath);
         using (var package = WordprocessingDocument.Open(input, true))
         {
             var uncheckedState =
@@ -224,16 +217,14 @@ public class CheckBoxのテスト
             }
         }
 
-        return new(input.ToArray());
+        return TestDocument.ArrangeStreamSave(new MemoryStream(input.ToArray()), validate: true);
     }
 
     /// <summary>Custom XMLに連結されたチェックボックスの状態を変更するとNotSupportedExceptionになることを確認します。</summary>
     [Fact]
     public void CustomXMLに連結されたチェックボックスの状態は書き込みません()
     {
-        var filePath = TestDocument.CreateTemporaryCopy(BoundCheckBoxPath);
-        using var temporaryFile = new TemporaryFile(filePath);
-        using var document = Document.Open(filePath, true);
+        using var input = TestDocument.ArrangeOpenedCopy(BoundCheckBoxPath, out var document, validate: true);
         var tested = document.CheckBoxes["Agreement"];
 
         var action = () => tested.IsChecked = true;
@@ -245,19 +236,12 @@ public class CheckBoxのテスト
     [Fact]
     public void IsCheckedプロパティはチェック済みの表示文字を設定します()
     {
-        var sourcePath =
-            TestDocument.CreateTemporaryCopy(CheckBoxContentControlPath);
-        using var sourceFile = new TemporaryFile(sourcePath);
-        var outputPath = TestDocument.CreateOutputPath();
-        using var outputFile = new TemporaryFile(outputPath);
+        using var files = TestDocument.ArrangeFileSave(CheckBoxContentControlPath, validate: true);
 
-        using (var document = Document.Open(sourcePath, true))
-        {
-            document.CheckBoxes.Single().IsChecked = true;
-            document.SaveAs(outputPath);
-        }
+        files.Input.CheckBoxes.Single().IsChecked = true;
+        files.SaveAndCloseInput();
 
-        using var saved = WordprocessingDocument.Open(outputPath, false);
+        using var saved = WordprocessingDocument.Open(files.OutputPath, false);
         // Wordのチェック状態はw14:checked、表示文字はw:tに別々に保持されます。
         // この文書のw14:checkedStateに指定されたU+2612をw:tへ反映し、
         // Wordで開いたときにもチェック済みとして表示されることを確認します。
@@ -274,4 +258,19 @@ public class CheckBoxのテスト
         new OpenXmlValidator(FileFormatVersions.Office2010)
             .Validate(source, TestCancellation.Token).Should().BeEmpty();
     }
+
+    /// <summary>Office 2010で有効な入力であることを確認してから文書を開きます。</summary>
+    /// <param name="fileName">属性または状態を省略した固定文書名。</param>
+    /// <returns>呼び出し側が使用後に閉じる文書。</returns>
+    static Document ArrangeOffice2010Document(string fileName)
+    {
+        VerifyOffice2010Fixture(Path.Combine("TestData", fileName));
+        return TestDocument.ArrangeDocument(fileName, validate: true);
+    }
+
+    /// <summary>未チェックのAgreementを持つ既定文書、または指定したチェック状態の文書を開きます。</summary>
+    /// <param name="fileName">チェック状態の条件に対応する固定文書名。</param>
+    /// <returns>呼び出し側が使用後に閉じる文書。</returns>
+    static Document ArrangeCheckBoxDocument(string fileName = DefaultCheckBoxFileName) =>
+        TestDocument.ArrangeDocument(fileName, validate: true);
 }

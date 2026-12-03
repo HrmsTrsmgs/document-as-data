@@ -9,7 +9,7 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test;
 /// <summary>
 /// 文書由来の名前と名前変換辞書から C# の識別子を作る際の衝突・不正名の診断を検証します。
 /// </summary>
-public sealed class コード生成診断のテスト
+public sealed partial class DocumentWrapperGeneratorのテスト
 {
     /// <summary>
     /// 二つの差し込みフィールド名が同じ C# 識別子に変換される文書。
@@ -226,11 +226,11 @@ public sealed class コード生成診断のテスト
     public void 通常プロパティ名と同じ明細データ型名を生成前に診断します()
     {
         using var files = new TemporaryDocumentFiles();
-        var filePath = CopyTemplateWithItemsDataOutsideDetail(files);
+        var filePath = ArrangeTemplateWithOutsideItem(files, "ItemsData");
 
         var diagnostics = DocumentWrapperGenerator.GenerateDiagnostics(
             filePath,
-            options => options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "DetailNameCollision");
+            GeneratedCodeInspection.ArrangeTemporaryDocumentMappings(filePath, "DetailNameCollision"));
 
         diagnostics.Should().ContainSingle().Which.Should().BeEquivalentTo(
             new CodeGenerationDiagnostic(true, "ItemsData", ["Items", "ItemsData"]));
@@ -241,32 +241,14 @@ public sealed class コード生成診断のテスト
     public void 明細データ型と同名だった通常項目は名前を割り当て直すと生成できます()
     {
         using var files = new TemporaryDocumentFiles();
-        var filePath = CopyTemplateWithItemsDataOutsideDetail(files);
+        var filePath = ArrangeTemplateWithOutsideItem(files, "ItemsData");
 
         var assembly = GeneratedCodeInspection.CompileTemplate(
             filePath,
-            options =>
-            {
-                options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "DetailNameCollision";
-                options.NameMappings["ItemsData"] = "HeaderItem";
-            });
+            GeneratedCodeInspection.ArrangeTemporaryDocumentMappings(filePath, "DetailNameCollision", ("ItemsData", "HeaderItem")));
 
         assembly.GeneratedType("DetailNameCollisionDocument").GetProperty("HeaderItem")
             .Should().NotBeNull();
-    }
-
-    /// <summary>Items明細のあるテンプレートで、文書本文の通常項目だけをItemsDataへ改名します。</summary>
-    /// <param name="files">一時文書の所有者。</param>
-    static string CopyTemplateWithItemsDataOutsideDetail(TemporaryDocumentFiles files)
-    {
-        var filePath = files.NewFilePath();
-        File.Copy(@"TestData\コード生成\repeatingOutside.docx", filePath);
-        using var package = WordprocessingDocument.Open(filePath, true);
-        var tags = package.MainDocumentPart!.Document!.Descendants<Wordprocessing.Tag>();
-        tags.Single(tag => tag.Val?.Value == "ItemName"
-                && tag.Ancestors().Count(it => it is Wordprocessing.SdtBlock or Wordprocessing.SdtRun) == 1)
-            .Val = "ItemsData";
-        return filePath;
     }
 
     /// <summary>
@@ -293,19 +275,14 @@ public sealed class コード生成診断のテスト
     public void 同じ明細型名の衝突が別の繰り返しセクションで生じると一件ずつ診断します()
     {
         using var files = new TemporaryDocumentFiles();
-        var filePath = CopyTemplateWithDuplicateSection(files, "OtherItems");
+        var filePath = ArrangeFor同じ明細型名の衝突が別の繰り返しセクションで生じると一件ずつ診断します(files, "OtherItems");
 
         var diagnostics = DocumentWrapperGenerator.GenerateDiagnostics(
             filePath,
-            options => options.NameMappings =
-                new()
-                {
-                    [Path.GetFileNameWithoutExtension(filePath)] = "DetailNameCollision",
-                    ["Items"] = "Items",
-                    ["OtherItems"] = "Items",
-                    ["ItemName"] = "ItemsData",
-                    ["Code"] = "ItemsData"
-                });
+            GeneratedCodeInspection.ArrangeTemporaryDocumentMappings(
+                filePath,
+                "DetailNameCollision",
+                ("Items", "Items"), ("OtherItems", "Items"), ("ItemName", "ItemsData"), ("Code", "ItemsData")));
 
         diagnostics.Should().Contain(
             it => it.IsError && it.GeneratedName == "ItemsData" && it.SourceNames.SequenceEqual(new[] { "ItemName", "Code" }),
@@ -316,7 +293,7 @@ public sealed class コード生成診断のテスト
     /// <param name="files">一時文書の所有者。</param>
     /// <param name="duplicateTag">複製したセクションの Tag。</param>
     /// <returns>複製したセクションを含む一時文書のパス。</returns>
-    static string CopyTemplateWithDuplicateSection(TemporaryDocumentFiles files, string duplicateTag)
+    static string ArrangeFor同じ明細型名の衝突が別の繰り返しセクションで生じると一件ずつ診断します(TemporaryDocumentFiles files, string duplicateTag)
     {
         var filePath = files.NewFilePath();
         File.Copy(@"TestData\コード生成\repeatingKinds.docx", filePath);
@@ -672,5 +649,21 @@ public sealed class コード生成診断のテスト
                         ["customer-id"] = "OtherValue"
                     })
             .Should().BeEmpty();
+    }
+
+    /// <summary>Items明細のあるテンプレートで、文書本文の通常項目だけを指定された Tag へ改名します。</summary>
+    /// <param name="files">一時文書の所有者。</param>
+    /// <param name="outsideItemTag">通常項目に設定する Tag。</param>
+    /// <returns>変更した一時文書のパス。</returns>
+    static string ArrangeTemplateWithOutsideItem(TemporaryDocumentFiles files, string outsideItemTag)
+    {
+        var filePath = files.NewFilePath();
+        File.Copy(@"TestData\コード生成\repeatingOutside.docx", filePath);
+        using var package = WordprocessingDocument.Open(filePath, true);
+        var tags = package.MainDocumentPart!.Document!.Descendants<Wordprocessing.Tag>();
+        tags.Single(tag => tag.Val?.Value == "ItemName"
+                && tag.Ancestors().Count(it => it is Wordprocessing.SdtBlock or Wordprocessing.SdtRun) == 1)
+            .Val = outsideItemTag;
+        return filePath;
     }
 }

@@ -8,28 +8,32 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test;
 /// <summary>
 /// 生成型とそのメンバーに付く XML コメントの内容と、文書由来の名前を埋め込んだコメントの妥当性を検証します。
 /// </summary>
-public sealed class コード生成コメントのテスト
+public sealed partial class DocumentWrapperGeneratorのテスト
 {
     /// <summary>
     /// 文書の基本構造から型やメンバーを生成するための固定テンプレート。
     /// </summary>
     const string BasicStructureDocumentFilePath =
         @"TestData\コード生成\BasicStructure.docx";
+
     /// <summary>
     /// 名前付きの差し込みフィールドを持つ固定テンプレート。
     /// </summary>
     const string MergeFieldsDocumentFilePath =
         @"TestData\コード生成\MERGEFIELD.docx";
+
     /// <summary>
     /// Tag で特定した文字列を読み書きする固定テンプレート。
     /// </summary>
     const string TextContentControlDocumentFilePath =
         @"TestData\コード生成\文字列ContentControl.docx";
+
     /// <summary>
     /// チェック状態を真偽値として取得できる固定テンプレート。
     /// </summary>
     const string CheckBoxDocumentFilePath =
         @"TestData\コード生成\チェック済みCheckBox.docx";
+
     /// <summary>
     /// 日付選択項目をオフセット付き日時として扱う固定テンプレート。
     /// </summary>
@@ -63,18 +67,10 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void アンパサンドを含む日付選択のTagから正しいXMLコメントを生成します()
     {
-        const string tag = "A&B";
         using var files = new TemporaryDocumentFiles();
-        var filePath = files.NewFilePath();
-        DatePickerTestDocument.CopyWithTag(DatePickerDocumentFilePath, filePath, tag);
-        var sources =
-            DocumentWrapperGenerator.GenerateSources(
-                filePath,
-                options =>
-                {
-                    options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "Dated";
-                    options.NameMappings[tag] = "Delivery";
-                });
+        var (documentPath, configure) = ArrangeForアンパサンドを含む日付選択のTagから正しいXMLコメントを生成します(files, "A&B", "Delivery");
+
+        var sources = DocumentWrapperGenerator.GenerateSources(documentPath, configure);
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
         foreach (var type in new[] { "DatedDocument", "DatedData" })
@@ -82,6 +78,18 @@ public sealed class コード生成コメントのテスト
             sources.TypeDeclaration(type).PropertyDeclaration("Delivery").SummaryText()
                 .Should().Be("DatePicker「A&B」の日時を取得または設定します。");
         }
+    }
+
+    /// <summary>指定した Tag の日付文書と、元の Tag が確認できる生成設定を用意します。</summary>
+    /// <param name="files">一時文書の所有者。</param>
+    /// <param name="tag">日付選択欄に設定する Tag。</param>
+    /// <param name="propertyName">Tag に対応するプロパティの生成名。</param>
+    /// <returns>生成元の一時文書と、その名前変換の設定。</returns>
+    static (string DocumentPath, Action<CodeGenerationOptions> Configure) ArrangeForアンパサンドを含む日付選択のTagから正しいXMLコメントを生成します(
+        TemporaryDocumentFiles files, string tag, string propertyName)
+    {
+        var filePath = DatePickerTestDocument.ArrangeWithTag(DatePickerDocumentFilePath, files, tag);
+        return (filePath, GeneratedCodeInspection.ArrangeTemporaryDocumentMappings(filePath, "Dated", (tag, propertyName)));
     }
 
     /// <summary>

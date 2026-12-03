@@ -68,7 +68,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="includeProjectReferences">利用側のrestoreに必要な参照プロジェクトも梱包する場合はtrue。</param>
     /// <param name="warningsAsErrors">梱包時の警告も失敗として検証する場合はtrue。</param>
     /// <param name="includeCombinedPackage">統合パッケージも梱包する場合はtrue。</param>
-    internal string AddPowerShellPackSample(bool includeProjectReferences = false, bool warningsAsErrors = false, bool includeCombinedPackage = false)
+    internal string ArrangePowerShellPackSample(bool includeProjectReferences = false, bool warningsAsErrors = false, bool includeCombinedPackage = false)
     {
         var configuration =
             typeof(GenerateDocumentAsData).Assembly
@@ -104,7 +104,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="packageId">利用者が参照するNuGetパッケージのID。</param>
     /// <param name="sharedLibrary">生成対象を共用ライブラリに置き、別のアプリからProjectReferenceする場合はtrue。</param>
     /// <returns>restoreと指定した検証を実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellPackageReferenceSample(
+    internal string ArrangePowerShellPackageReferenceSample(
         bool build = false,
         string buildTarget = "Build",
         bool run = false,
@@ -321,7 +321,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// リポジトリのtargetsとビルド済みタスクを使う一時プロジェクトを作ります。パッケージの配置は対象外です。
     /// </summary>
     /// <returns>実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellGenerationSample()
+    internal string ArrangePowerShellGenerationSample()
     {
         File.WriteAllText(
             Path.Combine(DirectoryPath, "DocumentAsData.Generate.proj"),
@@ -354,7 +354,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="rootNamespace">プロジェクトに指定し、利用コードから生成型を参照する名前空間。</param>
     /// <param name="warningsAsErrors">生成コードの検証でエラーとして扱うコンパイラ警告コード。</param>
     /// <returns>ビルドを実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellSdkBuildSample(
+    internal string ArrangePowerShellSdkBuildSample(
         bool designTimeBuild = false,
         bool includeDocument = true,
         string rootNamespace = "Generated",
@@ -410,7 +410,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// SDKの既定Compile項目に助けられないよう、SDKを指定しないプロジェクトで登録を観測します。
     /// </summary>
     /// <returns>実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellDesignTimeBuildSample()
+    internal string ArrangePowerShellDesignTimeBuildSample()
     {
         File.WriteAllText(
             Path.Combine(DirectoryPath, "DocumentAsData.DesignTimeBuild.proj"),
@@ -446,7 +446,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="designTimeBuild">デザイン時の評価はtrue、通常の評価はfalse。</param>
     /// <param name="includeDocument">文書をコード生成対象として登録する場合はtrue。</param>
     /// <returns>実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellSdkProjectSample(
+    internal string ArrangePowerShellSdkProjectSample(
         bool includeGeneratedSourceAsNone = false,
         bool includeGeneratedSourceAsContent = false,
         bool designTimeBuild = true,
@@ -534,7 +534,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のWord文書相対パス。</param>
     /// <returns>追加したWord文書の絶対パス。</returns>
-    internal string AddBasicStructureDocument(string relativePath) =>
+    internal string ArrangeBasicStructureDocument(string relativePath) =>
         AddDocument(BasicStructureDocumentFilePath, relativePath);
 
     /// <summary>
@@ -542,7 +542,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のWord文書相対パス。</param>
     /// <returns>追加したWord文書の絶対パス。</returns>
-    internal string AddCustomerDataDocument(string relativePath) =>
+    internal string ArrangeCustomerDataDocument(string relativePath) =>
         AddDocument(CustomerDataDocumentFilePath, relativePath);
 
     /// <summary>
@@ -550,7 +550,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のWord文書相対パス。</param>
     /// <returns>追加したWord文書の絶対パス。</returns>
-    internal string AddMergeFieldNameCollisionDocument(string relativePath) =>
+    internal string ArrangeMergeFieldNameCollisionDocument(string relativePath) =>
         AddDocument(@"TestData\コード生成\MERGEFIELD名衝突.docx", relativePath);
 
     /// <summary>
@@ -583,6 +583,29 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 Path.GetDirectoryName(documentRelativePath) ?? "",
                 DictionaryFileName(documentRelativePath)),
             json);
+
+    /// <summary>プロジェクト直下の辞書に一つの名前を登録します。</summary>
+    /// <param name="documentFileName">辞書が対応する文書名。</param>
+    /// <param name="originalName">文書上で使われている名前。</param>
+    /// <param name="generatedName">生成するプロパティ名。</param>
+    /// <returns>辞書ファイルのパス。</returns>
+    internal string WriteProjectNameMapping(string documentFileName, string originalName, string generatedName) =>
+        AddProjectDictionaryFor(documentFileName, NameMappingJson(originalName, generatedName));
+
+    /// <summary>文書の隣の辞書に一つの名前を登録します。</summary>
+    /// <param name="documentRelativePath">辞書が対応する文書の相対パス。</param>
+    /// <param name="originalName">文書上で使われている名前。</param>
+    /// <param name="generatedName">生成するプロパティ名。</param>
+    /// <returns>辞書ファイルのパス。</returns>
+    internal string WriteDocumentNameMapping(string documentRelativePath, string originalName, string generatedName) =>
+        AddDocumentDictionaryFor(documentRelativePath, NameMappingJson(originalName, generatedName));
+
+    /// <summary>一件の名前対応を辞書用のJSONへ変換します。</summary>
+    /// <param name="originalName">変換前の名前。</param>
+    /// <param name="generatedName">変換後の名前。</param>
+    /// <returns>名前変換辞書の内容。</returns>
+    static string NameMappingJson(string originalName, string generatedName) =>
+        JsonSerializer.Serialize(new Dictionary<string, string> { [originalName] = generatedName });
 
     /// <summary>
     /// MSBuildタスクを直接実行します。

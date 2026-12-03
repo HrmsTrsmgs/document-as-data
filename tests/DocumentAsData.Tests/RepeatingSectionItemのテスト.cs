@@ -1,4 +1,5 @@
 ﻿using AwesomeAssertions;
+using Marimo.DocumentAsData.Test.TestDocuments;
 
 namespace Marimo.DocumentAsData.Test;
 
@@ -11,9 +12,7 @@ public class RepeatingSectionItemのテスト
     {
         // Items配下の2つのw15:repeatingSectionItemは、どちらもItemNameを持ちます。
         // 同名でも明細の境界が異なるため、それぞれの商品名を取得します。
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var document = Arrange();
 
         document.RepeatingSections["Items"].Items
             .Select(it => it.ContentControls["ItemName"].Text)
@@ -24,9 +23,7 @@ public class RepeatingSectionItemのテスト
     [Fact]
     public void ContentControlsへの書き込みは別の明細にある同じTagを変更しません()
     {
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "繰り返しセクションに2件の明細.docx"));
+        using var document = Arrange();
 
         document.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text = "変更後";
 
@@ -39,9 +36,7 @@ public class RepeatingSectionItemのテスト
     [Fact]
     public void ContentControlsは明細の外にある同じTagを含めません()
     {
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "明細の内外に同じTag.docx"));
+        using var document = Arrange("明細の内外に同じTag.docx");
 
         document.RepeatingSections["Items"].Items[0].ContentControls
             .Select(it => it.Text)
@@ -52,9 +47,7 @@ public class RepeatingSectionItemのテスト
     [Fact]
     public void ContentControlsは同じ明細内に同じTagが複数あると失敗します()
     {
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "1件の明細内に同じTag.docx"));
+        using var document = Arrange("1件の明細内に同じTag.docx");
 
         var tested = document.RepeatingSections["Items"].Items[0];
 
@@ -67,9 +60,7 @@ public class RepeatingSectionItemのテスト
     [Fact]
     public void MergeFieldsは明細ごとに同じ名前を読み書きできます()
     {
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "明細に4種類の項目.docx"));
+        using var document = Arrange("明細に4種類の項目.docx");
 
         document.RepeatingSections["Items"].Items[0].MergeFields["Code"].Text = "変更後";
 
@@ -82,9 +73,7 @@ public class RepeatingSectionItemのテスト
     [Fact]
     public void CheckBoxesは明細ごとに同じTagを読み書きできます()
     {
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "明細に4種類の項目.docx"));
+        using var document = Arrange("明細に4種類の項目.docx");
 
         document.RepeatingSections["Items"].Items[0].CheckBoxes["Agreement"].IsChecked = false;
 
@@ -99,9 +88,7 @@ public class RepeatingSectionItemのテスト
     {
         // dataBindingは内側のItemNameではなく、外側のItemsのw:sdtPrにあります。
         // Wordは親の連結先から明細を作り直すため、内側だけを読む経路でも拒否します。
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "XMLマッピングされた繰り返しセクション.docx"));
+        using var document = Arrange("XMLマッピングされた繰り返しセクション.docx");
 
         var action = () => document.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text;
 
@@ -112,9 +99,7 @@ public class RepeatingSectionItemのテスト
     [Fact]
     public void 明細内の文字列書き込みはXMLマッピングされた親セクションを拒否します()
     {
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "XMLマッピングされた繰り返しセクション.docx"));
+        using var document = Arrange("XMLマッピングされた繰り返しセクション.docx");
 
         var action = () => document.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text = "変更後";
 
@@ -125,9 +110,7 @@ public class RepeatingSectionItemのテスト
     [Fact]
     public void DatePickersは明細ごとに同じTagを読み書きできます()
     {
-        using var document =
-            Document.Open(
-                Path.Combine("TestData", "明細に4種類の項目.docx"));
+        using var document = Arrange("明細に4種類の項目.docx");
 
         document.RepeatingSections["Items"].Items[0].DatePickers["DeliveryDate"].SelectedDateTime =
             new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
@@ -138,4 +121,10 @@ public class RepeatingSectionItemのテスト
                 new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero),
                 new DateTimeOffset(2026, 9, 27, 0, 0, 0, TimeSpan.Zero));
     }
+
+    /// <summary>明細を含む文書を開きます。既定文書には商品Aと商品Bの明細があります。</summary>
+    /// <param name="fileName">検証する条件に合う固定文書名。</param>
+    /// <returns>呼び出し側が使用後に閉じる文書。</returns>
+    static Document Arrange(string fileName = "繰り返しセクションに2件の明細.docx") =>
+        TestDocument.ArrangeDocument(fileName);
 }

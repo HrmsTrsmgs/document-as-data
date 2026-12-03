@@ -33,6 +33,61 @@ function Copy-NormalizerToTestRepository([string]$ScriptPath, [string]$Repositor
     (Copy-Item -LiteralPath $ScriptPath -Destination $scripts.FullName -PassThru).FullName
 }
 
+function Test-NormalizesOnlySelectedPaths([string]$ScriptPath, [string]$RepositoryPath) {
+    $selectedPaths = @('selected [notes].md', 'selected.cs')
+    $inputs = Arrange-ForNormalizesOnlySelectedPaths $ScriptPath $RepositoryPath $selectedPaths `
+        -MarkdownBytes (New-TestUtf8Bytes "selected `n `n" -WithBom) `
+        -CSharpBytes (New-TestUtf8Bytes "class Sample {} `n")
+    $expectedMarkdown = New-TestUtf8Bytes "selected`r`n"
+    $expectedCSharp = New-TestUtf8Bytes "class Sample {}`r`n" -WithBom
+
+    & $inputs.Normalizer -IncludeUntracked -Path $selectedPaths
+    if ($LASTEXITCODE -ne 0) { throw 'Normalization failed.' }
+    Assert-SelectedPathBytes $inputs $expectedMarkdown $expectedCSharp
+
+    & $inputs.Normalizer -Check -IncludeUntracked -Path $selectedPaths
+    if ($LASTEXITCODE -ne 0) { throw 'The first normalization did not satisfy -Check.' }
+    & $inputs.Normalizer -IncludeUntracked -Path $selectedPaths
+    if ($LASTEXITCODE -ne 0) { throw 'A second normalization failed.' }
+    Assert-SelectedPathBytes $inputs $expectedMarkdown $expectedCSharp
+}
+
+function Arrange-ForNormalizesOnlySelectedPaths(
+    [string]$ScriptPath,
+    [string]$RepositoryPath,
+    [string[]]$SelectedPaths,
+    [byte[]]$MarkdownBytes,
+    [byte[]]$CSharpBytes
+) {
+    $normalizer = Copy-NormalizerToTestRepository $ScriptPath $RepositoryPath
+    $markdown = Join-Path $RepositoryPath $SelectedPaths[0]
+    $csharp = Join-Path $RepositoryPath $SelectedPaths[1]
+    $unrelated = Join-Path $RepositoryPath 'unrelated.md'
+
+    [IO.File]::WriteAllBytes($markdown, $MarkdownBytes)
+    [IO.File]::WriteAllBytes($csharp, $CSharpBytes)
+    [IO.File]::WriteAllBytes($unrelated, (New-TestUtf8Bytes "unrelated `n" -WithBom))
+
+    [PSCustomObject]@{
+        Normalizer = $normalizer
+        Markdown = $markdown
+        CSharp = $csharp
+        Unrelated = $unrelated
+        UnrelatedBytes = [IO.File]::ReadAllBytes($unrelated)
+    }
+}
+
+function New-TestUtf8Bytes([string]$Text, [switch]$WithBom) {
+    $encoding = [Text.UTF8Encoding]::new($WithBom.IsPresent)
+    return ,([byte[]]($encoding.GetPreamble() + $encoding.GetBytes($Text)))
+}
+
+function Assert-SelectedPathBytes([pscustomobject]$Inputs, [byte[]]$Markdown, [byte[]]$CSharp) {
+    Assert-FileBytes $Inputs.Markdown $Markdown
+    Assert-FileBytes $Inputs.CSharp $CSharp
+    Assert-FileBytes $Inputs.Unrelated $Inputs.UnrelatedBytes
+}
+
 function Assert-FileBytes([string]$Path, [byte[]]$Expected) {
     if (-not [Linq.Enumerable]::SequenceEqual($Expected, [IO.File]::ReadAllBytes($Path))) {
         throw "Unexpected bytes in $Path"
@@ -47,34 +102,7 @@ if ($result.ExitCode -eq 0) {
 
 $fixture = [IO.Directory]::CreateTempSubdirectory('document-normalization-')
 try {
-    $normalizer = Copy-NormalizerToTestRepository $scriptPath $fixture.FullName
-    $markdown = Join-Path $fixture.FullName 'selected [notes].md'
-    $csharp = Join-Path $fixture.FullName 'selected.cs'
-    $unrelated = Join-Path $fixture.FullName 'unrelated.md'
-    $withoutBom = [Text.UTF8Encoding]::new($false)
-    $withBom = [Text.UTF8Encoding]::new($true)
-    [IO.File]::WriteAllText($markdown, "selected `n `n", $withBom)
-    [IO.File]::WriteAllText($csharp, "class Sample {} `n", $withoutBom)
-    [IO.File]::WriteAllText($unrelated, "unrelated `n", $withBom)
-    $unrelatedBytes = [IO.File]::ReadAllBytes($unrelated)
-    $selectedPaths = @('selected [notes].md', 'selected.cs')
-
-    & $normalizer -IncludeUntracked -Path $selectedPaths
-    if ($LASTEXITCODE -ne 0) { throw 'Normalization failed.' }
-
-    $markdownBytes = $withoutBom.GetBytes("selected`r`n")
-    $csharpBytes = [byte[]]($withBom.GetPreamble() + $withoutBom.GetBytes("class Sample {}`r`n"))
-    Assert-FileBytes $markdown $markdownBytes
-    Assert-FileBytes $csharp $csharpBytes
-    Assert-FileBytes $unrelated $unrelatedBytes
-
-    & $normalizer -Check -IncludeUntracked -Path $selectedPaths
-    if ($LASTEXITCODE -ne 0) { throw 'The first normalization did not satisfy -Check.' }
-    & $normalizer -IncludeUntracked -Path $selectedPaths
-    if ($LASTEXITCODE -ne 0) { throw 'A second normalization failed.' }
-    Assert-FileBytes $markdown $markdownBytes
-    Assert-FileBytes $csharp $csharpBytes
-    Assert-FileBytes $unrelated $unrelatedBytes
+    Test-NormalizesOnlySelectedPaths $scriptPath $fixture.FullName
 }
 finally {
     $resolved = (Resolve-Path -LiteralPath $fixture.FullName).Path

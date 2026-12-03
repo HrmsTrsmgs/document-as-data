@@ -6,7 +6,7 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test;
 /// <summary>
 /// 固定文書から生成したソースのコンパイル、生成先の名前空間、生成結果の再現性を検証します。
 /// </summary>
-public sealed class コード生成統合のテスト
+public sealed partial class DocumentWrapperGeneratorのテスト
 {
     /// <summary>
     /// 名前付き項目を持たない文書に対する型生成を確認する固定テンプレート。
@@ -30,25 +30,30 @@ public sealed class コード生成統合のテスト
     public void 同じWord文書の4種類の明細項目を利用側コードと一緒にコンパイルできます()
     {
         var sources = DocumentWrapperGenerator.GenerateSources(@"TestData\コード生成\repeatingKinds.docx");
-        const string consumer = """
-            using System;
-            using System.Linq;
-            using Generated;
-
-            public static class Consumer
-            {
-                public static (string Name, string Code, bool Agreement, DateTimeOffset DeliveryDate)
-                    ReadFirst(RepeatingKindsDocument document)
-                {
-                    var item = document.Items.First();
-                    return (item.ItemName, item.Code, item.Agreement, item.DeliveryDate);
-                }
-            }
-            """;
+        var consumer = ArrangeFor同じWord文書の4種類の明細項目を利用側コードと一緒にコンパイルできます();
 
         GeneratedSourceCompiler.Compile([.. sources, consumer])
             .GetType("Consumer").Should().NotBeNull();
     }
+
+    /// <summary>生成された明細の四種類の項目に型付きでアクセスする利用側コードを用意します。</summary>
+    /// <returns>生成ソースと共にコンパイルする C# ソース。</returns>
+    static string ArrangeFor同じWord文書の4種類の明細項目を利用側コードと一緒にコンパイルできます() =>
+        """
+        using System;
+        using System.Linq;
+        using Generated;
+
+        public static class Consumer
+        {
+            public static (string Name, string Code, bool Agreement, DateTimeOffset DeliveryDate)
+                ReadFirst(RepeatingKindsDocument document)
+            {
+                var item = document.Items.First();
+                return (item.ItemName, item.Code, item.Agreement, item.DeliveryDate);
+            }
+        }
+        """;
 
     /// <summary>
     /// 名前空間を指定したとき、その名前空間にすべての生成型が収まることを確かめます。
