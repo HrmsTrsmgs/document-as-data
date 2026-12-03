@@ -6,8 +6,6 @@
 ここでは同じサンプルを起点に、必要に応じて低レイヤーのAPIへ進みます。
 すべての使い方を覚えてから利用を始める必要はありません。
 
-以下のStream出力は `0.4.0` の機能です。
-
 ## 1. 自分のテンプレートを使う
 
 READMEの `template.docx` には、`CustomerName` と `Address` という名前のMERGEFIELDがあります。
@@ -50,12 +48,12 @@ MERGEFIELDと文字列Content Controlの違いを、値を読み書きするコ�
 
 ### 同じ型で開ける文書
 
-生成型の `Open` は、生成元にあった項目が開く文書にもあるか検査します。
+生成型の `Open` は、既定で生成元にあった項目が開く文書にもあるか検査します。
 不足している場合は `DocumentMappingException` になります。
 たとえば `CustomerName` を必要とする型で、名前の入力欄がないDOCXを開くことはできません。
 
 文字列項目は同名のMERGEFIELDと文字列Content Controlの間で互換性があります。
-両方がある場合の扱いなど、詳細は[生成型で開く文書の条件](reference.md#生成型で開く文書の条件)を参照してください。
+項目を省いた版の文書を使う場合は `TemplateDocument.Open("variant.docx", allowMissingTargets: true)` と指定できます。この指定で開いた文書の `Replace(data)` は、欠けている対応先を飛ばして書き込みます。詳細は[生成型で開く文書の条件](reference.md#生成型で開く文書の条件)を参照してください。
 
 ## 2. 生成したデータ型でまとめて受け渡す
 
@@ -289,7 +287,7 @@ document.SaveAs(Path.Combine(AppContext.BaseDirectory, "output.docx"));
 
 コンソールには商品A・商品Bが表示され、保存した文書には商品Dの明細が1件残ります。
 セクションのTagから `Items` プロパティと、明細1件分の `TemplateDocument.ItemsData` 型が生成されます。
-上の `new()` はその明細データ型です。文書全体の `Read()`／`Replace(data)` へ明細リストを渡す方式ではありません。
+上の `new()` はその明細データ型です。通常項目と明細をまとめて書き込むには、[自作のデータ型を使った置換](reference.md#文書全体と明細をまとめて置換する)を利用できます。
 
 コード生成を使わない場合は、同じテンプレートを次のように扱えます。
 

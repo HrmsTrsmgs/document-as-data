@@ -13,7 +13,7 @@ sealed class OpenXmlElementCache<T>
     where T : class
 {
     /// <summary>
-    /// OOXML要素を識別子として生成済みの公開オブジェクトを保持します。
+    /// OOXML要素を弱いキーとして公開オブジェクトと対応付け、文書から取り除いた要素をキャッシュだけで生存させないようにします。
     /// </summary>
     readonly ConditionalWeakTable<OpenXmlElement, T> items = [];
 

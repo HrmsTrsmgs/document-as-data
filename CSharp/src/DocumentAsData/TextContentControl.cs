@@ -1,4 +1,5 @@
-﻿using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
+﻿using DocumentFormat.OpenXml;
+using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData;
 
@@ -33,7 +34,7 @@ public class TextContentControl : ContentControl, IDocumentTextItem
     /// プレースホルダー表示中は、表示用文字列ではなく空文字列を返します。
     /// 値を設定すると、プレースホルダー表示状態を解除します。
     /// 読み取り時は、Content Control内の段落をCRLFで区切ります。
-    /// 書き込み時は先頭のテキストの位置に値をまとめ、値の改行は段落内改行として保存します。
+    /// 書き込み時は先頭のテキストの書式で値をまとめ、値の改行は段落内改行として保存します。
     /// 文字列と書式だけの後続段落は除去し、画像や入れ子のコントロールを持つ段落は保持します。
     /// </remarks>
     /// <exception cref="InvalidOperationException">
@@ -57,11 +58,12 @@ public class TextContentControl : ContentControl, IDocumentTextItem
             EnsureNotDataBound();
 
             // w:tが一つ以上あることを前提に、先頭へ新しい値をまとめ、残りのw:tを空にします。
-            var texts = Element.Descendants<Wordprocessing.Text>().ToArray();
+            var texts = Element.Descendants<Wordprocessing.Text>().Where(OwnsValueElement).ToArray();
+            var firstText = texts.First();
 
             RemovePlaceholderState();
             RemoveControlCharacters();
-            ReplaceFirstText(texts.First(), value);
+            ReplaceFirstText(firstText, value);
             foreach (var text in texts[1..])
             {
                 text.Text = "";
@@ -114,7 +116,8 @@ public class TextContentControl : ContentControl, IDocumentTextItem
     /// <returns>段落の区切りを保持した文字列。</returns>
     string ReadText() =>
         Element.Descendants<Wordprocessing.Paragraph>().Any()
-            ? string.Join("\r\n",
+            ? string.Join(
+                "\r\n",
                 from paragraph in Element.Descendants<Wordprocessing.Paragraph>()
                 select WordTextValue.Read(paragraph.Descendants()))
             : WordTextValue.Read(Element.Descendants());
@@ -129,12 +132,19 @@ public class TextContentControl : ContentControl, IDocumentTextItem
             (
                 from valueElement in Element.Descendants()
                 where valueElement is Wordprocessing.TabChar or Wordprocessing.Break
+                where OwnsValueElement(valueElement)
                 select valueElement
             ).ToArray())
         {
             valueElement.Remove();
         }
     }
+
+    /// <summary>最も近いContent Controlが、この欄かどうかを調べます。</summary>
+    /// <param name="element">文字、タブ、または改行を表す要素。</param>
+    /// <returns>入れ子になった別の欄に属さず、この欄へ書き込める場合はtrue。</returns>
+    bool OwnsValueElement(OpenXmlElement element) =>
+        element.Ancestors<Wordprocessing.SdtElement>().FirstOrDefault() == Element;
 
     /// <summary>
     /// 最初の文字列要素を、Wordが表示できる文字列、タブ、改行要素へ置き換えます。
@@ -150,8 +160,17 @@ public class TextContentControl : ContentControl, IDocumentTextItem
             return;
         }
 
-        var parent = text.Parent ?? throw new InvalidOperationException();
+        if (text.Parent is null)
+        {
+            throw new InvalidOperationException();
+        }
+
         var elements = WordTextValue.CreateElements(value).ToArray();
+        OpenXmlElement position = text;
+        foreach (var element in elements)
+        {
+            position = position.InsertAfterSelf(element);
+        }
 
         if (elements.Any(it => it is Wordprocessing.Text))
         {
@@ -161,7 +180,6 @@ public class TextContentControl : ContentControl, IDocumentTextItem
         {
             text.Text = "";
         }
-        parent.Append(elements);
     }
 
     /// <summary>

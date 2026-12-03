@@ -15,17 +15,19 @@ static class GeneratedSourceCompiler
     /// </summary>
     /// <param name="sources">コンパイルするC#ソースコード。</param>
     /// <returns>コンパイルしたアセンブリ。</returns>
+    /// <exception cref="InvalidOperationException">ソースのコンパイルに失敗した場合。メッセージにコンパイラーのエラーを含みます。</exception>
     internal static Assembly Compile(IEnumerable<string> sources)
     {
         var syntaxTrees =
             from source in sources
             select CSharpSyntaxTree.ParseText(source);
 
-        var compilation = CSharpCompilation.Create(
-            $"DocumentAsData.Generated.{Guid.NewGuid():N}",
-            syntaxTrees,
-            References,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var compilation =
+            CSharpCompilation.Create(
+                $"DocumentAsData.Generated.{Guid.NewGuid():N}",
+                syntaxTrees,
+                References,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream);

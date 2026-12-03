@@ -5,6 +5,8 @@
 /// </summary>
 static class CodeGenerationOptionNames
 {
+    /// <summary>文書型、データ型、プロパティの命名に同じ辞書と変換規則を適用します。</summary>
+    /// <param name="self">名前の対応表を持つコード生成設定。</param>
     extension(CodeGenerationOptions self)
     {
         /// <summary>
@@ -16,10 +18,10 @@ static class CodeGenerationOptionNames
             $"{self.GeneratedName(documentName)}Document";
 
         /// <summary>
-        /// 元文書名の名前変換へData接尾辞を付け、宣言・参照と衝突診断で同じ型名を使います。
+        /// 文書名または繰り返しセクションのタグを変換し、Data接尾辞を付けてデータ型名を作ります。
         /// </summary>
-        /// <param name="documentName">拡張子を除いた元文書名。</param>
-        /// <returns>文書データの生成型名。比較用の正規化は行いません。</returns>
+        /// <param name="documentName">拡張子を除いた文書名、または明細型に対応するセクションのタグ。</param>
+        /// <returns>文書全体または明細1件を表すデータ型の名前。</returns>
         internal string DataTypeName(string documentName) =>
             $"{self.GeneratedName(documentName)}Data";
 

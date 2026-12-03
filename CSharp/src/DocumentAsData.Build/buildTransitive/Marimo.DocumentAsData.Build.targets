@@ -1,11 +1,11 @@
 <Project>
-  <!-- ソースからtargetsだけを読み込む場合も、同じ接尾辞の定義を読み込みます。 -->
+  <!-- ソースからtargetsだけを読み込む場合も、同じ接尾辞とタスクの配置先の定義を読み込みます。 -->
   <Import
     Project="$(MSBuildThisFileDirectory)Marimo.DocumentAsData.Build.Naming.props"
     Condition="'$(_DocumentAsDataBuildNamingImported)' != 'true'" />
   <!-- 明示指定がない場合は、パッケージ内のタスクDLLを参照します。 -->
   <PropertyGroup>
-    <DocumentAsDataTaskAssembly Condition="'$(DocumentAsDataTaskAssembly)' == ''">$(MSBuildThisFileDirectory)..\tools\net11.0\DocumentAsData.Build.dll</DocumentAsDataTaskAssembly>
+    <DocumentAsDataTaskAssembly Condition="'$(DocumentAsDataTaskAssembly)' == ''">$(MSBuildThisFileDirectory)..\$(_DocumentAsDataBuildToolsPath)\DocumentAsData.Build.dll</DocumentAsDataTaskAssembly>
   </PropertyGroup>
   <UsingTask
     TaskName="Marimo.DocumentAsData.Build.GenerateDocumentAsData"

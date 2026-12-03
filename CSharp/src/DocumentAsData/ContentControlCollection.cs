@@ -51,7 +51,7 @@ public abstract class ContentControlCollection<T> : IEnumerable<T>
     /// 指定したTagのContent Controlを取得します。
     /// </summary>
     /// <param name="tag">取得するContent ControlのTag。</param>
-    /// <returns>指定したTagのContent Control。</returns>
+    /// <value>指定したTagのContent Control。</value>
     /// <exception cref="KeyNotFoundException">指定したTagのContent Controlが存在しない場合。</exception>
     /// <exception cref="InvalidOperationException">指定したTagのContent Controlが複数存在する場合。</exception>
     public T this[string tag] =>
@@ -71,7 +71,7 @@ public abstract class ContentControlCollection<T> : IEnumerable<T>
         ).SingleOrDefault();
 
     /// <summary>
-    /// 対象種類のContent Controlを列挙する列挙子を返します。
+    /// 検索範囲内にある、Tagを持つ対象種類のContent Controlを文書順に列挙します。
     /// </summary>
     /// <returns>Content Controlを列挙する列挙子。</returns>
     public IEnumerator<T> GetEnumerator() =>
@@ -92,15 +92,6 @@ public abstract class ContentControlCollection<T> : IEnumerable<T>
 public class ContentControlCollection
     : ContentControlCollection<TextContentControl>
 {
-    /// <summary>
-    /// 文書全体を文字列Content Controlの列挙対象にします。
-    /// </summary>
-    /// <param name="document">文字列Content Controlを取得する文書。</param>
-    internal ContentControlCollection(Document document)
-        : this(document, document.Elements)
-    {
-    }
-
     /// <summary>
     /// 指定した範囲を文字列Content Controlの列挙対象にします。
     /// </summary>

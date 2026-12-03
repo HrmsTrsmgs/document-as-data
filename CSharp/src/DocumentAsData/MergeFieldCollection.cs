@@ -17,15 +17,6 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
     readonly MergeFieldReader reader;
 
     /// <summary>
-    /// 文書の解析処理をコレクションの生存期間中共有できるようにします。
-    /// </summary>
-    /// <param name="document">MERGEFIELDを取得する文書。</param>
-    internal MergeFieldCollection(Document document)
-        : this(document, document.Elements)
-    {
-    }
-
-    /// <summary>
     /// 指定した範囲の解析処理を保持します。
     /// </summary>
     /// <param name="document">MERGEFIELDが属する文書。</param>
@@ -39,7 +30,7 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
     /// 指定した名前のMERGEFIELDを取得します。
     /// </summary>
     /// <param name="name">取得するMERGEFIELDの名前。</param>
-    /// <returns>指定した名前のMERGEFIELD。</returns>
+    /// <value>指定した名前で一意に識別できるMERGEFIELD。</value>
     /// <exception cref="KeyNotFoundException">指定した名前のMERGEFIELDが存在しない場合。</exception>
     /// <exception cref="InvalidOperationException">指定した名前のMERGEFIELDが複数存在する場合。</exception>
     public MergeField this[string name] =>
@@ -167,13 +158,7 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
                 mergeField =
                     cache.GetOrAdd(
                         field.FieldStart,
-                        () => new(
-                            document,
-                            name,
-                            field.FieldStart,
-                            field.ResultSeparator,
-                            field.FieldEnd,
-                            field.ResultElements));
+                        () => new(document, name, field));
                 return true;
             }
 
@@ -222,9 +207,10 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
                 var parameters = fieldParameters.Trim();
                 if (!parameters.StartsWith('"'))
                 {
-                    var nameLength = parameters
-                        .TakeWhile(it => !char.IsWhiteSpace(it))
-                        .Count();
+                    var nameLength =
+                        parameters
+                            .TakeWhile(it => !char.IsWhiteSpace(it))
+                            .Count();
                     return parameters[..nameLength];
                 }
 
@@ -264,6 +250,7 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
             /// <param name="fieldStart">複合フィールドの開始要素。</param>
             sealed class CollectingInstruction(Wordprocessing.FieldChar fieldStart)
             {
+                /// <summary>命令を読み始めた位置を結果の収集段階へ引き継ぎ、同じフィールドを識別するための開始要素です。</summary>
                 public Wordprocessing.FieldChar FieldStart { get; } = fieldStart;
 
                 /// <summary>
@@ -303,8 +290,7 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
                         when state is CollectingInstruction instruction:
                         instruction.Instruction += instructionElement.Text;
                         break;
-                    case Wordprocessing.Text or Wordprocessing.TabChar or Wordprocessing.Break
-                        when state is CollectingResult result:
+                    case { } when state is CollectingResult result && WordTextValue.IsValueElement(element):
                         result.ResultElements.Add(element);
                         break;
                 }
@@ -349,20 +335,21 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
             /// <param name="separatorElement">命令部分と表示結果を区切る要素。</param>
             void StartResult(Wordprocessing.FieldChar separatorElement)
             {
-                state = state switch
-                {
-                    CollectingInstruction instruction => new CollectingResult(
-                        instruction.FieldStart,
-                        instruction.Instruction,
-                        separatorElement,
-                        []),
-                    CollectingResult result => result with
+                state =
+                    state switch
                     {
-                        ResultSeparator = separatorElement,
-                        ResultElements = []
-                    },
-                    null => default(ReadState)
-                };
+                        CollectingInstruction instruction => new CollectingResult(
+                            instruction.FieldStart,
+                            instruction.Instruction,
+                            separatorElement,
+                            []),
+                        CollectingResult result => result with
+                        {
+                            ResultSeparator = separatorElement,
+                            ResultElements = []
+                        },
+                        null => default(ReadState)
+                    };
             }
 
             /// <summary>
@@ -375,32 +362,20 @@ public partial class MergeFieldCollection : IEnumerable<MergeField>
                 Wordprocessing.FieldChar fieldEnd,
                 [NotNullWhen(true)] out ComplexField? field)
             {
-                field = state is CollectingResult result
-                    ? new(
-                        result.FieldStart,
-                        result.Instruction,
-                        result.ResultSeparator,
-                        fieldEnd,
-                        result.ResultElements)
-                    : null;
+                field =
+                    state is CollectingResult result
+                        ? new(
+                            result.FieldStart,
+                            result.Instruction,
+                            result.ResultSeparator,
+                            fieldEnd,
+                            result.ResultElements)
+                        : null;
                 state = default;
                 return field is not null;
             }
         }
 
-        /// <summary>
-        /// OOXML上で読み取りが完了した複合フィールドの構成要素を保持します。
-        /// </summary>
-        /// <param name="FieldStart">複合フィールドの開始要素。</param>
-        /// <param name="Instruction">分割された要素を連結したフィールド命令。</param>
-        /// <param name="ResultSeparator">命令部分と表示結果を区切る要素。</param>
-        /// <param name="FieldEnd">複合フィールドの終了要素。</param>
-        /// <param name="ResultElements">表示結果を構成する文字列、タブ、改行要素。</param>
-        sealed record ComplexField(
-            Wordprocessing.FieldChar FieldStart,
-            string? Instruction,
-            Wordprocessing.FieldChar ResultSeparator,
-            Wordprocessing.FieldChar FieldEnd,
-            IReadOnlyCollection<OpenXmlElement> ResultElements);
+
     }
 }

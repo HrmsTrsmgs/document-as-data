@@ -1,15 +1,11 @@
-﻿using System.Collections;
-using System.Diagnostics;
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Reflection;
 using System.Security;
-using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 using Marimo.DocumentAsData.Build;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
-using Task = System.Threading.Tasks.Task;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 
@@ -18,8 +14,14 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 /// </summary>
 sealed class MSBuild連携テストプロジェクト : IDisposable
 {
+    /// <summary>
+    /// 文書の基本構造から型やメンバーを生成するための固定テンプレート。
+    /// </summary>
     const string BasicStructureDocumentFilePath =
         @"TestData\コード生成\BasicStructure.docx";
+    /// <summary>
+    /// 辞書で顧客名の生成プロパティ名を変更するための固定文書。
+    /// </summary>
     const string CustomerDataDocumentFilePath =
         @"TestData\コード生成\customerData.docx";
 
@@ -28,10 +30,11 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     MSBuild連携テストプロジェクト()
     {
-        DirectoryPath = Path.Combine(
-            Path.GetTempPath(),
-            "DocumentAsData.Tests",
-            Guid.NewGuid().ToString("N"));
+        DirectoryPath =
+            Path.Combine(
+                Path.GetTempPath(),
+                "DocumentAsData.Tests",
+                Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(DirectoryPath);
         File.Copy(
             Path.Combine(SolutionDirectory, "global.json"),
@@ -58,20 +61,22 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         "Marimo.DocumentAsData.Build.targets");
 
     /// <summary>
-    /// テストと同じ構成でビルド済みのタスクを、一時ディレクトリへパッケージ化します。
-    /// restoreと再ビルドは行わず、パッケージの公開もしません。
+    /// テストと同じ構成でビルド済みのプロジェクトを、一時配布元へ梱包するスクリプトを用意します。
+    /// スクリプトは復元と再ビルドを省き、パッケージをローカルに出力します。
     /// </summary>
     /// <returns>パッケージを作成するPowerShellスクリプトのパス。</returns>
     /// <param name="includeProjectReferences">利用側のrestoreに必要な参照プロジェクトも梱包する場合はtrue。</param>
     /// <param name="warningsAsErrors">梱包時の警告も失敗として検証する場合はtrue。</param>
     /// <param name="includeCombinedPackage">統合パッケージも梱包する場合はtrue。</param>
-    internal string AddPowerShellPackSample(bool includeProjectReferences = false, bool warningsAsErrors = false, bool includeCombinedPackage = false)
+    internal string ArrangePowerShellPackSample(bool includeProjectReferences = false, bool warningsAsErrors = false, bool includeCombinedPackage = false)
     {
-        var configuration = typeof(GenerateDocumentAsData).Assembly
-            .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
-        string[] projectNames = includeProjectReferences
-            ? ["DocumentAsData", "DocumentAsData.CodeGeneration", "DocumentAsData.Build"]
-            : ["DocumentAsData.Build"];
+        var configuration =
+            typeof(GenerateDocumentAsData).Assembly
+                .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
+        string[] projectNames =
+            includeProjectReferences
+                ? ["DocumentAsData", "DocumentAsData.CodeGeneration", "DocumentAsData.Build"]
+                : ["DocumentAsData.Build"];
         if (includeCombinedPackage)
             projectNames = [.. projectNames, "DocumentAsData.Package"];
         return WritePowerShellScript(
@@ -87,7 +92,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     }
 
     /// <summary>
-    /// 作成済みパッケージを参照し、明示的なImportなしで項目評価または通常ビルドを実行します。
+    /// 作成済みパッケージを参照する利用側プロジェクトと、明示的な Import なしで項目評価やビルドを行うスクリプトを用意します。
     /// 復元先をテスト内へ分離し、外部依存は本リポジトリの復元済みキャッシュから取得します。
     /// DOCUMENTASDATA_TEST_MSBUILDを指定すると、そのMSBuild.exeで同じ利用者テストを実行できます。
     /// </summary>
@@ -96,19 +101,19 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="run">生成型で読み書きする実行用サンプルも作り、ビルド後に実行する場合はtrue。</param>
     /// <param name="designTimeBuild">文書を再生成しないデザイン時のコンパイルを確認する場合はtrue。</param>
     /// <param name="includeDocument">Word文書をコード生成対象として登録する場合はtrue。</param>
-    /// <param name="packageFilePattern">利用者が参照するパッケージを選ぶファイル名パターン。</param>
+    /// <param name="packageId">利用者が参照するNuGetパッケージのID。</param>
     /// <param name="sharedLibrary">生成対象を共用ライブラリに置き、別のアプリからProjectReferenceする場合はtrue。</param>
     /// <returns>restoreと指定した検証を実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellPackageReferenceSample(
+    internal string ArrangePowerShellPackageReferenceSample(
         bool build = false,
         string buildTarget = "Build",
         bool run = false,
         bool designTimeBuild = false,
         bool includeDocument = true,
-        string packageFilePattern = "*DocumentAsData.Build.*.nupkg",
+        string packageId = "Marimo.DocumentAsData.Build",
         bool sharedLibrary = false)
     {
-        var package = ReadPackageIdentity(packageFilePattern);
+        var package = FindPackedPackage(packageId);
         WritePackageSources();
         WritePackageReferenceProject(package, build, run, designTimeBuild, includeDocument, sharedLibrary);
         WritePackageConsumerFiles(sharedLibrary, build, run);
@@ -135,18 +140,43 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             """);
     }
 
-    /// <summary>
-    /// 選択したローカルパッケージのマニフェストから、プロジェクトが参照するIDとバージョンを読みます。
-    /// </summary>
-    (string Id, string Version) ReadPackageIdentity(string packageFilePattern)
+    /// <summary>一時配布元に作成されたNuGetパッケージを取得します。</summary>
+    /// <returns>作成したnupkgのパス。</returns>
+    internal string[] PackedFiles() => Directory.GetFiles(Path.Combine(DirectoryPath, "packages"), "*.nupkg");
+
+    /// <summary>ローカルパッケージのマニフェストの識別情報を読みます。</summary>
+    /// <param name="packageId">選ぶパッケージのID。</param>
+    /// <returns>参照に使うパッケージIDとバージョン。</returns>
+    internal (string Id, string Version) FindPackedPackage(string packageId) =>
+        PackedFiles().Select(ReadPackageIdentity).Single(it => it.Id == packageId);
+
+    /// <summary>nupkgのマニフェストで宣言された識別情報を読みます。</summary>
+    /// <param name="path">読み取るパッケージのパス。</param>
+    /// <returns>パッケージIDとバージョン。</returns>
+    internal static (string Id, string Version) ReadPackageIdentity(string path)
     {
-        using var package = ZipFile.OpenRead(
-            Directory.GetFiles(Path.Combine(DirectoryPath, "packages"), packageFilePattern).Single());
+        using var package = ZipFile.OpenRead(path);
+        return ReadPackageIdentity(ReadPackageMetadata(package));
+    }
+
+    /// <summary>マニフェストのメタデータからNuGetのIDとバージョンを取得します。</summary>
+    /// <param name="metadata">読み取ったnuspecのmetadata要素。</param>
+    /// <returns>配布物や利用側の参照を特定する識別情報。</returns>
+    internal static (string Id, string Version) ReadPackageIdentity(XElement metadata)
+    {
+        var ns = metadata.Name.Namespace;
+        return (
+            metadata.Elements(ns + "id").Single().Value,
+            metadata.Elements(ns + "version").Single().Value);
+    }
+
+    /// <summary>開いたパッケージのnuspecから公開メタデータを読み取ります。</summary>
+    /// <param name="package">マニフェストを含むNuGetパッケージ。</param>
+    /// <returns>パッケージを閉じた後も使えるマニフェストのmetadata要素。</returns>
+    internal static XElement ReadPackageMetadata(ZipArchive package)
+    {
         using var manifestStream = package.Entries.Single(it => it.FullName.EndsWith(".nuspec")).Open();
-        var manifest = XDocument.Load(manifestStream);
-        var packageId = manifest.Descendants().Single(it => it.Name.LocalName == "id").Value;
-        var packageVersion = manifest.Descendants().Single(it => it.Name.LocalName == "version").Value;
-        return (packageId, packageVersion);
+        return XDocument.Load(manifestStream).Descendants().Single(it => it.Name.LocalName == "metadata");
     }
 
     /// <summary>
@@ -154,23 +184,33 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     void WritePackageSources()
     {
-        using var assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(
-            SolutionDirectory,
-            "src", "DocumentAsData.Build", "obj", "project.assets.json")));
+        using var assets =
+            JsonDocument.Parse(File.ReadAllText(Path.Combine(
+                SolutionDirectory,
+                "src", "DocumentAsData.Build", "obj", "project.assets.json")));
         File.WriteAllText(
             Path.Combine(DirectoryPath, "NuGet.Config"),
-            new XElement("configuration",
-                new XElement("packageSources",
+            new XElement(
+                "configuration",
+                new XElement(
+                    "packageSources",
                     new XElement("clear"),
                     new XElement("add", new XAttribute("key", "local"), new XAttribute("value", "packages")),
-                    assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select((it, index) =>
-                        new XElement("add", new XAttribute("key", $"cache{index}"), new XAttribute("value", it.Name)))))
+                    assets.RootElement.GetProperty("packageFolders").EnumerateObject()
+                        .Select((it, index) =>
+                            new XElement("add", new XAttribute("key", $"cache{index}"), new XAttribute("value", it.Name)))))
                 .ToString());
     }
 
     /// <summary>
     /// 利用者プロジェクトに文書の生成条件とMSBuild項目を観測するターゲットを書き込みます。
     /// </summary>
+    /// <param name="package">参照するローカルパッケージの ID とバージョン。</param>
+    /// <param name="build">文書をビルド時の生成対象にできる構成を用意する場合は true。</param>
+    /// <param name="run">単独アプリとして実行可能な構成を用意する場合は true。</param>
+    /// <param name="designTimeBuild">コンパイラーの実行を省くデザイン時ビルドを用意する場合は true。</param>
+    /// <param name="includeDocument">ビルド構成に固定文書を登録する場合は true。</param>
+    /// <param name="sharedLibrary">パッケージを参照するプロジェクトをアプリ用の共用ライブラリにする場合は true。</param>
     void WritePackageReferenceProject(
         (string Id, string Version) package,
         bool build,
@@ -218,6 +258,9 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <summary>
     /// 検証する構成に応じて生成型を使うコードと、共用ライブラリを参照するアプリを配置します。
     /// </summary>
+    /// <param name="sharedLibrary">共用ライブラリを参照する別のアプリを用意する場合は true。</param>
+    /// <param name="build">生成した文書型を参照するコンパイル用ソースを用意する場合は true。</param>
+    /// <param name="run">生成型を実際に使用するエントリーポイントを用意する場合は true。</param>
     void WritePackageConsumerFiles(bool sharedLibrary, bool build, bool run)
     {
         if (sharedLibrary)
@@ -278,7 +321,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// リポジトリのtargetsとビルド済みタスクを使う一時プロジェクトを作ります。パッケージの配置は対象外です。
     /// </summary>
     /// <returns>実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellGenerationSample()
+    internal string ArrangePowerShellGenerationSample()
     {
         File.WriteAllText(
             Path.Combine(DirectoryPath, "DocumentAsData.Generate.proj"),
@@ -311,7 +354,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="rootNamespace">プロジェクトに指定し、利用コードから生成型を参照する名前空間。</param>
     /// <param name="warningsAsErrors">生成コードの検証でエラーとして扱うコンパイラ警告コード。</param>
     /// <returns>ビルドを実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellSdkBuildSample(
+    internal string ArrangePowerShellSdkBuildSample(
         bool designTimeBuild = false,
         bool includeDocument = true,
         string rootNamespace = "Generated",
@@ -367,7 +410,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// SDKの既定Compile項目に助けられないよう、SDKを指定しないプロジェクトで登録を観測します。
     /// </summary>
     /// <returns>実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellDesignTimeBuildSample()
+    internal string ArrangePowerShellDesignTimeBuildSample()
     {
         File.WriteAllText(
             Path.Combine(DirectoryPath, "DocumentAsData.DesignTimeBuild.proj"),
@@ -403,7 +446,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <param name="designTimeBuild">デザイン時の評価はtrue、通常の評価はfalse。</param>
     /// <param name="includeDocument">文書をコード生成対象として登録する場合はtrue。</param>
     /// <returns>実行するPowerShellスクリプトのパス。</returns>
-    internal string AddPowerShellSdkProjectSample(
+    internal string ArrangePowerShellSdkProjectSample(
         bool includeGeneratedSourceAsNone = false,
         bool includeGeneratedSourceAsContent = false,
         bool designTimeBuild = true,
@@ -491,7 +534,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のWord文書相対パス。</param>
     /// <returns>追加したWord文書の絶対パス。</returns>
-    internal string AddBasicStructureDocument(string relativePath) =>
+    internal string ArrangeBasicStructureDocument(string relativePath) =>
         AddDocument(BasicStructureDocumentFilePath, relativePath);
 
     /// <summary>
@@ -499,7 +542,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のWord文書相対パス。</param>
     /// <returns>追加したWord文書の絶対パス。</returns>
-    internal string AddCustomerDataDocument(string relativePath) =>
+    internal string ArrangeCustomerDataDocument(string relativePath) =>
         AddDocument(CustomerDataDocumentFilePath, relativePath);
 
     /// <summary>
@@ -507,7 +550,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のWord文書相対パス。</param>
     /// <returns>追加したWord文書の絶対パス。</returns>
-    internal string AddMergeFieldNameCollisionDocument(string relativePath) =>
+    internal string ArrangeMergeFieldNameCollisionDocument(string relativePath) =>
         AddDocument(@"TestData\コード生成\MERGEFIELD名衝突.docx", relativePath);
 
     /// <summary>
@@ -541,6 +584,29 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 DictionaryFileName(documentRelativePath)),
             json);
 
+    /// <summary>プロジェクト直下の辞書に一つの名前を登録します。</summary>
+    /// <param name="documentFileName">辞書が対応する文書名。</param>
+    /// <param name="originalName">文書上で使われている名前。</param>
+    /// <param name="generatedName">生成するプロパティ名。</param>
+    /// <returns>辞書ファイルのパス。</returns>
+    internal string WriteProjectNameMapping(string documentFileName, string originalName, string generatedName) =>
+        AddProjectDictionaryFor(documentFileName, NameMappingJson(originalName, generatedName));
+
+    /// <summary>文書の隣の辞書に一つの名前を登録します。</summary>
+    /// <param name="documentRelativePath">辞書が対応する文書の相対パス。</param>
+    /// <param name="originalName">文書上で使われている名前。</param>
+    /// <param name="generatedName">生成するプロパティ名。</param>
+    /// <returns>辞書ファイルのパス。</returns>
+    internal string WriteDocumentNameMapping(string documentRelativePath, string originalName, string generatedName) =>
+        AddDocumentDictionaryFor(documentRelativePath, NameMappingJson(originalName, generatedName));
+
+    /// <summary>一件の名前対応を辞書用のJSONへ変換します。</summary>
+    /// <param name="originalName">変換前の名前。</param>
+    /// <param name="generatedName">変換後の名前。</param>
+    /// <returns>名前変換辞書の内容。</returns>
+    static string NameMappingJson(string originalName, string generatedName) =>
+        JsonSerializer.Serialize(new Dictionary<string, string> { [originalName] = generatedName });
+
     /// <summary>
     /// MSBuildタスクを直接実行します。
     /// </summary>
@@ -549,16 +615,17 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     internal MSBuild連携タスク実行結果 Generate(params string[] documentFilePaths)
     {
         var buildEngine = new RecordingBuildEngine();
-        var task = new GenerateDocumentAsData
-        {
-            BuildEngine = buildEngine,
-            DocumentFiles =
-            [
-                .. from filePath in documentFilePaths
-                   select new TaskItem(filePath)
-            ],
-            ProjectDirectory = DirectoryPath
-        };
+        var task =
+            new GenerateDocumentAsData
+            {
+                BuildEngine = buildEngine,
+                DocumentFiles =
+                [
+                    .. from filePath in documentFilePaths
+                       select new TaskItem(filePath)
+                ],
+                ProjectDirectory = DirectoryPath
+            };
 
         return new(
             task.Execute(),
@@ -661,155 +728,4 @@ sealed record MSBuild連携タスク実行結果(
     /// </summary>
     internal string SingleGeneratedSource =>
         File.ReadAllText(SingleGeneratedFilePath);
-}
-
-/// <summary>
-/// PowerShellの終了コードと診断出力を保持します。
-/// </summary>
-/// <param name="ExitCode">プロセスの終了コード。</param>
-/// <param name="Output">標準出力と標準エラー。</param>
-sealed record PowerShell実行結果(int ExitCode, string Output)
-{
-    /// <summary>
-    /// スクリプトを別プロセスで実行し、両方の出力を同時に読み出してバッファ待ちを防ぎます。
-    /// </summary>
-    /// <param name="scriptFilePath">実行するスクリプト。</param>
-    /// <param name="workingDirectory">MSBuildの作業ディレクトリ。</param>
-    /// <param name="timeout">スクリプトの終了を待つ期限。</param>
-    /// <returns>終了コードと出力。</returns>
-    internal static PowerShell実行結果 Run(string scriptFilePath, string workingDirectory, TimeSpan? timeout = null)
-    {
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = "pwsh",
-                ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptFilePath },
-                WorkingDirectory = workingDirectory,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            }
-        };
-        process.Start();
-        var output = new StringBuilder();
-        var error = new StringBuilder();
-        var outputLock = new object();
-        using var deadline = new CancellationTokenSource(timeout ?? TimeSpan.FromMinutes(5));
-        var cancellationToken = deadline.Token;
-        var completed = Task.WhenAll(
-            ReadOutput(process.StandardOutput, output),
-            ReadOutput(process.StandardError, error),
-            process.WaitForExitAsync(cancellationToken));
-        int exitCode;
-        try
-        {
-            completed.WaitAsync(cancellationToken).GetAwaiter().GetResult();
-            exitCode = process.ExitCode;
-        }
-        catch (OperationCanceledException)
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-            exitCode = -1;
-        }
-        lock (outputLock)
-        {
-            return new(exitCode, output.ToString() + error);
-        }
-
-        async Task ReadOutput(StreamReader reader, StringBuilder destination)
-        {
-            var buffer = new char[4096];
-            int count;
-            while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)
-            {
-                lock (outputLock)
-                {
-                    destination.Append(buffer, 0, count);
-                }
-            }
-        }
-    }
-}
-
-/// <summary>
-/// MSBuildタスクが出力した警告とエラーを記録します。
-/// </summary>
-sealed class RecordingBuildEngine : IBuildEngine
-{
-    /// <summary>
-    /// タスクが記録した警告です。
-    /// </summary>
-    internal List<BuildWarningEventArgs> Warnings { get; } = [];
-
-    /// <summary>
-    /// タスクが記録したエラーです。
-    /// </summary>
-    internal List<BuildErrorEventArgs> Errors { get; } = [];
-
-    /// <summary>
-    /// タスクエラー後も処理を継続するかどうかを取得します。
-    /// </summary>
-    public bool ContinueOnError => false;
-
-    /// <summary>
-    /// テスト用のタスク要素行番号を取得します。
-    /// </summary>
-    public int LineNumberOfTaskNode => 0;
-
-    /// <summary>
-    /// テスト用のタスク要素列番号を取得します。
-    /// </summary>
-    public int ColumnNumberOfTaskNode => 0;
-
-    /// <summary>
-    /// テスト用のプロジェクトファイル名を取得します。
-    /// </summary>
-    public string ProjectFileOfTaskNode => "";
-
-    /// <summary>
-    /// このテスト補助では別のMSBuildプロジェクトをビルドしません。
-    /// </summary>
-    public bool BuildProjectFile(
-        string projectFileName,
-        string[] targetNames,
-        IDictionary globalProperties,
-        IDictionary targetOutputs) =>
-        throw new NotImplementedException();
-
-    /// <summary>
-    /// カスタムイベントを受け取ります。
-    /// </summary>
-    public void LogCustomEvent(CustomBuildEventArgs e)
-    {
-    }
-
-    /// <summary>
-    /// エラーイベントを記録します。
-    /// </summary>
-    public void LogErrorEvent(BuildErrorEventArgs e)
-    {
-        Errors.Add(e);
-    }
-
-    /// <summary>
-    /// メッセージイベントを受け取ります。
-    /// </summary>
-    public void LogMessageEvent(BuildMessageEventArgs e)
-    {
-    }
-
-    /// <summary>
-    /// 警告イベントを記録します。
-    /// </summary>
-    public void LogWarningEvent(BuildWarningEventArgs e)
-    {
-        Warnings.Add(e);
-    }
 }

@@ -61,43 +61,19 @@ static partial class DocumentWrapperComponents
             /// </summary>
             public partial class {{typeName}} : Document
             {
-                {{typeName}}(string filePath)
-                    : base(filePath)
-                {
-                }
+            {{OpenDeclarations(
+                typeName,
+                inputType: "string",
+                inputName: "filePath",
+                summary: "指定したファイルパスのWord文書を型付きで開きます。",
+                inputDescription: "開くWord文書のファイルパス。")}}
 
-                /// <summary>
-                /// 指定したファイルパスのWord文書を型付きで開きます。
-                /// </summary>
-                /// <param name="filePath">開くWord文書のファイルパス。</param>
-                /// <returns>開いた型付きWord文書。</returns>
-                /// <exception cref="DocumentMappingException">
-                /// 生成元の文書に対応する項目が不足している場合。
-                /// 文字列項目は同名のMERGEFIELDまたは文字列Content Controlで読み取れます。
-                /// </exception>
-                public static new {{typeName}} Open(string filePath)
-                {
-            {{OpenMethodBody(typeName, "filePath")}}
-                }
-
-                {{typeName}}(Stream stream)
-                    : base(stream)
-                {
-                }
-
-                /// <summary>
-                /// 指定したStream上のWord文書を型付きで開きます。
-                /// </summary>
-                /// <param name="stream">Word文書を保持するStream。</param>
-                /// <returns>開いた型付きWord文書。</returns>
-                /// <exception cref="DocumentMappingException">
-                /// 生成元の文書に対応する項目が不足している場合。
-                /// 文字列項目は同名のMERGEFIELDまたは文字列Content Controlで読み取れます。
-                /// </exception>
-                public static new {{typeName}} Open(Stream stream)
-                {
-            {{OpenMethodBody(typeName, "stream")}}
-                }
+            {{OpenDeclarations(
+                typeName,
+                inputType: "Stream",
+                inputName: "stream",
+                summary: "指定したStream上のWord文書を型付きで開きます。",
+                inputDescription: "Word文書を保持するStream。")}}
 
             {{Validation.Declaration(document)}}
 
@@ -155,19 +131,57 @@ static partial class DocumentWrapperComponents
     }
 
     /// <summary>
-    /// パス版とStream版に共通するOpenの本体を生成します。
+    /// パスとStreamに共通するコンストラクターとOpenの宣言を生成します。
     /// 検証に失敗した文書は解放し、成功した文書だけを呼び出し元へ返します。
     /// </summary>
     /// <param name="typeName">生成するDocument型の名前。</param>
-    /// <param name="argumentName">文書を開くためのパスまたはStreamの引数名。</param>
-    /// <returns>生成メソッド内のインデントを含むC#コード。</returns>
-    static string OpenMethodBody(string typeName, string argumentName) =>
+    /// <param name="inputType">文書を開くための引数の型名。</param>
+    /// <param name="inputName">文書を開くための引数名。</param>
+    /// <param name="summary">Openの概要を表すXMLコメント。</param>
+    /// <param name="inputDescription">文書を開くための引数を説明するXMLコメント。</param>
+    /// <returns>型付き文書内に配置するコンストラクターとOpenのC#コード。</returns>
+    static string OpenDeclarations(
+        string typeName,
+        string inputType,
+        string inputName,
+        string summary,
+        string inputDescription) =>
         $$"""
-                var document = new {{typeName}}({{argumentName}});
+            {{typeName}}({{inputType}} {{inputName}}, bool allowMissingTargets)
+                : base({{inputName}}, allowMissingTargets)
+            {
+            }
+
+            /// <summary>
+            /// {{summary}}
+            /// </summary>
+            /// <param name="{{inputName}}">{{inputDescription}}</param>
+            /// <returns>開いた型付きWord文書。</returns>
+            /// <exception cref="DocumentMappingException">
+            /// 生成元の文書に対応する項目が不足している場合。
+            /// 文字列項目は同名のMERGEFIELDまたは文字列Content Controlで読み取れます。
+            /// </exception>
+            public static new {{typeName}} Open({{inputType}} {{inputName}})
+            {
+                return Open({{inputName}}, allowMissingTargets: false);
+            }
+
+            /// <summary>
+            /// {{summary}}
+            /// </summary>
+            /// <param name="{{inputName}}">{{inputDescription}}</param>
+            /// <param name="allowMissingTargets">生成元にあった項目の欠落を許す場合はtrue。</param>
+            /// <returns>開いた型付きWord文書。</returns>
+            /// <exception cref="DocumentMappingException">
+            /// 生成元にあった項目の欠落を許さない場合に、対応する項目が不足しているとき。
+            /// </exception>
+            public static new {{typeName}} Open({{inputType}} {{inputName}}, bool allowMissingTargets)
+            {
+                var document = new {{typeName}}({{inputName}}, allowMissingTargets);
 
                 try
                 {
-                    document.{{ValidateRequiredItemsName}}();
+                    document.{{ValidateRequiredItemsName}}(allowMissingTargets);
                     return document;
                 }
                 catch
@@ -175,6 +189,7 @@ static partial class DocumentWrapperComponents
                     document.Dispose();
                     throw;
                 }
+            }
         """;
 
     /// <summary>
@@ -219,74 +234,34 @@ static partial class DocumentWrapperComponents
         ForEach(
             from itemGroup in groups
             from name in itemGroup.Names
-            select itemGroup.Kind switch
+            select DataPropertyDeclaration(itemGroup.Kind, name, options));
+
+    /// <summary>データ型の値プロパティと、読み書き先の元名を保持する属性を生成します。</summary>
+    /// <param name="kind">文書上での項目の種類。</param>
+    /// <param name="itemName">元の名前またはTag。</param>
+    /// <param name="options">プロパティ名の生成に使う設定。</param>
+    /// <returns>データ型のプロパティ宣言。</returns>
+    static string DataPropertyDeclaration(ItemKind kind, string itemName, CodeGenerationOptions options)
+    {
+        var propertyName = options.GeneratedName(itemName);
+        var (type, summary, initializer) =
+            kind switch
             {
-                ItemKind.MergeField or ItemKind.TextContentControl => DataTextPropertyDeclaration(name, options),
-                ItemKind.CheckBox => DataCheckBoxPropertyDeclaration(name, options),
-                ItemKind.DatePicker => DataDatePickerPropertyDeclaration(name, options),
-                _ => throw new ArgumentOutOfRangeException(nameof(groups))
-            });
-
-    /// <summary>
-    /// 文書データ型に、文字列項目を表すプロパティ宣言を生成します。
-    /// </summary>
-    /// <param name="itemName">プロパティとして公開する文書項目の名前。</param>
-    /// <param name="options">コード生成時に適用する設定。</param>
-    /// <returns>文字列項目プロパティのC#コード。</returns>
-    static string DataTextPropertyDeclaration(
-        string itemName,
-        CodeGenerationOptions options)
-    {
-        var propertyName = options.GeneratedName(itemName);
+                ItemKind.MergeField or ItemKind.TextContentControl =>
+                    ("string", $"文書項目「{itemName.EscapeXmlCommentText()}」の文字列", """ = "";"""),
+                ItemKind.CheckBox =>
+                    ("bool", $"CheckBox「{itemName.EscapeAmpersands().EscapeLineBreaks()}」のチェック状態", ""),
+                ItemKind.DatePicker =>
+                    ("DateTimeOffset", $"DatePicker「{itemName.EscapeXmlCommentText()}」の日時", ""),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            };
 
         return $$"""
 
             /// <summary>
-            /// 文書項目「{{itemName.EscapeXmlCommentText()}}」の文字列を取得または設定します。
+            /// {{summary}}を取得または設定します。
             /// </summary>
-            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public string {{propertyName}} { get; set; } = "";
-        """;
-    }
-
-    /// <summary>
-    /// 文書データ型に、CheckBoxを表すプロパティ宣言を生成します。
-    /// </summary>
-    /// <param name="itemName">プロパティとして公開する項目の元名。</param>
-    /// <param name="options">コード生成時に適用する設定。</param>
-    /// <returns>CheckBoxプロパティのC#コード。</returns>
-    static string DataCheckBoxPropertyDeclaration(
-        string itemName,
-        CodeGenerationOptions options)
-    {
-        var propertyName = options.GeneratedName(itemName);
-
-        return $$"""
-
-            /// <summary>
-            /// CheckBox「{{itemName.EscapeAmpersands().EscapeLineBreaks()}}」のチェック状態を取得または設定します。
-            /// </summary>
-            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public bool {{propertyName}} { get; set; }
-        """;
-    }
-
-    /// <summary>
-    /// 文書データ型に、DatePickerを表すプロパティ宣言を生成します。
-    /// </summary>
-    /// <param name="itemName">プロパティとして公開する項目の元名。</param>
-    /// <param name="options">コード生成時に適用する設定。</param>
-    /// <returns>DatePickerプロパティのC#コード。</returns>
-    static string DataDatePickerPropertyDeclaration(
-        string itemName,
-        CodeGenerationOptions options)
-    {
-        var propertyName = options.GeneratedName(itemName);
-
-        return $$"""
-
-            /// <summary>
-            /// DatePicker「{{itemName.EscapeLineFeed()}}」の日時を取得または設定します。
-            /// </summary>
-            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public DateTimeOffset {{propertyName}} { get; set; }
+            {{DataItemNameAttributeDeclaration(itemName, propertyName)}}public {{type}} {{propertyName}} { get; set; }{{initializer}}
         """;
     }
 
@@ -302,8 +277,27 @@ static partial class DocumentWrapperComponents
             ? ""
             : $"[DocumentItemName({StringLiteral(itemName)})]{Environment.NewLine}    ";
 
+    /// <summary>文書直下の文字列項目を、生成元の種類を優先して特定する式を作ります。</summary>
+    /// <param name="itemName">どちらの種類でも共通の元名。</param>
+    /// <param name="preferredKind">両種類が存在したときに選ぶ種類。</param>
+    /// <returns>取得した項目のTextに読み書きするC#式。</returns>
+    static string TextItemAccessExpression(string itemName, ItemKind preferredKind)
+    {
+        var (primary, secondary) =
+            preferredKind == ItemKind.MergeField
+                ? ("MergeFields", "ContentControls")
+                : ("ContentControls", "MergeFields");
+        var (primaryName, secondaryName) = preferredKind == ItemKind.MergeField ? ("Name", "Tag") : ("Tag", "Name");
+        var literal = StringLiteral(itemName);
+        return
+            $$"""
+            ({{primary}}.SingleOrDefault(it => !it.IsInRepeatingSection && it.{{primaryName}} == {{literal}}) as IDocumentTextItem
+                ?? {{secondary}}.Single(it => !it.IsInRepeatingSection && it.{{secondaryName}} == {{literal}})).Text
+            """;
+    }
+
     /// <summary>
-    /// 生成Document型から指定したMERGEFIELDを取得するプロパティ宣言を生成します。
+    /// MERGEFIELDを優先して文書の文字列を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -322,16 +316,12 @@ static partial class DocumentWrapperComponents
             /// </remarks>
             public string {{options.GeneratedName(itemName)}}
             {
-        {{PropertyAccessors(
-            $$"""
-            (MergeFields.SingleOrDefault(it => !it.IsInRepeatingSection && it.Name == {{StringLiteral(itemName)}}) as IDocumentTextItem
-                ?? ContentControls.Single(it => !it.IsInRepeatingSection && it.Tag == {{StringLiteral(itemName)}})).Text
-            """)}}
+        {{PropertyAccessors(TextItemAccessExpression(itemName, ItemKind.MergeField))}}
             }
         """;
 
     /// <summary>
-    /// 生成Document型から指定したDatePickerを取得するプロパティ宣言を生成します。
+    /// 文書直下の日付入力欄で選択した日時を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -342,7 +332,7 @@ static partial class DocumentWrapperComponents
         $$"""
 
             /// <summary>
-            /// DatePicker「{{itemName.EscapeLineFeed()}}」の日時を取得または設定します。
+            /// DatePicker「{{itemName.EscapeXmlCommentText()}}」の日時を取得または設定します。
             /// </summary>
             /// <remarks>繰り返しセクション内の項目は対象にしません。</remarks>
             public DateTimeOffset {{options.GeneratedName(itemName)}}
@@ -353,7 +343,7 @@ static partial class DocumentWrapperComponents
         """;
 
     /// <summary>
-    /// 生成Document型から指定したCheckBoxを取得するプロパティ宣言を生成します。
+    /// 文書直下のチェックボックスの選択状態を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -375,7 +365,7 @@ static partial class DocumentWrapperComponents
         """;
 
     /// <summary>
-    /// 生成Document型から指定した文字列Content Controlを取得するプロパティ宣言を生成します。
+    /// 文字列Content Controlを優先して文書の文字列を読み書きするプロパティを生成します。
     /// </summary>
     /// <param name="itemName">プロパティとして公開する項目の元名。</param>
     /// <param name="options">コード生成時に適用する設定。</param>
@@ -394,11 +384,7 @@ static partial class DocumentWrapperComponents
             /// </remarks>
             public string {{options.GeneratedName(itemName)}}
             {
-        {{PropertyAccessors(
-            $$"""
-            (ContentControls.SingleOrDefault(it => !it.IsInRepeatingSection && it.Tag == {{StringLiteral(itemName)}}) as IDocumentTextItem
-                ?? MergeFields.Single(it => !it.IsInRepeatingSection && it.Name == {{StringLiteral(itemName)}})).Text
-            """)}}
+        {{PropertyAccessors(TextItemAccessExpression(itemName, ItemKind.TextContentControl))}}
             }
         """;
 
@@ -430,6 +416,8 @@ static partial class DocumentWrapperComponents
     static string StringLiteral(string value) =>
         "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"").EscapeLineBreaks() + "\"";
 
+    /// <summary>文書の名前をC#の文字列リテラルやXMLコメントに埋め込む際のエスケープを扱います。</summary>
+    /// <param name="self">生成ソースに含める文書の名前またはタグ。</param>
     extension(string self)
     {
         /// <summary>

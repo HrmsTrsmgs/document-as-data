@@ -2,6 +2,7 @@
 
 namespace Marimo.DocumentAsData.CodeGeneration;
 
+/// <remarks>型付き文書を開く際には、生成元のテンプレートで定義した項目を照合します。その検査コードを <see cref="Validation"/> で組み立てます。</remarks>
 static partial class DocumentWrapperComponents
 {
     /// <summary>
@@ -32,6 +33,17 @@ static partial class DocumentWrapperComponents
                    where !item.IsInRepeatingSection
                    select item.Tag
             ]
+            """;
+
+        /// <summary>
+        /// 文書直下にある全種類の項目名を取得する生成コードです。
+        /// </summary>
+        static string TopLevelItemNames =>
+            $$"""
+            Enumerable.Empty<string>()
+                .Concat({{TopLevelTextItemNames}})
+                .Concat({{TopLevelTagNames(nameof(Document.CheckBoxes))}})
+                .Concat({{TopLevelTagNames(nameof(Document.DatePickers))}})
             """;
 
         /// <summary>
@@ -84,19 +96,25 @@ static partial class DocumentWrapperComponents
                 /// <summary>
                 /// 生成元の文書にあったMERGEFIELD、文字列Content Control、CheckBox、DatePickerが存在することを検証します。
                 /// 文字列項目は同名のMERGEFIELDと文字列Content Controlを読み取り先として認めます。
-                /// 繰り返しセクション自体と、その中の文字列Content Controlも検証します。
+                /// 繰り返しセクション自体と、各明細にある4種類の必須項目も検証します。
                 /// 文書の生成、返却、解放は呼び出し元のOpenで行います。
                 /// </summary>
                 /// <exception cref="DocumentMappingException">
                 /// 生成元の文書に対応する項目が不足している場合。
                 /// </exception>
-                void {{ValidateRequiredItemsName}}()
+                void {{ValidateRequiredItemsName}}(bool allowMissingTargets)
                 {
             {{string.Join(TemplateLineBreak, ItemValidationBlocks(TopLevelItems(document), isDetail: false))}}
+                    if (allowMissingTargets)
+                    {
+                        return;
+                    }
+
             {{RequiredItemsValidation(
-                [.. from section in document.RepeatingSections select section.Tag],
+                [.. document.RepeatingSections.Select(it => it.Tag)],
                 "RepeatingSections.Select(it => it.Tag)",
-                "繰り返しセクション")}}
+                "繰り返しセクション",
+                null)}}
             {{ForEach(
                 from section in document.RepeatingSections
                 select RepeatingSectionValidation(section))}}
@@ -120,10 +138,43 @@ static partial class DocumentWrapperComponents
         /// 必須の名前を、文書直下または明細内の対応する項目と照合する検査を生成します。
         /// 文字列項目はMERGEFIELDと文字列Content Controlの両方に照合します。
         /// </summary>
-        static IEnumerable<string> ItemValidationBlocks(IEnumerable<ItemGroup> groups, bool isDetail) =>
-            from itemGroup in groups
-            let target = ValidationTarget(itemGroup.Kind, isDetail)
-            select RequiredItemsValidation([.. itemGroup.Names], target.NamesExpression, target.ItemKindLabel);
+        static IEnumerable<string> ItemValidationBlocks(IEnumerable<ItemGroup> groups, bool isDetail)
+        {
+            var requiredGroups =
+                (from itemGroup in groups
+                 let requiredNames = itemGroup.Names.ToArray()
+                 where requiredNames.Length > 0
+                 select (itemGroup.Kind, RequiredNames: requiredNames)).ToArray();
+            var reuseTextNames = requiredGroups.Count(it => IsTextItem(it.Kind)) > 1;
+            var textNamesVariable = isDetail ? "detailTextNames" : "documentTextNames";
+            var textNamesDeclared = false;
+
+            foreach (var (kind, requiredNames) in requiredGroups)
+            {
+                var (actualNames, label) = ValidationTarget(kind, isDetail);
+                if (reuseTextNames && IsTextItem(kind))
+                {
+                    if (!textNamesDeclared)
+                    {
+                        yield return $"        string[] {textNamesVariable} = {actualNames};";
+                        textNamesDeclared = true;
+                    }
+
+                    actualNames = textNamesVariable;
+                }
+
+                yield return RequiredItemsValidation(
+                    requiredNames,
+                    actualNames,
+                    label,
+                    isDetail ? null : TopLevelItemNames);
+            }
+        }
+
+        /// <summary>同じ名前なら相互に代用できる文字列項目か確認します。</summary>
+        /// <param name="kind">必須項目の種類。</param>
+        /// <returns>文字列項目のいずれかならtrue。</returns>
+        static bool IsTextItem(ItemKind kind) => kind is ItemKind.MergeField or ItemKind.TextContentControl;
 
         /// <summary>
         /// 開いた文書での照合先と、不足時の例外メッセージに表示する種類名を取得します。
@@ -154,11 +205,13 @@ static partial class DocumentWrapperComponents
         /// <param name="requiredNames">生成元の文書に存在する、その種類の項目名またはTag。</param>
         /// <param name="actualNamesExpression">開いた文書から照合先の名前を列挙するC#式。</param>
         /// <param name="itemKind">メッセージに表示する項目の種類。</param>
+        /// <param name="allItemNamesExpression">欠落時の別種類項目の照合に使うC#式。対象外の場合はnull。</param>
         /// <returns>詳細メッセージ付きの検査コード。対象が0件なら空文字列。</returns>
         static string RequiredItemsValidation(
             string[] requiredNames,
             string actualNamesExpression,
-            string itemKind) =>
+            string itemKind,
+            string? allItemNamesExpression) =>
             requiredNames.IsEmpty()
                 ? ""
                 : $$"""
@@ -167,12 +220,29 @@ static partial class DocumentWrapperComponents
                                   .Except({{actualNamesExpression}})
                                   .ToArray();
 
+                              {{MissingNamesFilter(allItemNamesExpression)}}
+
                               if (missingNames.Length > 0)
                               {
                                   throw new DocumentMappingException(
                                       {{StringLiteral($"{itemKind}が不足しています: ")}} + string.Join(", ", missingNames));
                               }
                           }
+                  """;
+
+        /// <summary>
+        /// 欠落を許す場合に、別種類で存在する名前だけ検査対象へ戻す生成コードです。
+        /// </summary>
+        static string MissingNamesFilter(string? allItemNamesExpression) =>
+            allItemNamesExpression is null
+                ? ""
+                : $$"""
+                              if (allowMissingTargets)
+                              {
+                                  missingNames = missingNames
+                                      .Intersect({{allItemNamesExpression}})
+                                      .ToArray();
+                              }
                   """;
 
         /// <summary>

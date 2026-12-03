@@ -8,6 +8,8 @@ namespace Marimo.DocumentAsData;
 /// </summary>
 static class ContentControlElementExtensions
 {
+    /// <summary>文書要素を囲むコントロールから、その要素が属する検索範囲を判定します。</summary>
+    /// <param name="self">明細への所属を調べる要素。</param>
     extension(OpenXmlElement self)
     {
         /// <summary>
@@ -18,8 +20,13 @@ static class ContentControlElementExtensions
             self.Ancestors<Wordprocessing.SdtElement>().Any(it => it.IsRepeatingSection);
     }
 
+    /// <summary>子孫のコントロールが持つ設定と区別して、このコントロールのプロパティを参照します。</summary>
+    /// <param name="self">プロパティの所有者。</param>
     extension(Wordprocessing.SdtElement self)
     {
+        /// <summary>単一の表示文字列を持つ欄から、そのOOXML要素を取得します。</summary>
+        internal Wordprocessing.Text SingleDisplayText => self.Descendants<Wordprocessing.Text>().Single();
+
         /// <summary>
         /// このContent Control自身のプロパティに含まれる指定型の要素を列挙します。
         /// </summary>

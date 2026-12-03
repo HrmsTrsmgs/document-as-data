@@ -6,8 +6,12 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 /// <summary>
 /// 生成ソースの構文木から宣言やコメントを取り出す低レベルなテスト補助です。
 /// </summary>
-static class GeneratedSourceAssertions
+static class GeneratedSourceDeclarations
 {
+    /// <summary>
+    /// 生成ソース全体から、テスト対象の型宣言を構文木上で探すための拡張です。
+    /// </summary>
+    /// <param name="self">一回の生成で返された C# ソースの一覧。</param>
     extension(IEnumerable<string> self)
     {
         /// <summary>
@@ -37,6 +41,10 @@ static class GeneratedSourceAssertions
             ).Single();
     }
 
+    /// <summary>
+    /// メンバーの識別や検索に使う宣言から、XML コメントの本文を読み取るための拡張です。
+    /// </summary>
+    /// <param name="self">説明文を検証する型またはメンバー宣言。</param>
     extension(MemberDeclarationSyntax self)
     {
         /// <summary>
@@ -45,16 +53,18 @@ static class GeneratedSourceAssertions
         /// <returns>summary 本文。summary がない場合は null。</returns>
         internal string? SummaryText()
         {
-            var trivia = self.GetLeadingTrivia()
-                .Select(it => it.GetStructure())
-                .OfType<DocumentationCommentTriviaSyntax>()
-                .SingleOrDefault();
+            var trivia =
+                self.GetLeadingTrivia()
+                    .Select(it => it.GetStructure())
+                    .OfType<DocumentationCommentTriviaSyntax>()
+                    .SingleOrDefault();
 
-            var summary = trivia
-                ?.Content
-                .OfType<XmlElementSyntax>()
-                .SingleOrDefault(
-                    it => it.StartTag.Name.LocalName.ValueText == "summary");
+            var summary =
+                trivia
+                    ?.Content
+                    .OfType<XmlElementSyntax>()
+                    .SingleOrDefault(
+                        it => it.StartTag.Name.LocalName.ValueText == "summary");
 
             return summary == null
                 ? null
@@ -83,6 +93,10 @@ static class GeneratedSourceAssertions
             where text != ""
             select text);
 
+    /// <summary>
+    /// 生成型の直下で、名前やシグネチャを指定して検証するメンバーを選ぶための拡張です。
+    /// </summary>
+    /// <param name="self">プロパティやメソッドを調べる生成型の宣言。</param>
     extension(TypeDeclarationSyntax self)
     {
         /// <summary>

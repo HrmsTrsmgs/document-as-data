@@ -32,6 +32,7 @@ public partial class DatePicker : ContentControl
     /// 日付選択Content Controlの日時を取得または設定します。
     /// </summary>
     /// <remarks>
+    /// 表示文字列と独立して、記録された日時を読み書きします。オフセットのある日時はそのオフセットを保持します。
     /// 日時が未入力でも設定でき、設定後はプレースホルダー表示を解除します。
     /// 表示形式の省略・空文字には、表示言語の短い日付形式を使います。
     /// 表示言語の省略時は、表示文字に直接指定された言語、文字スタイル、文書の既定言語の順に参照します。
@@ -61,9 +62,10 @@ public partial class DatePicker : ContentControl
             var format = ResolveDisplayFormat(properties, culture);
 
             properties.FullDate = new() { InnerText = XmlConvert.ToString(value) };
-            DisplayText.Text = value.ToString(
-                DisplayFormat.Convert(format),
-                culture);
+            Element.SingleDisplayText.Text =
+                value.ToString(
+                    DisplayFormat.Convert(format),
+                    culture);
             RemovePlaceholderState();
         }
     }
@@ -77,11 +79,25 @@ public partial class DatePicker : ContentControl
     CultureInfo ResolveDisplayCulture(Wordprocessing.SdtContentDate properties) =>
         CultureInfo.GetCultureInfo(
             properties.LanguageId?.Val?.Value
-                ?? DisplayRunProperties?.Languages?.Val?.Value
-                ?? DisplayCharacterStyle?.StyleRunProperties?.Languages?.Val?.Value
-                ?? DocumentStyles?.DocDefaults?.RunPropertiesDefault
-                    ?.RunPropertiesBaseStyle?.Languages?.Val?.Value
-                ?? throw new InvalidOperationException());
+                ?? ResolveInheritedDisplayLanguage());
+
+    /// <summary>表示run、文字スタイル、文書既定の順に表示言語を調べます。</summary>
+    /// <returns>最初に指定された表示言語。</returns>
+    string ResolveInheritedDisplayLanguage()
+    {
+        var runProperties = Element.SingleDisplayText.Ancestors<Wordprocessing.Run>().Single().RunProperties;
+        if (runProperties?.Languages?.Val?.Value is { } directLanguage)
+        {
+            return directLanguage;
+        }
+
+        var styles = DocumentStyles;
+        var styleId = runProperties?.RunStyle?.Val?.Value;
+        var characterStyle = styles?.Elements<Wordprocessing.Style>().SingleOrDefault(it => it.StyleId?.Value == styleId);
+        return characterStyle?.StyleRunProperties?.Languages?.Val?.Value
+            ?? styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle?.Languages?.Val?.Value
+            ?? throw new InvalidOperationException();
+    }
 
     /// <summary>
     /// 表示形式の省略と空文字には表示言語の短い日付形式を使います。
@@ -92,9 +108,10 @@ public partial class DatePicker : ContentControl
     /// <returns>表示に使用する日付書式。</returns>
     static string ResolveDisplayFormat(Wordprocessing.SdtContentDate properties, CultureInfo culture)
     {
-        var format = properties.DateFormat is { } dateFormat
-            ? dateFormat.Val?.Value ?? throw new InvalidOperationException()
-            : culture.DateTimeFormat.ShortDatePattern;
+        var format =
+            properties.DateFormat is { } dateFormat
+                ? dateFormat.Val?.Value ?? throw new InvalidOperationException()
+                : "";
 
         return format.IsEmpty()
             ? culture.DateTimeFormat.ShortDatePattern
@@ -107,25 +124,6 @@ public partial class DatePicker : ContentControl
     Wordprocessing.SdtContentDate DateProperties =>
         Element.PropertyElements<Wordprocessing.SdtContentDate>()
             .Single();
-
-    /// <summary>
-    /// Word上で日付を表示する文字列要素を取得します。
-    /// </summary>
-    Wordprocessing.Text DisplayText =>
-        Element.Descendants<Wordprocessing.Text>().Single();
-
-    /// <summary>
-    /// 表示文字列のrunに直接設定された言語と文字スタイル参照を取得します。
-    /// </summary>
-    Wordprocessing.RunProperties? DisplayRunProperties =>
-        DisplayText.Ancestors<Wordprocessing.Run>().Single().RunProperties;
-
-    /// <summary>
-    /// 表示runの文字スタイル参照に対応する定義を取得します。スタイル定義がなければ参照先を探索しません。
-    /// </summary>
-    Wordprocessing.Style? DisplayCharacterStyle =>
-        DocumentStyles?.Elements<Wordprocessing.Style>()
-            .SingleOrDefault(it => it.StyleId?.Value == DisplayRunProperties?.RunStyle?.Val?.Value);
 
     /// <summary>
     /// 文字スタイルの言語と文書既定の言語を参照するため、所属文書のスタイル定義を取得します。
