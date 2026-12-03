@@ -8,13 +8,19 @@ sealed class DocumentItemScope
     /// <summary>検索範囲に属する項目コレクションを作ります。</summary>
     /// <param name="document">公開項目が参照する文書。</param>
     /// <param name="elements">検索時に文書順で列挙する対象範囲。</param>
-    internal DocumentItemScope(Document document, IEnumerable<OpenXmlElement> elements)
+    /// <param name="allowMissingTargets">指定した項目がない場合に、その項目を飛ばすか。</param>
+    /// <param name="repeatingSections">文書全体の場合に対応付ける繰り返しセクション。</param>
+    internal DocumentItemScope(
+        Document document,
+        IEnumerable<OpenXmlElement> elements,
+        bool allowMissingTargets,
+        RepeatingSectionCollection? repeatingSections = null)
     {
         ContentControls = new(document, elements);
         MergeFields = new(document, elements);
         CheckBoxes = new(document, elements);
         DatePickers = new(document, elements);
-        Mapper = new(this);
+        Mapper = new(this, allowMissingTargets, repeatingSections);
     }
 
     /// <summary>範囲内の文字列Content Control。</summary>

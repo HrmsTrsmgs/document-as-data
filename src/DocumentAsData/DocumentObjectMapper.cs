@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections;
+using System.Reflection;
 
 namespace Marimo.DocumentAsData;
 
@@ -16,38 +17,50 @@ sealed class DocumentObjectMapper
         Func<DocumentObjectMapper, string, object> Read,
         Action<DocumentObjectMapper, string, object> Write);
 
-    /// <summary>文字列の読み書きでは、文字列Content ControlのTagとMERGEFIELD名の両方から一致する一件を探します。</summary>
-    static readonly ItemMapping stringMapping =
+    /// <summary>オブジェクトの読み書きで扱う各プロパティ型に、その型の文書項目を読み書きする操作を割り当てます。</summary>
+    static readonly ItemMapping[] itemMappings =
+    [
         new(
             typeof(string),
             (mapper, name) => (mapper.FindValueTarget(name) ?? throw new InvalidOperationException()).Text,
             (mapper, name, value) =>
-                (mapper.FindValueTarget(name) ?? throw new DocumentMappingException()).Text = (string)value);
-
-    /// <summary>オブジェクトの読み書きで扱う各プロパティ型に、その型の文書項目を読み書きする操作を割り当てます。</summary>
-    static readonly ItemMapping[] itemMappings =
-    [
-        stringMapping,
+                mapper.ValidateTypedWriteTarget(mapper.FindValueTarget(name), name)?.Text = (string)value),
         new(
             typeof(bool),
             (mapper, name) => (mapper.items.CheckBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
             (mapper, name, value) =>
-                (mapper.items.CheckBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked = (bool)value),
+                mapper.ValidateTypedWriteTarget(mapper.items.CheckBoxes.FindByTag(name), name)?.IsChecked = (bool)value),
         new(
             typeof(DateTimeOffset),
             (mapper, name) => (mapper.items.DatePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
             (mapper, name, value) =>
-                (mapper.items.DatePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime = (DateTimeOffset)value)
+                mapper.ValidateTypedWriteTarget(mapper.items.DatePickers.FindByTag(name), name)?.SelectedDateTime = (DateTimeOffset)value)
     ];
 
     /// <summary>DTOとの対応付けに使う項目の検索範囲。</summary>
     readonly DocumentItemScope items;
 
-    /// <summary>公開コレクションと同じ範囲で対応付けを行います。</summary>
-    /// <param name="items">対応付けに使う項目を所有する検索範囲。</param>
-    internal DocumentObjectMapper(DocumentItemScope items)
+    /// <summary>文書全体を対応付ける場合の繰り返しセクション。</summary>
+    readonly RepeatingSectionCollection? repeatingSections;
+
+    /// <summary>対応する文書項目がない場合に書き込みを飛ばすか。</summary>
+    readonly bool allowMissingTargets;
+
+    /// <summary>対応する文書項目がない場合に書き込みを飛ばすかを取得します。</summary>
+    internal bool AllowMissingTargets => allowMissingTargets;
+
+    /// <summary>公開項目と同じ検索範囲で対応付けを行います。</summary>
+    /// <param name="items">対応付ける項目を所有する検索範囲。</param>
+    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    /// <param name="repeatingSections">文書全体の場合に対応付ける繰り返しセクション。</param>
+    internal DocumentObjectMapper(
+        DocumentItemScope items,
+        bool allowMissingTargets,
+        RepeatingSectionCollection? repeatingSections)
     {
         this.items = items;
+        this.allowMissingTargets = allowMissingTargets;
+        this.repeatingSections = repeatingSections;
     }
 
     /// <summary>
@@ -102,39 +115,87 @@ sealed class DocumentObjectMapper
     /// <exception cref="InvalidOperationException">
     /// 複数の文書項目がプロパティ名に一致し、対象を一つに決められない場合。
     /// </exception>
-    internal void Replace<T>(T data)
+    internal void Replace<T>(T data) => Replace(data, typeof(T));
+
+    /// <summary>指定した型のプロパティを文書へ書き込みます。</summary>
+    /// <param name="data">書き込むデータ。</param>
+    /// <param name="dataType">対応付けるプロパティを持つ型。</param>
+    internal void Replace(object? data, Type dataType)
+    {
+        var mappings = GetReplacementMappings(dataType);
+        var repeatingValues =
+            !allowMissingTargets && repeatingSections is { } sections
+                ? PrepareRepeatingValues(sections).ToDictionary()
+                : null;
+
+        foreach (var (property, itemName, write) in mappings)
+        {
+            // 未対応の型は検証済みで、nullの値も書き込み先へそのまま渡します。
+            write!(this, itemName, repeatingValues is not null && repeatingValues.TryGetValue(property, out var value)
+                ? value!
+                : property.GetValue(data)!);
+        }
+
+        IEnumerable<(PropertyInfo Property, object[]? Items)> PrepareRepeatingValues(RepeatingSectionCollection sectionTargets)
+        {
+            foreach (var (property, itemName, _) in
+                from mapping in mappings
+                where IsRepeatingSectionPropertyType(mapping.Property.PropertyType)
+                select mapping)
+            {
+                var items = (IEnumerable?)property.GetValue(data);
+                var preparedItems = items?.Cast<object>().ToArray();
+                if (preparedItems is not null)
+                {
+                    sectionTargets[itemName].ValidateRequiredTargets(preparedItems);
+                }
+
+                yield return (property, preparedItems);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 指定されたデータ型の書き込み先を、この明細内で確認します。
+    /// </summary>
+    /// <param name="dataType">明細へ書き込むデータの型。</param>
+    internal void ValidateRequiredTargets(Type dataType) =>
+        _ = GetReplacementMappings(dataType);
+
+    /// <summary>
+    /// 書き込み前に名前・型・必須書き込み先を検証した対応付けを取得します。
+    /// </summary>
+    /// <param name="dataType">文書へ書き込むデータの型。</param>
+    /// <returns>検証済みのプロパティ、文書項目名、書き込み操作。</returns>
+    (PropertyInfo Property, string ItemName, Action<DocumentObjectMapper, string, object>? Write)[]
+        GetReplacementMappings(Type dataType)
     {
         // 対応属性で名前が決まらない最初のプロパティを処理するときに、今回の名前解決用の索引を作ります。
         ILookup<string, string>? namesByIdentifier = null;
 
         string ResolveReplacementItemName(string propertyName)
         {
-            namesByIdentifier ??=
-                GetItemNames()
-                    .ToLookup(it => it.ToCSharpIdentifier(), StringComparer.Ordinal);
+            namesByIdentifier ??= GetItemNames()
+                .ToLookup(it => it.ToCSharpIdentifier(), StringComparer.Ordinal);
 
             return namesByIdentifier[propertyName].SingleOrDefault() ?? propertyName;
         }
 
-        var mappings =
-            (
-                from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                let attribute = property.GetCustomAttribute<DocumentItemNameAttribute>()
-                where attribute is not null || property.GetMethod?.IsPublic == true
-                select new
-                {
-                    Property = property,
-                    ItemName = attribute?.Name ?? ResolveReplacementItemName(property.Name),
-                    ItemMapping = FindItemMapping(property.PropertyType)
-                }
-            ).ToArray();
+        var mappings = (
+            from property in dataType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            let attribute = property.GetCustomAttribute<DocumentItemNameAttribute>()
+            where attribute is not null || property.GetMethod?.IsPublic == true
+            select (Property: property,
+                ItemName: attribute?.Name ?? ResolveReplacementItemName(property.Name),
+                Write: FindPropertyWriter(property.PropertyType))
+        ).ToArray();
 
         if (mappings.Any(it => it.Property.GetMethod?.IsPublic != true))
         {
             throw new DocumentMappingException();
         }
 
-        if (mappings.Any(it => it.ItemMapping is null))
+        if (mappings.Any(it => it.Write is null))
         {
             throw new DocumentMappingException();
         }
@@ -144,15 +205,25 @@ sealed class DocumentObjectMapper
             throw new DocumentMappingException();
         }
 
-        foreach (var mapping in mappings)
+        if (!allowMissingTargets)
         {
-            // 上の検証で、すべてのプロパティ型に書き込み規則があることを確認済みです。
-            mapping.ItemMapping!.Write(
-                this,
-                mapping.ItemName,
-                // boolとDateTimeOffsetは値型です。stringの実行時のnullも従来どおり書き込み先へ渡します。
-                mapping.Property.GetValue(data)!);
+            var (missingProperty, missingItemName, _) =
+                mappings.FirstOrDefault(
+                    it =>
+                        it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
+                        it.Property.PropertyType == typeof(bool) && items.CheckBoxes.FindByTag(it.ItemName) is null ||
+                        it.Property.PropertyType == typeof(DateTimeOffset) && items.DatePickers.FindByTag(it.ItemName) is null ||
+                        repeatingSections is { } sections &&
+                            IsRepeatingSectionPropertyType(it.Property.PropertyType) &&
+                            sections.FindByTag(it.ItemName) is null);
+
+            if (missingProperty is not null)
+            {
+                throw new DocumentMappingException("文書項目が不足しています: " + missingItemName);
+            }
         }
+
+        return mappings;
     }
 
     /// <summary>
@@ -178,11 +249,74 @@ sealed class DocumentObjectMapper
         .. items.DatePickers.Select(it => it.Tag)
     ];
 
+    /// <summary>
+    /// プロパティの型と対象範囲に対応する書き込み操作を取得します。
+    /// 明細リストは繰り返しセクションを検索できる文書全体の対応付けで扱います。
+    /// </summary>
+    /// <param name="type">対応付けるプロパティの型。</param>
+    /// <returns>書き込み操作。未対応の型の場合は<see langword="null"/>。</returns>
+    Action<DocumentObjectMapper, string, object>? FindPropertyWriter(Type type)
+    {
+        if (FindItemMapping(type) is { } mapping)
+        {
+            return mapping.Write;
+        }
+
+        if (repeatingSections is { } sections && IsRepeatingSectionPropertyType(type))
+        {
+            return (_, name, value) =>
+                ValidateTypedWriteTarget(sections.FindByTag(name), name)?.ReplaceObjects((IEnumerable)value);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 指定した型が繰り返しセクションを書き込む型かを判定します。
+    /// </summary>
+    /// <param name="type">判定するプロパティ型。</param>
+    /// <returns>文字列などの項目型に該当せず、列挙可能な型の場合はtrue。</returns>
+    static bool IsRepeatingSectionPropertyType(Type type) =>
+        FindItemMapping(type) is null && typeof(IEnumerable).IsAssignableFrom(type);
+
     /// <summary>型が完全に一致する読み書き規則を取得します。未対応の型をどう扱うかは呼び出し側が決めます。</summary>
     /// <param name="type">規則を探すプロパティ型。</param>
     /// <returns>一致する規則。未対応の型の場合は <see langword="null"/>。</returns>
     static ItemMapping? FindItemMapping(Type type) =>
         itemMappings.FirstOrDefault(it => it.PropertyType == type);
+
+    /// <summary>
+    /// 書き込み先が必須の場合に、欠落をエラーにします。
+    /// </summary>
+    /// <typeparam name="TTarget">書き込み先の項目型。</typeparam>
+    /// <param name="target">文書で見つかった書き込み先。</param>
+    /// <returns>書き込み先。欠落を許可しており対応先がない場合はnull。</returns>
+    /// <exception cref="DocumentMappingException">欠落を許可しておらず、書き込み先が存在しない場合。</exception>
+    TTarget? ValidateWriteTarget<TTarget>(TTarget? target)
+        where TTarget : class =>
+        target ?? (allowMissingTargets ? null : throw new DocumentMappingException());
+
+    /// <summary>
+    /// 値を書き込むとき、書き込み先の欠落が別種類の項目との名前衝突でないことを確認します。
+    /// </summary>
+    /// <typeparam name="TTarget">書き込み先の項目型。</typeparam>
+    /// <param name="target">文書で見つかった書き込み先。</param>
+    /// <param name="name">書き込み対象の名前。</param>
+    /// <returns>書き込み先。欠落を許可しており対応先がない場合はnull。</returns>
+    /// <exception cref="DocumentMappingException">同名の別種類項目が存在する場合。</exception>
+    TTarget? ValidateTypedWriteTarget<TTarget>(TTarget? target, string name)
+        where TTarget : class
+    {
+        var writeTarget = ValidateWriteTarget(target);
+
+        if (writeTarget is null &&
+            (GetItemNames().Contains(name) || repeatingSections?.FindByTag(name) is not null))
+        {
+            throw new DocumentMappingException();
+        }
+
+        return writeTarget;
+    }
 
     /// <summary>
     /// 同じ名前のContent ControlとMERGEFIELDから、一件だけある読み書き対象を取得します。

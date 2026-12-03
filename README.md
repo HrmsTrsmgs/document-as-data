@@ -16,7 +16,7 @@ document.SaveAs("output.docx");
 
 この例の `TemplateDocument`、`CustomerName`、`Address` は、DOCX内の名前から生成されます。生成型のほかに、手書きのクラスや項目名を直接指定する方法も使えます。
 
-すでに `0.3.0` を使っている場合は、[0.4.0への更新](#040への更新)を参照してください。
+以前のバージョンを使っている場合は、[0.5.0への更新](#050への更新)を参照してください。
 
 ## どんな文書に使えるか
 
@@ -29,16 +29,16 @@ document.SaveAs("output.docx");
 
 ## はじめて使う：コード生成でDOCXを読み書きする
 
-公開済みの [Marimo.DocumentAsData](https://www.nuget.org/packages/Marimo.DocumentAsData) `0.4.0` を **.NET 10** のアプリから使う手順です。サンプル文書を読み取り、値を書き換えた文書を別ファイルに保存します。
+[Marimo.DocumentAsData](https://www.nuget.org/packages/Marimo.DocumentAsData) `0.5.0` を **.NET 11** のアプリから使う手順です。サンプル文書を読み取り、値を書き換えた文書を別ファイルに保存します。
 
 ### 1. パッケージとサンプルを用意する
 
-.NET 10 SDKを用意してください。
+.NET 11 SDKを用意してください。
 以下はWindowsのPowerShellで、空の作業フォルダーから実行する例です。
 サンプルDOCXとNuGetパッケージの取得にネットワークを使用します。
 
 ```powershell
-dotnet new console --framework net10.0 --name DocumentAsDataDemo
+dotnet new console --framework net11.0 --name DocumentAsDataDemo
 Set-Location DocumentAsDataDemo
 Invoke-WebRequest "https://raw.githubusercontent.com/HrmsTrsmgs/document-as-data/main/tests/DocumentAsData.Tests/TestData/単純形式のMERGEFIELD.docx" -OutFile template.docx
 ```
@@ -55,14 +55,14 @@ Invoke-WebRequest "https://raw.githubusercontent.com/HrmsTrsmgs/document-as-data
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>DocumentAsDataDemo</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Marimo.DocumentAsData" Version="0.4.0" />
+    <PackageReference Include="Marimo.DocumentAsData" Version="0.5.0" />
     <DocumentAsData Include="template.docx" />
     <None Update="template.docx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -112,7 +112,7 @@ Visual Studioで生成型がまだ表示されない場合も、まず通常の�
 ### 4. 結果を確認する
 
 コンソールに元の値 `株式会社○○` と、保存した `output.docx` のフルパスが表示されます。
-出力先はこの例では `bin/Debug/net10.0/output.docx` です。
+出力先はこの例では `bin/Debug/net11.0/output.docx` です。
 Wordなどで開くと、名前が `株式会社サンプル`、住所が `大阪府` に変わっています。
 
 元の `template.docx` は変更しません。
@@ -129,23 +129,20 @@ Wordなどで開くと、名前が `株式会社サンプル`、住所が `大�
 ソースを取得している場合は、リポジトリ内の `docs/tutorial.md`、
 `docs/reference.md`、`docs/build-and-release.md` でも読めます。
 
-## 0.4.0への更新
+## 0.5.0への更新
 
-0.3.0から更新する場合は、直接参照しているDocumentAsDataの各パッケージを `0.4.0` に揃え、
-通常のビルドでDOCXからコードを再生成してください。.NET 10、パッケージID、名前空間 `Marimo.DocumentAsData` は変わりません。
+0.5.0から対象フレームワークは **.NET 11** です。利用プロジェクトを `net11.0` に上げ、直接参照しているDocumentAsDataのパッケージをすべて `0.5.0` に揃えてください。通常ビルドでDOCXからコードを再生成します。.NET 10を使うプロジェクトでは `0.4.0` を使用してください。
 
-主な追加機能は `SaveAs(Stream)` と、繰り返しセクションの読み書き・型付きコード生成です。
+生成型の `Open` では `allowMissingTargets: true` を指定して、テンプレート項目の一部がない文書を開けます。文書全体の `Replace(data)` では、自作のデータ型を使って通常項目と繰り返し明細をまとめて書き込めます。
 機能追加・動作変更・修正の一覧は[更新履歴](https://github.com/HrmsTrsmgs/document-as-data/blob/main/CHANGELOG.md)にまとめています。
 
-使い方は[Stream入出力](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/tutorial.md#streamから開く)と
-[繰り返し明細のチュートリアル](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/tutorial.md#6-繰り返し明細を扱う)を参照してください。
+欠落を許す条件は[生成型で開く文書の条件](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md#生成型で開く文書の条件)、明細の例は[繰り返し明細のチュートリアル](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/tutorial.md#6-繰り返し明細を扱う)を参照してください。
 
-### 更新時の注意点
+* 生成型の `Open` は既定で必須項目を検査します。`allowMissingTargets: true` で開いた場合、`Replace(data)` は存在しない対応先を飛ばします。読み込みに必要な項目については引き続き存在が必要です。
+* 繰り返しセクションの `Replace` に空の明細を渡すと `ArgumentException` が発生します。既存の明細は保持されます。
+* SpreadsheetAsDataと同じアプリで使う場合は、Open XML SDK 3系を参照する SpreadsheetAsData `0.4.0` を使用してください。`0.3.0` との併用で実行時エラーが確認されています。 [SpreadsheetAsData Issue #9](https://github.com/HrmsTrsmgs/SpreadsheetAsData/issues/9)
 
-* **生成APIの直接参照**：Buildと統合パッケージは、生成用DLLを利用アプリの実行時依存へ渡さなくなりました。`DocumentWrapperGenerator` をアプリから呼ぶ場合は、`Marimo.DocumentAsData.CodeGeneration` を明示的に参照してください。MSBuildで自動生成するだけなら追加の参照は不要です。
-* **Wordでのフィールド更新**：MERGEFIELDの `Text` に書き込むと、そのフィールドをロックし、古い結果としての更新要求を解除します。Word側で再計算したい場合はロックを解除してください。読み取りだけでは変更しません。
-* **データ連結されたContent Control**：WordのXMLマッピングがある項目では、`Text`・`IsChecked`・`SelectedDateTime` の読み書きが `NotSupportedException` になります。親の繰り返しセクションに連結がある場合も対象です。テンプレートの連結設定を確認してください。
-* **繰り返しを含む生成コード**：明細内の項目は、文書直下のプロパティやData型には生成しません。生成されたセクションのプロパティから扱ってください。通常項目のプロパティは明細外だけを検索しますが、汎用の `Read<T>()`／`Replace(data)` と生成型の `Read()`／`Replace(data)` は文書全体を検索します。
+`0.3.0` から更新する場合は、併せて[0.4.0の変更点](https://github.com/HrmsTrsmgs/document-as-data/blob/main/CHANGELOG.md#040--2026-09-27)を確認してください。
 
 繰り返しセクションは基本対応です。空の明細、検証範囲、失敗時の扱いなどは[繰り返しセクションの制約](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md#繰り返しセクションの制約)を確認してください。
 
@@ -175,7 +172,7 @@ document.SaveAs("output.docx");
 
 * 対象はDOCX本文です。ヘッダー・フッター内の項目は対象外です。
 * 同じコレクション内で名前やTagが重複する項目を、まとめて更新する仕様ではありません。名前で一意に取得できない場合は例外になります。
-* 生成型の `Open` は、その型が必要とする項目を検査します。単にDOCXなら何でも同じ型で開けるわけではありません。
+* 生成型の `Open` は、既定でその型が必要とする項目を検査します。現在のソースから生成した型で検査を省略する方法は[機能リファレンス](docs/reference.md#生成型で開く文書の条件)を参照してください。
 * `ContentControls` は文字列用です。チェックボックスは `CheckBoxes`、日付選択は `DatePickers` で扱います。
 * 日付選択はテンプレートの言語・書式に従って表示を更新しますが、Word独自の全書式に対応するものではありません。省略時の扱いと確認済みの範囲は[機能リファレンス](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md#チェックボックスと日時)と[日付書式の対応整理](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/date-format-compatibility.md)を参照してください。
 * `Open(Stream)` は入力用Streamを借用し、内容を変更したり閉じたりしません。Streamで開いた文書の `Save()` は使用できません。`SaveAs(Stream)` で別の書き込み・シーク・長さ変更が可能なStreamへ出力できます。現在位置によらず先頭から全体を置き換え、出力先も閉じません。[Stream入出力の使い方](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/tutorial.md#streamから開く)を参照してください。

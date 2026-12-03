@@ -1,7 +1,9 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Xml;
+
 using AwesomeAssertions;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
 using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
@@ -832,6 +834,57 @@ public class Documentのテスト
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>通常項目と明細リストを同時に渡すと、それぞれ対応する項目へ書き込まれることを確認します。</summary>
+    [Fact]
+    public void Replaceは通常項目と繰り返し明細を同じオブジェクトから書き込みます()
+    {
+        using var stream = 通常項目と明細を持つ文書を用意する();
+        using var document = Document.Open(stream);
+
+        document.Replace(new
+        {
+            CustomerName = "山田太郎",
+            Items = new[] { new { ItemName = "商品C" } }
+        });
+
+        document.ContentControls["CustomerName"].Text.Should().Be("山田太郎");
+        document.RepeatingSections["Items"].Items.Select(it => it.ContentControls["ItemName"].Text)
+            .Should().Equal("商品C");
+    }
+
+    /// <summary>一括置換時に明細の書き込み先が欠けていれば、通常項目の元の値が保持されることを確認します。</summary>
+    [Fact]
+    public void Replaceは既定で明細の書き込み先が欠けていれば通常項目も変更しません()
+    {
+        using var stream = 通常項目と明細を持つ文書を用意する();
+        using var tested = Document.Open(stream);
+        var data =
+            new
+            {
+                CustomerName = "変更後の氏名",
+                Items = new[] { new { ItemName = "商品C", Code = "C001" } }
+            };
+
+        var replace = () => tested.Replace(data);
+
+        replace.Should().Throw<DocumentMappingException>().WithMessage("*Code*");
+        tested.ContentControls["CustomerName"].Text.Should().Be("文書全体の商品名");
+    }
+
+    /// <summary>通常項目をCustomerName、明細項目をItemNameにした文書を用意します。</summary>
+    /// <returns>編集可能な文書ストリームです。</returns>
+    static MemoryStream 通常項目と明細を持つ文書を用意する()
+    {
+        var stream = TestDocument.ArrangeInputStream(Path.Combine("TestData", "明細の内外に同じTag.docx"));
+        using (var package = WordprocessingDocument.Open(stream, true))
+        {
+            var body = package.MainDocumentPart?.Document?.Body
+                ?? throw new InvalidOperationException("文書本文がありません。");
+            body.Descendants<Tag>().First().Val = "CustomerName";
+        }
+        stream.Position = 0;
+        return stream;
+    }
     /// <summary>氏名と住所を同時に渡すと、それぞれ同名の Tag に対応する文字列が更新されることを確認します。</summary>
     [Fact]
     public void Replaceはプロパティ名と同じTagのContentControlへオブジェクトを書き込みます()

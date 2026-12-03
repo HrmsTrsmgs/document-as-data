@@ -1,4 +1,5 @@
-﻿using AwesomeAssertions;
+﻿using System.Reflection;
+using AwesomeAssertions;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
@@ -8,6 +9,12 @@ namespace Marimo.DocumentAsData.CodeGeneration.Test;
 /// </summary>
 public sealed partial class DocumentWrapperGeneratorのテスト
 {
+    /// <summary>文書データ型の文字列プロパティを生成する差し込みフィールド付きテンプレート。</summary>
+    const string MergeFieldDocumentFilePath = @"TestData\コード生成\MERGEFIELD.docx";
+
+    /// <summary>生成元の差し込みフィールドのうち顧客名だけを持つ検証先。</summary>
+    const string SingleMergeFieldDocumentFilePath = @"TestData\コード生成\単一項目.docx";
+
     /// <summary>
     /// テンプレートのファイル名に対応した文書型が生成アセンブリに含まれることを確かめます。
     /// </summary>
@@ -195,17 +202,114 @@ public sealed partial class DocumentWrapperGeneratorのテスト
     /// パスを受け取る静的な Open の戻り値が、生成した文書型自身であることを確かめます。
     /// </summary>
     [Fact]
-    public void 生成されたDocument型は指定ファイルを開く静的Openメソッドを公開します()
+    public void 生成されたDocument型は型付きの静的Openと欠落許容のオーバーロードを公開します()
     {
-        var tested =
-            GeneratedCodeInspection.CompileTemplate(BasicStructureDocumentFilePath)
-                .GeneratedType("BasicStructureDocument")
-                .GetMethod("Open", [typeof(string)]);
+        var documentType = GeneratedCodeInspection.CompileTemplate(BasicStructureDocumentFilePath)
+            .GeneratedType("BasicStructureDocument");
+        var tested = documentType.GetMethod("Open", [typeof(string)]);
 
         tested.Should().NotBeNull();
         tested.IsStatic.Should().BeTrue();
-        tested.ReturnType.Should().Be(
-            tested.DeclaringType);
+        tested.ReturnType.Should().Be(documentType);
+
+        var pathOptionName = documentType.GetMethod("Open", [typeof(string), typeof(bool)])?.GetParameters()[1].Name;
+        var streamOptionName = documentType.GetMethod("Open", [typeof(Stream), typeof(bool)])?.GetParameters()[1].Name;
+        pathOptionName.Should().Be("allowMissingTargets");
+        streamOptionName.Should().Be("allowMissingTargets");
+    }
+
+    public static TheoryData<string, string[]> DocumentsWithMissingTemplateItems =>
+        new()
+        {
+            { BasicStructureDocumentFilePath, [] },
+            { SingleMergeFieldDocumentFilePath, ["CustomerName"] }
+        };
+
+    [Theory]
+    [MemberData(nameof(DocumentsWithMissingTemplateItems))]
+    public void 生成されたDocument型は必須項目が不足するファイルも項目検査を省いて開けます(
+        string filePath, string[] expectedFieldNames)
+    {
+        var documentType = ArrangeMergeFieldDocumentType();
+        const bool allowMissingTargets = true;
+
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", filePath, allowMissingTargets);
+
+        tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
+    }
+
+    [Theory]
+    [MemberData(nameof(DocumentsWithMissingTemplateItems))]
+    public void 生成されたDocument型は必須項目が不足するStreamも項目検査を省いて開けます(
+        string filePath, string[] expectedFieldNames)
+    {
+        var documentType = ArrangeMergeFieldDocumentType();
+        const bool allowMissingTargets = true;
+        using var stream = new MemoryStream(File.ReadAllBytes(filePath));
+
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", stream, allowMissingTargets);
+
+        tested.MergeFields.Select(it => it.Name).Should().Equal(expectedFieldNames);
+    }
+
+    /// <summary>欠落を許して開く場合も、同名で互換性のない項目を検出します。</summary>
+    [Theory]
+    [InlineData("AmpersandCheckBox.docx", "R&D.docx", "R&D")]
+    [InlineData("LFを含むTagのCheckBox.docx", "名前に改行を含むMERGEFIELD.docx", "Customer\nName")]
+    [InlineData("LFを含むTagの文字列ContentControl.docx", "LFを含むTagのCheckBox.docx", "Customer\nName")]
+    [InlineData("LFを含むTagの文字列ContentControl.docx", "LFを含むTagのDatePicker.docx", "Customer\nName")]
+    public void 生成されたDocument型は欠落を許しても同名の項目が互換性のない種類ならOpenに失敗します(
+        string 生成元文書, string 開く文書, string 項目名)
+    {
+        var documentType =
+            GeneratedCodeInspection.CompileTemplate(
+                    Path.Combine(@"TestData\コード生成", 生成元文書),
+                    options => options.NameMappings[項目名] = "Item")
+                .DefinedTypes.Single(type => type.IsSubclassOf(typeof(Document)));
+        const bool allowMissingTargets = true;
+
+        var open = () =>
+        {
+            using var document = documentType.InvokeStaticMethod<Document>(
+                "Open", Path.Combine(@"TestData\コード生成", 開く文書), allowMissingTargets);
+        };
+
+        open.Should().Throw<TargetInvocationException>().WithInnerException<DocumentMappingException>();
+    }
+
+    [Fact]
+    public void 生成されたDocument型はOpenで項目検査を省いてもReadに必要な項目が不足すると失敗します()
+    {
+        var documentType = ArrangeMergeFieldDocumentType();
+        const bool allowMissingTargets = true;
+        using var document = documentType.InvokeStaticMethod<Document>(
+            "Open", SingleMergeFieldDocumentFilePath, allowMissingTargets);
+        dynamic documentAccessor = document;
+
+        var read = () => { documentAccessor.Read(); };
+
+        read.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void 生成されたDocument型のReplaceはOpenで欠落を許すと存在する通常項目に書き込みます()
+    {
+        var assembly = GeneratedCodeInspection.CompileTemplate(MergeFieldDocumentFilePath);
+        var documentType = assembly.GeneratedType("MergefieldDocument");
+        const bool allowMissingTargets = true;
+        using var source = new MemoryStream(File.ReadAllBytes(SingleMergeFieldDocumentFilePath));
+        using var tested = documentType.InvokeStaticMethod<Document>("Open", source, allowMissingTargets);
+
+        var data = Activator.CreateInstance(assembly.GeneratedType("MergefieldData"));
+        data.Should().NotBeNull();
+        dynamic dataAccessor = data;
+        dataAccessor.CustomerName = "変更後の氏名";
+        dataAccessor.Address = "変更後の住所";
+        dynamic documentAccessor = tested;
+
+        documentAccessor.Replace(dataAccessor);
+
+        tested.MergeFields["CustomerName"].Text.Should().Be("変更後の氏名");
     }
 
     /// <summary>
@@ -237,4 +341,10 @@ public sealed partial class DocumentWrapperGeneratorのテスト
             public bool AddedByUser => true;
         }
         """;
+
+    /// <summary>差し込みフィールドを持つ固定文書から生成した文書型を用意します。</summary>
+    /// <returns>欠落を許すOpenの検証に使用する文書型。</returns>
+    static Type ArrangeMergeFieldDocumentType() =>
+        GeneratedCodeInspection.CompileTemplate(MergeFieldDocumentFilePath)
+            .GeneratedType("MergefieldDocument");
 }

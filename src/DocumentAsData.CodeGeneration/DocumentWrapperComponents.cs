@@ -61,43 +61,19 @@ static partial class DocumentWrapperComponents
             /// </summary>
             public partial class {{typeName}} : Document
             {
-                {{typeName}}(string filePath)
-                    : base(filePath)
-                {
-                }
+            {{OpenDeclarations(
+                typeName,
+                inputType: "string",
+                inputName: "filePath",
+                summary: "指定したファイルパスのWord文書を型付きで開きます。",
+                inputDescription: "開くWord文書のファイルパス。")}}
 
-                /// <summary>
-                /// 指定したファイルパスのWord文書を型付きで開きます。
-                /// </summary>
-                /// <param name="filePath">開くWord文書のファイルパス。</param>
-                /// <returns>開いた型付きWord文書。</returns>
-                /// <exception cref="DocumentMappingException">
-                /// 生成元の文書に対応する項目が不足している場合。
-                /// 文字列項目は同名のMERGEFIELDまたは文字列Content Controlで読み取れます。
-                /// </exception>
-                public static new {{typeName}} Open(string filePath)
-                {
-            {{OpenMethodBody(typeName, "filePath")}}
-                }
-
-                {{typeName}}(Stream stream)
-                    : base(stream)
-                {
-                }
-
-                /// <summary>
-                /// 指定したStream上のWord文書を型付きで開きます。
-                /// </summary>
-                /// <param name="stream">Word文書を保持するStream。</param>
-                /// <returns>開いた型付きWord文書。</returns>
-                /// <exception cref="DocumentMappingException">
-                /// 生成元の文書に対応する項目が不足している場合。
-                /// 文字列項目は同名のMERGEFIELDまたは文字列Content Controlで読み取れます。
-                /// </exception>
-                public static new {{typeName}} Open(Stream stream)
-                {
-            {{OpenMethodBody(typeName, "stream")}}
-                }
+            {{OpenDeclarations(
+                typeName,
+                inputType: "Stream",
+                inputName: "stream",
+                summary: "指定したStream上のWord文書を型付きで開きます。",
+                inputDescription: "Word文書を保持するStream。")}}
 
             {{Validation.Declaration(document)}}
 
@@ -155,19 +131,57 @@ static partial class DocumentWrapperComponents
     }
 
     /// <summary>
-    /// パス版とStream版に共通するOpenの本体を生成します。
+    /// パスとStreamに共通するコンストラクターとOpenの宣言を生成します。
     /// 検証に失敗した文書は解放し、成功した文書だけを呼び出し元へ返します。
     /// </summary>
     /// <param name="typeName">生成するDocument型の名前。</param>
-    /// <param name="argumentName">文書を開くためのパスまたはStreamの引数名。</param>
-    /// <returns>生成メソッド内のインデントを含むC#コード。</returns>
-    static string OpenMethodBody(string typeName, string argumentName) =>
+    /// <param name="inputType">文書を開くための引数の型名。</param>
+    /// <param name="inputName">文書を開くための引数名。</param>
+    /// <param name="summary">Openの概要を表すXMLコメント。</param>
+    /// <param name="inputDescription">文書を開くための引数を説明するXMLコメント。</param>
+    /// <returns>型付き文書内に配置するコンストラクターとOpenのC#コード。</returns>
+    static string OpenDeclarations(
+        string typeName,
+        string inputType,
+        string inputName,
+        string summary,
+        string inputDescription) =>
         $$"""
-                var document = new {{typeName}}({{argumentName}});
+            {{typeName}}({{inputType}} {{inputName}}, bool allowMissingTargets)
+                : base({{inputName}}, allowMissingTargets)
+            {
+            }
+
+            /// <summary>
+            /// {{summary}}
+            /// </summary>
+            /// <param name="{{inputName}}">{{inputDescription}}</param>
+            /// <returns>開いた型付きWord文書。</returns>
+            /// <exception cref="DocumentMappingException">
+            /// 生成元の文書に対応する項目が不足している場合。
+            /// 文字列項目は同名のMERGEFIELDまたは文字列Content Controlで読み取れます。
+            /// </exception>
+            public static new {{typeName}} Open({{inputType}} {{inputName}})
+            {
+                return Open({{inputName}}, allowMissingTargets: false);
+            }
+
+            /// <summary>
+            /// {{summary}}
+            /// </summary>
+            /// <param name="{{inputName}}">{{inputDescription}}</param>
+            /// <param name="allowMissingTargets">生成元にあった項目の欠落を許す場合はtrue。</param>
+            /// <returns>開いた型付きWord文書。</returns>
+            /// <exception cref="DocumentMappingException">
+            /// 生成元にあった項目の欠落を許さない場合に、対応する項目が不足しているとき。
+            /// </exception>
+            public static new {{typeName}} Open({{inputType}} {{inputName}}, bool allowMissingTargets)
+            {
+                var document = new {{typeName}}({{inputName}}, allowMissingTargets);
 
                 try
                 {
-                    document.{{ValidateRequiredItemsName}}();
+                    document.{{ValidateRequiredItemsName}}(allowMissingTargets);
                     return document;
                 }
                 catch
@@ -175,6 +189,7 @@ static partial class DocumentWrapperComponents
                     document.Dispose();
                     throw;
                 }
+            }
         """;
 
     /// <summary>

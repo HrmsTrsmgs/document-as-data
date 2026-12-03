@@ -20,9 +20,9 @@ DocumentAsDataは、DOCXの本文に名前を付けた項目とプログラム�
 
 ### パッケージ
 
-現在のソースは .NET 11（`net11.0`）が対象で、名前空間は `Marimo.DocumentAsData` です。
+0.5.0は .NET 11（`net11.0`）が対象で、名前空間は `Marimo.DocumentAsData` です。
 ライブラリの実行にWordのインストールは必要ありません。
-パッケージ参照の例では、.NET 10 向けの公開済み `0.4.0` を使用します。NuGetからの導入手順は[README](../README.md)を参照してください。
+NuGetからの導入手順と0.4.0からの更新は[README](../README.md)を参照してください。
 
 | パッケージ | 用途 |
 | --- | --- |
@@ -36,12 +36,12 @@ DocumentAsDataは、DOCXの本文に名前を付けた項目とプログラム�
 #### 共用ライブラリで生成する場合
 
 DOCXと生成コードを持つクラスライブラリでは、Coreを通常参照し、Buildを `PrivateAssets="all"` で参照すると、生成用のMSBuild設定を利用アプリへ渡さずに済みます。
-0.4.0では次のように設定します。
+例えば次のように設定します。
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="Marimo.DocumentAsData.Core" Version="0.4.0" />
-  <PackageReference Include="Marimo.DocumentAsData.Build" Version="0.4.0" PrivateAssets="all" />
+  <PackageReference Include="Marimo.DocumentAsData.Core" Version="0.5.0" />
+  <PackageReference Include="Marimo.DocumentAsData.Build" Version="0.5.0" PrivateAssets="all" />
   <DocumentAsData Include="template.docx" />
   <EmbeddedResource Include="template.docx" />
 </ItemGroup>
@@ -91,13 +91,23 @@ document.SaveAs("output.docx");
 
 ### 生成型で開く文書の条件
 
-生成Documentには、ファイルパスとStreamをそれぞれ一つ受け取る `Open` が生成されます。
-生成元にあった項目が開く文書にも存在するかを検査し、不足していれば `DocumentMappingException` を投げます。
-例外メッセージには不足した名前と種類を含みます。この必須項目検査を無効にするオプションはありません。
+生成Documentの `Open` は、ファイルパスとStreamのどちらでも既定で必須項目を検査します。
+生成元に対応する項目が不足していれば `DocumentMappingException` を投げ、例外メッセージに不足した名前と種類を含めます。
+
+既定の `Replace(data)` も、書き込みを始める前にデータ型の各プロパティに対応する書き込み先を確認します。繰り返しセクションそのものや、指定した明細内の書き込み先が欠けている場合も `DocumentMappingException` となり、その呼び出しでは他の項目も変更しません。
+
+ファイルパス版・Stream版とも `allowMissingTargets: true` を指定すると、生成元にあった項目の欠落を許して開けます。この指定で開いた文書の `Replace(data)` は、通常の文字列項目、CheckBox、DatePicker、繰り返しセクションについて、存在する対応先へ書き込み、欠けた対応先を飛ばします。
+
+```csharp
+using var document = TemplateDocument.Open("variant.docx", allowMissingTargets: true);
+```
+
+欠落を許して開いた場合も、`Read()` に必要な項目が不足していれば読み込みは失敗します。
 
 文字列項目については、同名のMERGEFIELDと文字列Content Controlを互換として扱います。
 生成プロパティは生成元と同じ種類を優先し、存在しない場合だけもう一方を使用します。
 CheckBoxとDatePickerは、それぞれ同じTagの同じ種類が必要です。
+`allowMissingTargets: true` でも、文書直下で互換な対応先がなく、別の種類の通常項目だけが同じ名前で存在する場合は `DocumentMappingException` になります。
 
 生成型の `Read()`・`Replace(data)` は、通常のオブジェクト対応付けを使います。
 生成プロパティの「元の種類を優先する」挙動とは異なり、同名のMERGEFIELDと文字列Content Controlが両方あると対応先を決められず例外になります。
@@ -115,11 +125,11 @@ SDK形式の利用側プロジェクトで `Marimo.DocumentAsData` を参照し�
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>MyDocuments</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Marimo.DocumentAsData" Version="0.4.0" />
+    <PackageReference Include="Marimo.DocumentAsData" Version="0.5.0" />
     <DocumentAsData Include="template.docx" />
   </ItemGroup>
 </Project>
@@ -129,7 +139,7 @@ SDK形式の利用側プロジェクトで `Marimo.DocumentAsData` を参照し�
 生成コードの名前空間にはプロジェクトの `RootNamespace` を使用します。
 パッケージ内のprops/targetsは自動で読み込まれ、DLLパスの指定や手動importは不要です。
 `DocumentAsData` をビルドアクションの候補へ登録する設定も含みます。
-この例のコード生成には .NET 10 SDKを使用します。現在のソースから作成したパッケージには .NET 11 SDKが必要です。Visual Studio版MSBuildの確認範囲は[手引き](build-and-release.md)に記載しています。
+この例のコード生成には .NET 11 SDKを使用します。Visual Studio版MSBuildの確認範囲は[手引き](build-and-release.md)に記載しています。
 
 #### 名前変換辞書
 
@@ -305,6 +315,8 @@ public sealed class CustomerData
 
 * オブジェクトに対応プロパティのない文書項目は変更しません。
 * 指定した文書項目が存在しない場合、対応していない型の場合、複数のプロパティが同じ項目へ対応する場合は `DocumentMappingException` になります。
+* 既定の `Replace(data)` は、通常の文字列、`bool`、または `DateTimeOffset` プロパティに対応する書き込み先（文字列項目、CheckBox、またはDatePicker）が欠けていると、書き込みを始める前に、最初に見つかった欠落項目名をメッセージに含む `DocumentMappingException` になります。欠落許容時の動作は[生成型で開く文書の条件](#生成型で開く文書の条件)を参照してください。
+* 通常項目への書き込みで、欠落を許して開いた場合でも、書き込み先がなく、別の種類の項目が同じ名前で存在すると `DocumentMappingException` になります。
 * `DocumentItemName` 属性のない、publicなgetterを持たないプロパティは書き込み元にしません。
 * `DocumentItemName` 属性で指定したプロパティにpublicなgetterがない場合は `DocumentMappingException` になります。
 
@@ -396,7 +408,7 @@ document.Items.Replace(items);
 
 `NameMappings` によるセクション・明細プロパティの名前変更と、元のTagへの書き戻しにも対応します。
 生成される通常項目のプロパティは、明細内の同名項目を除いて読み書きします。文字列項目をMERGEFIELDとContent Controlの間で代用するときも同様です。
-生成された文書全体のData型は明細リストを含みません。明細はセクションのプロパティから別に読み書きしてください。
+生成された文書全体のData型は明細リストを含みません。明細の読み取りはセクションのプロパティから行います。自作の型では、通常項目と[明細をまとめて置換](#文書全体と明細をまとめて置換する)できます。
 
 ### 名前を指定して扱う
 
@@ -419,15 +431,40 @@ section.Replace(items);
 `ContentControl.IsInRepeatingSection` と `MergeField.IsInRepeatingSection` で明細への所属を判定できます。
 汎用の `Document.Read<T>()`／`Replace(data)` と生成Documentの `Read()`／`Replace(data)` も文書全体を検索し、生成プロパティとは検索範囲が異なります。
 
+### 文書全体と明細をまとめて置換する
+
+文書全体の `Replace(data)` に渡す自作の型では、セクションのTagに対応する列挙プロパティを用意します。
+次の例では、文書の通常項目 `CustomerName` と、Tagが `Items` のセクションにある `ItemName` を書き込みます。
+
+```csharp
+document.Replace(new ReportData
+{
+    CustomerName = "株式会社サンプル",
+    Items = [new() { ItemName = "商品A" }]
+});
+
+public sealed class ReportData
+{
+    public string CustomerName { get; set; } = "";
+    public ItemData[] Items { get; set; } = [];
+}
+
+public sealed class ItemData
+{
+    public string ItemName { get; set; } = "";
+}
+```
+
+明細の件数と項目の条件は `RepeatingSection.Replace(items)` と同じです。自作の型から書き込んだ明細を読み取るには、セクションの `Read<T>()` を使います。
+
 ### 繰り返しセクションの制約
 
-0.4.0では基本対応として、次の範囲で利用してください。
-
 * テンプレートと置換データは1件以上が必要です。空の列挙を `Replace` へ渡すと、既存の明細を変更する前に `ArgumentException` が発生します。個別の `Add`・`Remove` APIもありません。
+* `RepeatingSection.Replace(items)` は、既定では必要な項目が置換対象の明細に欠けていると、件数や値を変更する前に `DocumentMappingException` を投げます。生成型の `Open` で `allowMissingTargets: true` を指定した場合は、明細ごとに欠けた項目を飛ばし、存在する書き込み先を更新します。
 * 明細は同じ項目構成を前提にします。繰り返しの入れ子や、画像・ブックマーク等を含む任意構造の複製は対応範囲に含めません。
 * `Replace` 失敗時に、既に行った件数変更や値の変更を戻す保証はありません。失敗した文書を保存せず、元の文書を開き直してから再試行してください。
-* 生成型の Open は文書直下の必須項目とセクション自体の存在を確認します。明細では、生成元の最初の明細を基準に、各明細のMERGEFIELD・文字列Content Control・CheckBox・DatePickerの不足を検査します。文字列の必須名は、同じ範囲にある同名のMERGEFIELDまたは文字列Content Controlで満たせます。
-* 名前の診断は文書直下と、各セクションの最初の明細を別々に扱います。明細内では4種類の項目名を照合し、異なる明細間の同名は許容します。セクションのプロパティ名や明細データ型名の衝突も診断対象です。生成後の型名の最終確認は利用プロジェクトのビルドで行ってください。
+* 既定の生成型の `Open` は、生成元のセクションと、先頭明細を見本にした4種類の項目が各明細にあることを検査します。文字列Content ControlとMERGEFIELDは同名なら明細内でも互換です。
+* 名前の診断は通常項目と明細を分けます。各セクションでは最初の明細から生成する4種類の項目を照合し、項目名の重複や生成型名との衝突を診断します。別の明細に同名項目があること自体は衝突になりません。セクションのプロパティ名や明細データ型名の衝突も診断対象です。生成型名の最終確認は利用プロジェクトのビルドで行ってください。
 * `Open(..., validate: true)` はOffice 2013向けの検証です。繰り返しセクションのOffice 2013要素も検証します。
 * 自動テストでは固定DOCXの構造、値、保存後の再読み込みを確認しています。繰り返し部分のWord上での表示・編集は未確認です。
 
