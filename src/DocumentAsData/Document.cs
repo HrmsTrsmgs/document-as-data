@@ -1,15 +1,12 @@
 ﻿using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using Packaging = DocumentFormat.OpenXml.Packaging;
 using Validation = DocumentFormat.OpenXml.Validation;
-using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData;
 
 /// <summary>
 /// ファイルまたはストリームから開いたDOCXの名前付き項目を読み書きします。
 /// </summary>
-public class Document : IDisposable
+public partial class Document : IDisposable
 {
     /// <summary>
     /// SDK文書と入出力リソースを同じ生存期間で管理します。
@@ -19,12 +16,12 @@ public class Document : IDisposable
     /// <summary>
     /// 文書内の名前付き項目とオブジェクトのプロパティを対応付けます。
     /// </summary>
-    readonly DocumentObjectMapper objectMapper;
+    readonly DocumentItemScope items;
 
     /// <summary>
     /// 項目の欠落を許す設定を取得します。
     /// </summary>
-    internal bool AllowMissingTargets => objectMapper.AllowMissingTargets;
+    internal bool AllowMissingTargets => items.Mapper.AllowMissingTargets;
 
     /// <summary>
     /// 同じOOXML要素を参照するMERGEFIELDを、文書内の各コレクションで共有します。
@@ -86,12 +83,8 @@ public class Document : IDisposable
         this.session = session;
         try
         {
-            MergeFields = new(this);
-            ContentControls = new(this);
-            CheckBoxes = new(this);
-            DatePickers = new(this);
             RepeatingSections = new(this);
-            objectMapper = new(this, allowMissingTargets);
+            items = new(this, Elements, allowMissingTargets, RepeatingSections);
         }
         catch
         {
@@ -194,7 +187,7 @@ public class Document : IDisposable
     /// 未対応のプロパティ型を含む場合、または bool・DateTimeOffset に対応する項目が見つからない場合。
     /// </exception>
     public T Read<T>() =>
-        objectMapper.Read<T>();
+        items.Mapper.Read<T>();
 
     /// <summary>
     /// 指定したオブジェクトのpublicなインスタンスプロパティを、対応するContent ControlまたはMERGEFIELDへ書き込みます。
@@ -218,27 +211,27 @@ public class Document : IDisposable
     /// 複数の文書項目がプロパティ名に一致し、対象を一つに決められない場合。
     /// </exception>
     public void Replace<T>(T data) =>
-        objectMapper.Replace(data);
+        items.Mapper.Replace(data);
 
     /// <summary>
     /// 本文のMERGEFIELDを名前で検索・列挙するためのコレクションです。
     /// </summary>
-    public MergeFieldCollection MergeFields { get; }
+    public MergeFieldCollection MergeFields => items.MergeFields;
 
     /// <summary>
     /// 本文の文字列Content ControlをTagで検索・列挙するためのコレクションです。
     /// </summary>
-    public ContentControlCollection ContentControls { get; }
+    public ContentControlCollection ContentControls => items.ContentControls;
 
     /// <summary>
     /// 本文のチェックボックスをTagで検索・列挙するためのコレクションです。
     /// </summary>
-    public CheckBoxCollection CheckBoxes { get; }
+    public CheckBoxCollection CheckBoxes => items.CheckBoxes;
 
     /// <summary>
     /// 本文の日付選択Content ControlをTagで検索・列挙するためのコレクションです。
     /// </summary>
-    public DatePickerCollection DatePickers { get; }
+    public DatePickerCollection DatePickers => items.DatePickers;
 
     /// <summary>
     /// 本文にある繰り返しセクションをTagで検索・列挙するためのコレクションです。
@@ -299,312 +292,6 @@ public class Document : IDisposable
         if (disposing)
         {
             session.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// SDK文書の保存と生存期間を管理します。Streamの入出力契約とは別に、
-    /// 保存元ファイルの束縛と作業領域の所有権を引き受けます。
-    /// </summary>
-    sealed class DocumentSession : IDisposable
-    {
-        /// <summary>
-        /// 保存元を変更せずにSDKが読み書きする作業領域です。
-        /// </summary>
-        readonly Stream workingStream;
-
-        /// <summary>
-        /// このセッションが所有する保存元のStreamです。作業領域とは別の実体です。
-        /// パス版では元ファイルの束縛を維持し、Save時だけ開き直します。
-        /// Stream版では保存元を所有しないためnullです。
-        /// </summary>
-        Stream? sourceStream;
-
-        /// <summary>
-        /// Saveで上書きする元ファイルの絶対パスです。Stream版はnullで、上書き保存を提供しません。
-        /// </summary>
-        readonly string? filePath;
-
-        /// <summary>
-        /// 二重解放と、解放後の保存によるファイルの再束縛を防ぎます。
-        /// </summary>
-        bool closed;
-
-        /// <summary>
-        /// 作業領域上でSDK文書を開き、領域の所有権を引き受けます。
-        /// 開けなかった場合も作業領域を解放します。
-        /// </summary>
-        /// <param name="workingStream">SDKが読み書きする、このセッション所有のStream。</param>
-        /// <param name="sourceStream">このセッションが所有する保存元のStream。借用Stream版ではnull。</param>
-        /// <param name="filePath">保存元の絶対パス。借用Stream版ではnull。</param>
-        DocumentSession(Stream workingStream, Stream? sourceStream, string? filePath)
-        {
-            this.workingStream = workingStream;
-            this.sourceStream = sourceStream;
-            this.filePath = filePath;
-            try
-            {
-                // SDKは空Streamも開けるため、パス指定・Stream指定とも文書がない入力を拒否します。
-                if (workingStream.Length == 0)
-                {
-                    throw new InvalidDataException();
-                }
-                Document = Packaging.WordprocessingDocument.Open(workingStream, true, new OpenSettings { AutoSave = false });
-            }
-            catch
-            {
-                workingStream.Dispose();
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// 項目の読み書きとOOXML検証に使うSDK文書です。解放と保存はセッションが管理します。
-        /// </summary>
-        internal Packaging.WordprocessingDocument Document { get; }
-
-        /// <summary>
-        /// 保存元ファイルを束縛し、先に作業コピーを作って開きます。
-        /// Saveで元ファイルを閉じても、SDKの読み取り先が失われないようにします。
-        /// </summary>
-        /// <param name="filePath">開くDOCXファイルのパス。</param>
-        /// <returns>元ファイルと作業領域を所有するセッション。</returns>
-        internal static DocumentSession Open(string filePath)
-        {
-            filePath = Path.GetFullPath(filePath);
-            var sourceStream = File.OpenRead(filePath);
-            try
-            {
-                return new(CreateWorkingCopy(sourceStream, 0), sourceStream, filePath);
-            }
-            catch
-            {
-                sourceStream.Dispose();
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// 借りたStreamへの書き込みをコピーへ隔離して開きます。元Streamは所有しません。
-        /// </summary>
-        /// <param name="source">呼び出し側が所有する、現在位置からDOCXを読み取れるStream。</param>
-        /// <returns>SDK文書とコピー切り替え用のラッパーを所有するセッション。</returns>
-        /// <exception cref="InvalidDataException">入力の現在位置以降に文書データがない場合。</exception>
-        internal static DocumentSession Open(Stream source) =>
-            new(new CopyOnWriteStream(source), null, null);
-
-        /// <summary>
-        /// 入力の現在位置以降を独立した編集領域へコピーし、指定位置から読み書きできる状態にします。
-        /// コピーや位置設定に失敗した場合は、新しく作った領域を解放します。
-        /// </summary>
-        /// <param name="source">コピー対象の先頭に位置する入力Stream。所有権は引き受けません。</param>
-        /// <param name="position">コピー後の編集領域の読み書き位置。</param>
-        /// <returns>入力の内容を複製した、拡張可能な編集領域。</returns>
-        static MemoryStream CreateWorkingCopy(Stream source, long position)
-        {
-            var copy = new MemoryStream();
-            try
-            {
-                source.CopyTo(copy);
-                copy.Position = position;
-                return copy;
-            }
-            catch
-            {
-                copy.Dispose();
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// 元ファイルの束縛を保存中だけ解除し、保存処理が終わったら再び束縛します。
-        /// </summary>
-        /// <param name="documentType">解放済み例外で報告する、公開文書オブジェクトの実行時型。</param>
-        /// <exception cref="NotSupportedException">呼び出し側から借りたStreamの場合。</exception>
-        /// <exception cref="ObjectDisposedException">所有するファイルが既に閉じられている場合。</exception>
-        internal void Save(Type documentType)
-        {
-            if (filePath is null)
-            {
-                throw new NotSupportedException();
-            }
-
-            ObjectDisposedException.ThrowIf(closed, documentType);
-            sourceStream?.Dispose();
-            try
-            {
-                SaveAs(filePath);
-            }
-            finally
-            {
-                sourceStream = File.OpenRead(filePath);
-            }
-        }
-
-        /// <summary>
-        /// SDKの複製を閉じることで、戻る時点で保存先のDOCXを完成させ、束縛を残しません。
-        /// </summary>
-        /// <param name="filePath">保存先ファイルのパス。</param>
-        internal void SaveAs(string filePath)
-        {
-            using var savedDocument = Document.Clone(filePath);
-        }
-
-        /// <summary>
-        /// SDKが要求する読み書き可能なメモリ上でDOCXを完成させてから、出力先全体を置き換えます。
-        /// </summary>
-        /// <param name="destination">DOCXの出力先。</param>
-        internal void SaveAs(Stream destination)
-        {
-            using var output = new MemoryStream();
-            // ZIPの終端を含めて確定してからコピーするため、複製した文書をここで閉じます。
-            Document.Clone(output).Dispose();
-            output.Position = 0;
-            destination.Position = 0;
-            destination.SetLength(0);
-            output.CopyTo(destination);
-        }
-
-        /// <summary>
-        /// SDK文書、作業領域、元ファイルの順で解放します。未保存の変更は書き戻しません。
-        /// </summary>
-        public void Dispose()
-        {
-            if (closed)
-            {
-                return;
-            }
-
-            try
-            {
-                Document.Dispose();
-            }
-            finally
-            {
-                workingStream.Dispose();
-                sourceStream?.Dispose();
-                closed = true;
-            }
-        }
-
-        /// <summary>
-        /// SDKの書き込みを拡張可能なコピーへ隔離し、元Streamの内容を保護します。
-        /// シーク可能な入力は最初の書き込み時、非シーク入力は読み取り前にコピーします。
-        /// 元Streamは借りるだけで、このラッパーは閉じません。文書の保存やファイルの束縛は扱いません。
-        /// </summary>
-        sealed class CopyOnWriteStream : Stream
-        {
-            /// <summary>
-            /// コピーへの切り替え前の読み取り元です。所有権は呼び出し側に残します。
-            /// </summary>
-            readonly Stream source;
-
-            /// <summary>
-            /// Open時の位置を文書の先頭とし、前置データを読み書き対象から除きます。
-            /// </summary>
-            readonly long sourceOffset;
-
-            /// <summary>
-            /// SDKによる変更を保持する作業領域です。非シーク入力では読み取り前に作成します。
-            /// </summary>
-            MemoryStream? workingCopy;
-
-            /// <summary>
-            /// 入力の現在位置を記録します。シーク不可の入力は、SDKがランダムアクセスできるよう先にコピーします。
-            /// </summary>
-            /// <param name="source">呼び出し側が所有する、現在位置から文書を読み取れるStream。</param>
-            internal CopyOnWriteStream(Stream source)
-            {
-                this.source = source;
-                if (source.CanSeek)
-                {
-                    sourceOffset = source.Position;
-                }
-                else
-                {
-                    GetOrCreateWorkingCopy();
-                }
-            }
-
-            /// <summary>
-            /// コピーへの切り替え前は元Stream、切り替え後は作業領域を読みます。
-            /// </summary>
-            Stream Current => workingCopy ?? source;
-
-            /// <inheritdoc />
-            public override bool CanRead => Current.CanRead;
-
-            /// <inheritdoc />
-            public override bool CanSeek => Current.CanSeek;
-
-            /// <summary>
-            /// 書き込み先には拡張可能なコピーを使います。
-            /// </summary>
-            public override bool CanWrite => true;
-
-            /// <inheritdoc />
-            public override long Length => workingCopy?.Length ?? source.Length - sourceOffset;
-
-            /// <inheritdoc />
-            public override long Position
-            {
-                get => workingCopy?.Position ?? source.Position - sourceOffset;
-                set => Current.Position = workingCopy is null ? sourceOffset + value : value;
-            }
-
-            /// <inheritdoc />
-            public override int Read(byte[] buffer, int offset, int count) =>
-                Current.Read(buffer, offset, count);
-
-            /// <inheritdoc />
-            public override long Seek(long offset, SeekOrigin origin) =>
-                workingCopy is not null
-                    ? workingCopy.Seek(offset, origin)
-                    : source.Seek(origin == SeekOrigin.Begin ? sourceOffset + offset : offset, origin) - sourceOffset;
-
-            /// <inheritdoc />
-            public override void Write(byte[] buffer, int offset, int count) =>
-                GetOrCreateWorkingCopy().Write(buffer, offset, count);
-
-            /// <inheritdoc />
-            public override void SetLength(long value) =>
-                GetOrCreateWorkingCopy().SetLength(value);
-
-            /// <inheritdoc />
-            public override void Flush() => workingCopy?.Flush();
-
-            /// <summary>
-            /// 文書先頭からの読み書き位置を保ってコピーします。非シーク入力の位置は参照しません。
-            /// 以後は同じ作業領域を使い、元Streamへ書き戻しません。
-            /// </summary>
-            /// <returns>このラッパーが所有する拡張可能な作業領域。</returns>
-            MemoryStream GetOrCreateWorkingCopy()
-            {
-                if (workingCopy is null)
-                {
-                    var position = source.CanSeek ? Position : 0;
-                    if (source.CanSeek)
-                    {
-                        source.Position = sourceOffset;
-                    }
-                    workingCopy = DocumentSession.CreateWorkingCopy(source, position);
-                }
-
-                return workingCopy;
-            }
-
-            /// <summary>
-            /// 所有する作業コピーだけを解放し、呼び出し側のStreamは残します。
-            /// </summary>
-            /// <param name="disposing">マネージドリソースも解放する場合はtrue。</param>
-            protected override void Dispose(bool disposing)
-            {
-                if (disposing)
-                {
-                    workingCopy?.Dispose();
-                }
-                base.Dispose(disposing);
-            }
         }
     }
 }

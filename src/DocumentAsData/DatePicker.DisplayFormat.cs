@@ -37,9 +37,10 @@ public partial class DatePicker
         internal static string Convert(string format)
         {
             // 引用部分を先に読み、その内部を書式記号として変換しません。午前午後指定はmやMへ分割しません。
-            var convertedFormat = Tokens().Replace(
-                format,
-                it => ConvertToken(it.Value));
+            var convertedFormat =
+                Tokens().Replace(
+                    format,
+                    it => ConvertToken(it.Value));
 
             // 一文字書式用の%は、文書に含まれる表示文字の%をエスケープした後で付けます。
             return convertedFormat.Length == 1 ? $"%{convertedFormat}" : convertedFormat;

@@ -22,11 +22,12 @@ static class GeneratedSourceCompiler
             from source in sources
             select CSharpSyntaxTree.ParseText(source);
 
-        var compilation = CSharpCompilation.Create(
-            $"DocumentAsData.Generated.{Guid.NewGuid():N}",
-            syntaxTrees,
-            References,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var compilation =
+            CSharpCompilation.Create(
+                $"DocumentAsData.Generated.{Guid.NewGuid():N}",
+                syntaxTrees,
+                References,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream);

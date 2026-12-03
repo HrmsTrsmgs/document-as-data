@@ -3,7 +3,7 @@
   <Import Project="buildTransitive\Marimo.DocumentAsData.Build.Naming.props" />
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework>$(_DocumentAsDataBuildTargetFramework)</TargetFramework>
     <RootNamespace>Marimo.DocumentAsData.Build</RootNamespace>
     <PackageId>Marimo.DocumentAsData.Build</PackageId>
     <Description>MSBuildによるDocumentAsDataのコード自動生成を提供します。</Description>
@@ -27,7 +27,7 @@
     <None Update="buildTransitive\Marimo.DocumentAsData.Build.targets" Pack="true" PackagePath="buildTransitive\Marimo.DocumentAsData.Build.targets" />
     <None Update="buildTransitive\Marimo.DocumentAsData.Build.Naming.props" Pack="true" PackagePath="buildTransitive\Marimo.DocumentAsData.Build.Naming.props" />
     <!-- .NET 11向けですが、利用アプリへ追加する参照DLLはないことをNuGetへ示します。 -->
-    <None Update="PackagePlaceholder\_._" Pack="true" PackagePath="lib\net11.0\_._" />
+    <None Update="PackagePlaceholder\_._" Pack="true" PackagePath="lib\$(TargetFramework)\_._" />
   </ItemGroup>
 
   <ItemGroup>
@@ -68,7 +68,7 @@ partial class GenerateDocumentAsData
   <Target Name="AddDocumentAsDataBuildToolsToPackage" Returns="@(TfmSpecificPackageFile)">
     <ItemGroup>
       <TfmSpecificPackageFile Include="$(TargetDir)*.dll">
-        <PackagePath>tools\net11.0\%(Filename)%(Extension)</PackagePath>
+        <PackagePath>$(_DocumentAsDataBuildToolsPath)\%(Filename)%(Extension)</PackagePath>
       </TfmSpecificPackageFile>
     </ItemGroup>
   </Target>

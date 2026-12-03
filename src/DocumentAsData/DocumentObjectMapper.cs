@@ -1,8 +1,6 @@
 ﻿using System.Collections;
 using System.Reflection;
 
-using Marimo.DocumentAsData.CodeGeneration;
-
 namespace Marimo.DocumentAsData;
 
 /// <summary>
@@ -29,85 +27,40 @@ sealed class DocumentObjectMapper
                 mapper.ValidateTypedWriteTarget(mapper.FindValueTarget(name), name)?.Text = (string)value),
         new(
             typeof(bool),
-            (mapper, name) => (mapper.checkBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
+            (mapper, name) => (mapper.items.CheckBoxes.FindByTag(name) ?? throw new DocumentMappingException()).IsChecked,
             (mapper, name, value) =>
-                mapper.ValidateTypedWriteTarget(mapper.checkBoxes.FindByTag(name), name)?.IsChecked = (bool)value),
+                mapper.ValidateTypedWriteTarget(mapper.items.CheckBoxes.FindByTag(name), name)?.IsChecked = (bool)value),
         new(
             typeof(DateTimeOffset),
-            (mapper, name) => (mapper.datePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
+            (mapper, name) => (mapper.items.DatePickers.FindByTag(name) ?? throw new DocumentMappingException()).SelectedDateTime,
             (mapper, name, value) =>
-                mapper.ValidateTypedWriteTarget(mapper.datePickers.FindByTag(name), name)?.SelectedDateTime = (DateTimeOffset)value)
+                mapper.ValidateTypedWriteTarget(mapper.items.DatePickers.FindByTag(name), name)?.SelectedDateTime = (DateTimeOffset)value)
     ];
 
-    /// <summary>
-    /// 対応付けの対象範囲にある文字列Content Controlです。
-    /// </summary>
-    readonly ContentControlCollection contentControls;
+    /// <summary>DTOとの対応付けに使う項目の検索範囲。</summary>
+    readonly DocumentItemScope items;
 
-    /// <summary>
-    /// 対応付けの対象範囲にあるMERGEFIELDです。
-    /// </summary>
-    readonly MergeFieldCollection mergeFields;
-
-    /// <summary>
-    /// 対応付けの対象範囲にあるチェックボックスです。
-    /// </summary>
-    readonly CheckBoxCollection checkBoxes;
-
-    /// <summary>
-    /// 対応付けの対象範囲にある日付選択Content Controlです。
-    /// </summary>
-    readonly DatePickerCollection datePickers;
-
-    /// <summary>文書全体の繰り返しセクションです。</summary>
+    /// <summary>文書全体を対応付ける場合の繰り返しセクション。</summary>
     readonly RepeatingSectionCollection? repeatingSections;
 
-    /// <summary>
-    /// 対応する文書項目がない場合に書き込みを飛ばすかを保持します。
-    /// </summary>
+    /// <summary>対応する文書項目がない場合に書き込みを飛ばすか。</summary>
     readonly bool allowMissingTargets;
 
-    /// <summary>
-    /// 対応する文書項目がない場合に書き込みを飛ばすかを取得します。
-    /// </summary>
+    /// <summary>対応する文書項目がない場合に書き込みを飛ばすかを取得します。</summary>
     internal bool AllowMissingTargets => allowMissingTargets;
 
-    /// <summary>
-    /// 指定した文書に対するオブジェクト対応付けを作成します。
-    /// </summary>
-    /// <param name="document">名前付き項目の読み書き対象となる文書。</param>
+    /// <summary>公開項目と同じ検索範囲で対応付けを行います。</summary>
+    /// <param name="items">対応付ける項目を所有する検索範囲。</param>
     /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
-    internal DocumentObjectMapper(Document document, bool allowMissingTargets)
-        : this(
-            document.ContentControls,
-            document.MergeFields,
-            document.CheckBoxes,
-            document.DatePickers,
-            allowMissingTargets)
-    {
-        repeatingSections = document.RepeatingSections;
-    }
-
-    /// <summary>
-    /// 同じ検索範囲に属する項目を、オブジェクト対応付けの対象にします。
-    /// </summary>
-    /// <param name="contentControls">文字列Content Control。</param>
-    /// <param name="mergeFields">MERGEFIELD。</param>
-    /// <param name="checkBoxes">チェックボックス。</param>
-    /// <param name="datePickers">日付選択Content Control。</param>
-    /// <param name="allowMissingTargets">書き込み先の欠落を許す場合は<c>true</c>。</param>
+    /// <param name="repeatingSections">文書全体の場合に対応付ける繰り返しセクション。</param>
     internal DocumentObjectMapper(
-        ContentControlCollection contentControls,
-        MergeFieldCollection mergeFields,
-        CheckBoxCollection checkBoxes,
-        DatePickerCollection datePickers,
-        bool allowMissingTargets)
+        DocumentItemScope items,
+        bool allowMissingTargets,
+        RepeatingSectionCollection? repeatingSections)
     {
-        this.contentControls = contentControls;
-        this.mergeFields = mergeFields;
-        this.checkBoxes = checkBoxes;
-        this.datePickers = datePickers;
+        this.items = items;
         this.allowMissingTargets = allowMissingTargets;
+        this.repeatingSections = repeatingSections;
     }
 
     /// <summary>
@@ -258,8 +211,8 @@ sealed class DocumentObjectMapper
                 mappings.FirstOrDefault(
                     it =>
                         it.Property.PropertyType == typeof(string) && FindValueTarget(it.ItemName) is null ||
-                        it.Property.PropertyType == typeof(bool) && checkBoxes.FindByTag(it.ItemName) is null ||
-                        it.Property.PropertyType == typeof(DateTimeOffset) && datePickers.FindByTag(it.ItemName) is null ||
+                        it.Property.PropertyType == typeof(bool) && items.CheckBoxes.FindByTag(it.ItemName) is null ||
+                        it.Property.PropertyType == typeof(DateTimeOffset) && items.DatePickers.FindByTag(it.ItemName) is null ||
                         repeatingSections is { } sections &&
                             IsRepeatingSectionPropertyType(it.Property.PropertyType) &&
                             sections.FindByTag(it.ItemName) is null);
@@ -290,10 +243,10 @@ sealed class DocumentObjectMapper
     /// </summary>
     IEnumerable<string> GetItemNames() =>
     [
-        .. contentControls.Select(it => it.Tag),
-        .. mergeFields.Select(it => it.Name),
-        .. checkBoxes.Select(it => it.Tag),
-        .. datePickers.Select(it => it.Tag)
+        .. items.ContentControls.Select(it => it.Tag),
+        .. items.MergeFields.Select(it => it.Name),
+        .. items.CheckBoxes.Select(it => it.Tag),
+        .. items.DatePickers.Select(it => it.Tag)
     ];
 
     /// <summary>
@@ -375,10 +328,10 @@ sealed class DocumentObjectMapper
     {
         IEnumerable<IDocumentTextItem> targets =
         [
-            .. from contentControl in contentControls
+            .. from contentControl in items.ContentControls
                where contentControl.Tag == name
                select contentControl,
-            .. from mergeField in mergeFields
+            .. from mergeField in items.MergeFields
                where mergeField.Name == name
                select mergeField
         ];

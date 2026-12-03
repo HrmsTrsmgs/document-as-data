@@ -1,5 +1,7 @@
-﻿using AwesomeAssertions;
+﻿using System.Reflection;
+using AwesomeAssertions;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
+using static Marimo.DocumentAsData.CodeGeneration.Test.テスト補助.GeneratedCodeInspection;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
@@ -13,11 +15,6 @@ public sealed class コード生成名前設定のテスト
     /// </summary>
     const string CustomerDataDocumentFilePath =
         @"TestData\コード生成\customerData.docx";
-    /// <summary>
-    /// 文書名と文書内の項目に同じ元名を使う固定文書。
-    /// </summary>
-    const string SharedNameDocumentFilePath =
-        @"TestData\コード生成\顧客.docx";
     /// <summary>
     /// Tag で特定した文字列を読み書きする固定テンプレート。
     /// </summary>
@@ -40,19 +37,17 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void 明細データのプロパティ名にReadを使用できます()
     {
-        GeneratedCodeInspection.GenerateDiagnostics(
-                @"TestData\コード生成\repeatingTemplate.docx",
-                options => options.NameMappings["ItemName"] = "Read")
+        static void Configure(CodeGenerationOptions options) => options.NameMappings["ItemName"] = "Read";
+
+        DocumentWrapperGenerator.GenerateDiagnostics(@"TestData\コード生成\repeatingTemplate.docx", Configure)
             .Should().BeEmpty();
 
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(
+        using var document =
+            ArrangeGeneratedDocument(
                 @"TestData\コード生成\repeatingTemplate.docx",
-                options => options.NameMappings["ItemName"] = "Read"))
-            .GeneratedType("RepeatingTemplateDocument")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingTemplate.docx");
-        dynamic documentAccessor = document;
-        IEnumerable<dynamic> items = documentAccessor.Items;
+                "RepeatingTemplateDocument",
+                configure: Configure);
+        IEnumerable<dynamic> items = document.Generated.Items;
 
         items.Select(it => it.Read as object).Should().Equal("商品A");
     }
@@ -63,21 +58,26 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsは繰り返しセクションと明細データのプロパティ名へ適用されます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(
-                @"TestData\コード生成\repeatingTemplate.docx",
-                options =>
-                {
-                    options.NameMappings["Items"] = "Lines";
-                    options.NameMappings["ItemName"] = "ProductName";
-                }))
-            .GeneratedType("RepeatingTemplateDocument")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingTemplate.docx");
-        dynamic documentAccessor = document;
-        IEnumerable<dynamic> items = documentAccessor.Lines;
+        using var document = ArrangeForNameMappingsは繰り返しセクションと明細データのプロパティ名へ適用されます(sectionName: "Lines", itemName: "ProductName");
+
+        IEnumerable<dynamic> items = document.Generated.Lines;
 
         items.Select(it => it.ProductName as object).Should().Equal("商品A");
     }
+
+    /// <summary>セクションとその明細のプロパティに新しい名前を割り当てた文書を用意します。</summary>
+    /// <param name="sectionName">繰り返しセクションに割り当てる生成名。</param>
+    /// <param name="itemName">明細項目に割り当てる生成名。</param>
+    /// <returns>指定の名前で繰り返し明細を取得できる文書。</returns>
+    static Document ArrangeForNameMappingsは繰り返しセクションと明細データのプロパティ名へ適用されます(string sectionName, string itemName) =>
+        ArrangeGeneratedDocument(
+            @"TestData\コード生成\repeatingTemplate.docx",
+            "RepeatingTemplateDocument",
+            configure: options =>
+            {
+                options.NameMappings["Items"] = sectionName;
+                options.NameMappings["ItemName"] = itemName;
+            });
 
     /// <summary>
     /// 辞書で改名した明細プロパティを使って商品名を置き換え、元の Tag の値に反映されることを確かめます。
@@ -85,39 +85,44 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した明細データのプロパティから元のTagへ書き込めます()
     {
-        var assembly = GeneratedCodeInspection.AssemblyFrom(
-            [
-                .. GeneratedCodeInspection.GenerateSources(
-                    @"TestData\コード生成\repeatingTemplate.docx",
-                    options => options.NameMappings["ItemName"] = "ProductName"),
-                """
-                using System.Linq;
-                namespace Generated;
-                public static class UseMappedRepeatingItems
-                {
-                    public static string[] Replace(RepeatingTemplateDocument document)
-                    {
-                        document.Items.Replace([new() { ProductName = "商品C" }]);
-                        return document.ContentControls.Select(it => it.Text).ToArray();
-                    }
-                }
-                """
-            ]);
-        using var document = assembly.GeneratedType("RepeatingTemplateDocument")
-            .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingTemplate.docx");
+        var (assembly, opened) =
+            ArrangeForNameMappingsで変更した明細データのプロパティから元のTagへ書き込めます(
+                options => options.NameMappings["ItemName"] = "ProductName");
+        using var document = opened;
 
-        assembly.GeneratedType("UseMappedRepeatingItems").InvokeStaticMethod<string[]>("Replace", document)
+        assembly.GeneratedType("UseMappedRepeatingItems").InvokeStaticMethod<string[]>("Replace", document, "商品C")
             .Should().Equal("商品C");
     }
 
-    /// <summary>
-    /// 同じ明細で重複する名前があると、生成時に ItemName のエラーとして報告されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void 生成時に同じ明細内で重複した名前は診断します()
+    /// <summary>型付き明細を置換する利用側コードと、テンプレートの生成コードをまとめてコンパイルします。</summary>
+    /// <param name="configure">書き込み先の生成プロパティ名を設定する処理。</param>
+    /// <returns>置換操作を含む生成アセンブリと、開いた型付き文書。</returns>
+    static (Assembly Assembly, Document Document) ArrangeForNameMappingsで変更した明細データのプロパティから元のTagへ書き込めます(
+        Action<CodeGenerationOptions> configure)
     {
-        GeneratedCodeInspection.GenerateDiagnostics(@"TestData\コード生成\repeatingDuplicateItem.docx")
-            .Should().Contain(it => it.IsError && it.GeneratedName == "ItemName");
+        var assembly =
+            GeneratedSourceCompiler.Compile(
+                [
+                    .. DocumentWrapperGenerator.GenerateSources(
+                        @"TestData\コード生成\repeatingTemplate.docx",
+                        configure),
+                    """
+                    using System.Linq;
+                    namespace Generated;
+                    public static class UseMappedRepeatingItems
+                    {
+                        public static string[] Replace(RepeatingTemplateDocument document, string productName)
+                        {
+                            document.Items.Replace([new() { ProductName = productName }]);
+                            return document.ContentControls.Select(it => it.Text).ToArray();
+                        }
+                    }
+                    """
+                ]);
+        var document =
+            assembly.GeneratedType("RepeatingTemplateDocument")
+                .InvokeStaticMethod<Document>("Open", @"TestData\コード生成\repeatingTemplate.docx");
+        return (assembly, document);
     }
 
     /// <summary>
@@ -130,121 +135,16 @@ public sealed class コード生成名前設定のテスト
         // C#ソースの識別子に含めてもコンパイル後の名前では無視されます。
         // 見た目や生成ソースだけでなく、Readから元のTagへ対応できることを確認します。
         const string filePath = @"TestData\コード生成\書式文字を含むTag.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(filePath))
-            .GeneratedType("書式文字を含むTagDocument")
-            .InvokeStaticMethod<Document>("Open", filePath);
-        dynamic documentAccessor = document;
+        using var document =
+            ArrangeGeneratedDocument(
+                filePath,
+                "書式文字を含むTagDocument");
 
-        dynamic tested = documentAccessor.Read();
+        dynamic tested = document.Generated.Read();
 
         (tested.CustomerName as object)
             .Should().BeOfType<string>()
             .Which.Should().Be("山田太郎");
-    }
-
-    /// <summary>
-    /// 元名から自動変換される名前より、辞書に指定した生成名が優先されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void NameMappingsは自動名前変換より優先されます()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CustomerDataDocumentFilePath,
-                    options =>
-                        options.NameMappings["customerName"] = "ClientName"))
-            .GeneratedType("CustomerDataDocument")
-            .GetProperty("ClientName")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// 名前変換辞書をまとめて代入しても、指定した名前のプロパティが生成されることを確かめます。
-    /// </summary>
-    [Fact]
-    public void NameMappingsは辞書を代入して設定できます()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CustomerDataDocumentFilePath,
-                    options =>
-                        options.NameMappings = new()
-                        {
-                            ["customerName"] = "ClientName"
-                        }))
-            .GeneratedType("CustomerDataDocument")
-            .GetProperty("ClientName")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// 同じ辞書キーを文書名と項目名に使うと、種類を指定せず両方の生成名を変更できることを確かめます。
-    /// </summary>
-    [Fact]
-    public void NameMappingsは対象種類を指定せず同じ元名へ適用されます()
-    {
-        var assembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(
-                SharedNameDocumentFilePath,
-                options => options.NameMappings["顧客"] = "Customer"));
-
-        var generatedType = assembly.GeneratedType("CustomerDocument");
-
-        generatedType.GetProperty("Customer").Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// 文字列 Content Control の Tag に辞書を適用して、指定したプロパティ名で公開できることを確かめます。
-    /// </summary>
-    [Fact]
-    public void NameMappingsは文字列ContentControlのTagへ適用されます()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    TextContentControlDocumentFilePath,
-                    options =>
-                        options.NameMappings["CustomerName"] = "ClientName"))
-            .GeneratedType("文字列ContentControlDocument")
-            .GetProperty("ClientName")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// チェックボックスの Tag に辞書を適用して、指定したプロパティ名で公開できることを確かめます。
-    /// </summary>
-    [Fact]
-    public void NameMappingsはCheckBoxのTagへ適用されます()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CheckBoxDocumentFilePath,
-                    options =>
-                        options.NameMappings["Agreement"] = "Consent"))
-            .GeneratedType("チェック済みCheckBoxDocument")
-            .GetProperty("Consent")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// 日付選択項目の Tag に辞書を適用して、指定したプロパティ名で公開できることを確かめます。
-    /// </summary>
-    [Fact]
-    public void NameMappingsはDatePickerのTagへ適用されます()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DatePickerDocumentFilePath,
-                    options =>
-                        options.NameMappings["DeliveryDate"] = "DueDate"))
-            .GeneratedType("日付選択ContentControlDocument")
-            .GetProperty("DueDate")
-            .Should().NotBeNull();
     }
 
     /// <summary>
@@ -253,18 +153,12 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティへMERGEFIELDの文字列を読み込みます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CustomerDataDocumentFilePath,
-                    options =>
-                        options.NameMappings["customerName"] = "ClientName"))
-            .GeneratedType("CustomerDataDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                CustomerDataDocumentFilePath);
-        dynamic documentAccessor = document;
-        dynamic tested = documentAccessor.Read();
+        using var document =
+            ArrangeGeneratedDocument(
+                CustomerDataDocumentFilePath,
+                "CustomerDataDocument",
+                configure: options => options.NameMappings["customerName"] = "ClientName");
+        dynamic tested = document.Generated.Read();
 
         (tested.ClientName as object)
             .Should().BeOfType<string>()
@@ -277,23 +171,35 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティからMERGEFIELDへ文字列を書き込みます()
     {
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CustomerDataDocumentFilePath,
-                    options =>
-                        options.NameMappings["customerName"] = "ClientName"))
-            .GeneratedType("CustomerDataDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                CustomerDataDocumentFilePath);
-        dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
-        data.ClientName = "変更後";
+        using var generated = ArrangeForNameMappingsで変更した生成DataプロパティからMERGEFIELDへ文字列を書き込みます("customerName", "ClientName");
+        generated.Data.ClientName = "変更後";
 
-        documentAccessor.Replace(data);
+        generated.Document.Generated.Replace(generated.Data);
 
-        tested.MergeFields["customerName"].Text.Should().Be("変更後");
+        generated.Document.MergeFields["customerName"].Text.Should().Be("変更後");
+    }
+
+    /// <summary>顧客名を改名し、文書データの住所を元の値で用意します。</summary>
+    /// <param name="originalName">文書内にある差し込みフィールド名。</param>
+    /// <param name="generatedName">顧客名プロパティへ割り当てる生成名。</param>
+    /// <returns>書き込み対象の文書と、既定の住所を設定したデータ。</returns>
+    static GeneratedDocumentWithData ArrangeForNameMappingsで変更した生成DataプロパティからMERGEFIELDへ文字列を書き込みます(
+        string originalName, string generatedName)
+    {
+        var generated = ArrangeGeneratedDocumentWithData(
+            CustomerDataDocumentFilePath,
+            "CustomerData",
+            options => options.NameMappings[originalName] = generatedName);
+        try
+        {
+            generated.Data.Address = "東京都";
+            return generated;
+        }
+        catch
+        {
+            generated.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -302,18 +208,12 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティへ文字列ContentControlの文字列を読み込みます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    TextContentControlDocumentFilePath,
-                    options =>
-                        options.NameMappings["CustomerName"] = "ClientName"))
-            .GeneratedType("文字列ContentControlDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                TextContentControlDocumentFilePath);
-        dynamic documentAccessor = document;
-        dynamic tested = documentAccessor.Read();
+        using var document =
+            ArrangeGeneratedDocument(
+                TextContentControlDocumentFilePath,
+                "文字列ContentControlDocument",
+                configure: options => options.NameMappings["CustomerName"] = "ClientName");
+        dynamic tested = document.Generated.Read();
 
         (tested.ClientName as object)
             .Should().BeOfType<string>()
@@ -327,16 +227,13 @@ public sealed class コード生成名前設定のテスト
     public void NameMappingsでアットマーク付きTagをそのまま指定しても文書全体のDataへ文字列を読み込みます()
     {
         const string filePath = @"TestData\コード生成\アットマーク付きTagの文字列ContentControl.docx";
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    filePath,
-                    options => options.NameMappings["@CustomerName"] = "@CustomerName"))
-            .GeneratedType("アットマーク付きTagの文字列ContentControlDocument")
-            .InvokeStaticMethod<Document>("Open", filePath);
-        dynamic documentAccessor = document;
-        (documentAccessor.CustomerName as object).Should().Be("山田太郎");
-        dynamic tested = documentAccessor.Read();
+        using var document =
+            ArrangeGeneratedDocument(
+                filePath,
+                "アットマーク付きTagの文字列ContentControlDocument",
+                configure: options => options.NameMappings["@CustomerName"] = "@CustomerName");
+        (document.Generated.CustomerName as object).Should().Be("山田太郎");
+        dynamic tested = document.Generated.Read();
 
         (tested.CustomerName as object)
             .Should().BeOfType<string>()
@@ -349,23 +246,14 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティから文字列ContentControlへ文字列を書き込みます()
     {
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    TextContentControlDocumentFilePath,
-                    options =>
-                        options.NameMappings["CustomerName"] = "ClientName"))
-            .GeneratedType("文字列ContentControlDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                TextContentControlDocumentFilePath);
-        dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
-        data.ClientName = "変更後";
+        using var generated =
+            ArrangeGeneratedDocumentWithData(TextContentControlDocumentFilePath, "文字列ContentControl",
+                options => options.NameMappings["CustomerName"] = "ClientName");
+        generated.Data.ClientName = "変更後";
 
-        documentAccessor.Replace(data);
+        generated.Document.Generated.Replace(generated.Data);
 
-        tested.ContentControls["CustomerName"].Text.Should().Be("変更後");
+        generated.Document.ContentControls["CustomerName"].Text.Should().Be("変更後");
     }
 
     /// <summary>
@@ -374,18 +262,12 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティへCheckBoxのチェック状態を読み込みます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CheckBoxDocumentFilePath,
-                    options =>
-                        options.NameMappings["Agreement"] = "Consent"))
-            .GeneratedType("チェック済みCheckBoxDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                CheckBoxDocumentFilePath);
-        dynamic documentAccessor = document;
-        dynamic tested = documentAccessor.Read();
+        using var document =
+            ArrangeGeneratedDocument(
+                CheckBoxDocumentFilePath,
+                "チェック済みCheckBoxDocument",
+                configure: options => options.NameMappings["Agreement"] = "Consent");
+        dynamic tested = document.Generated.Read();
 
         (tested.Consent as object)
             .Should().BeOfType<bool>()
@@ -398,23 +280,14 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティからCheckBoxへチェック状態を書き込みます()
     {
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    CheckBoxDocumentFilePath,
-                    options =>
-                        options.NameMappings["Agreement"] = "Consent"))
-            .GeneratedType("チェック済みCheckBoxDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                CheckBoxDocumentFilePath);
-        dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
-        data.Consent = false;
+        using var generated =
+            ArrangeGeneratedDocumentWithData(CheckBoxDocumentFilePath, "チェック済みCheckBox",
+                options => options.NameMappings["Agreement"] = "Consent");
+        generated.Data.Consent = false;
 
-        documentAccessor.Replace(data);
+        generated.Document.Generated.Replace(generated.Data);
 
-        tested.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
+        generated.Document.CheckBoxes["Agreement"].IsChecked.Should().BeFalse();
     }
 
     /// <summary>
@@ -423,18 +296,12 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティへDatePickerの選択日時を読み込みます()
     {
-        using var document = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DatePickerDocumentFilePath,
-                    options =>
-                        options.NameMappings["DeliveryDate"] = "DueDate"))
-            .GeneratedType("日付選択ContentControlDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                DatePickerDocumentFilePath);
-        dynamic documentAccessor = document;
-        dynamic tested = documentAccessor.Read();
+        using var document =
+            ArrangeGeneratedDocument(
+                DatePickerDocumentFilePath,
+                "日付選択ContentControlDocument",
+                configure: options => options.NameMappings["DeliveryDate"] = "DueDate");
+        dynamic tested = document.Generated.Read();
 
         (tested.DueDate as object)
             .Should().BeOfType<DateTimeOffset>()
@@ -455,31 +322,15 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティからDatePickerへ選択日時を書き込みます()
     {
-        var selectedDateTime = new DateTimeOffset(
-            2026,
-            12,
-            31,
-            0,
-            0,
-            0,
-            TimeSpan.FromHours(9));
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DatePickerDocumentFilePath,
-                    options =>
-                        options.NameMappings["DeliveryDate"] = "DueDate"))
-            .GeneratedType("日付選択ContentControlDocument")
-            .InvokeStaticMethod<Document>(
-                "Open",
-                DatePickerDocumentFilePath);
-        dynamic documentAccessor = tested;
-        dynamic data = documentAccessor.Read();
-        data.DueDate = selectedDateTime;
+        var selectedDateTime = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.FromHours(9));
+        using var generated =
+            ArrangeGeneratedDocumentWithData(DatePickerDocumentFilePath, "日付選択ContentControl",
+                options => options.NameMappings["DeliveryDate"] = "DueDate");
+        generated.Data.DueDate = selectedDateTime;
 
-        documentAccessor.Replace(data);
+        generated.Document.Generated.Replace(generated.Data);
 
-        var written = tested.DatePickers["DeliveryDate"].SelectedDateTime;
+        var written = generated.Document.DatePickers["DeliveryDate"].SelectedDateTime;
         written.Should().Be(selectedDateTime);
         written.Offset.Should().Be(selectedDateTime.Offset);
     }

@@ -18,21 +18,23 @@
 
 共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-02.1`。正本 `codex-workflows` の出典コミットは `b35eff436ad00ea9034ecb1f96ae0da9c9762ce6`。
 
+共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
+
 個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 
 進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
 
 ## 仕様・判断と記録先
 
-主担当は開始・再開時に対象のチャットとGitHub Projectを確認し、[記録の索引](ai-notes/README.md) から必要な仕様・判断・引継ぎをたどって、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
+主担当は開始・再開時にGitHub Projectと [記録の索引](ai-notes/README.md) を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common.md#仕様判断と再開記録)を使う。
 
 | 内容 | 記録先 |
 | --- | --- |
 | 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
 | 判断理由・不採用案 | [docs/design-decisions.md](docs/design-decisions.md) |
-| 未確定仕様・候補 | [ai-notes/current.md](ai-notes/current.md)、具体化済みの保留仕様はSkipテスト |
-| 通常の進捗・検証結果・次の着手点 | 対象のチャット。作業項目の状態はGitHub Project |
-| チャット・Project・Git履歴から追えない再開情報 | [開発の引継ぎ](ai-notes/current.md) |
+| 未確定仕様・候補 | 対応するIssue・GitHub Project項目または[調査・計画の索引](ai-notes/README.md)。具体化済みの保留仕様はSkipテスト |
+| 進捗・検証結果・レビュー待ち・次の着手点 | GitHub Projectの対象作業 |
+| 再利用する調査・再現条件 | [開発資料の索引](ai-notes/README.md) |
 
 ## 指示の更新
 

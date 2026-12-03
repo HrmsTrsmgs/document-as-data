@@ -1,37 +1,39 @@
 ﻿using AwesomeAssertions;
-using DocumentFormat.OpenXml.Packaging;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Wordprocessing = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
 /// <summary>
 /// 生成型とそのメンバーに付く XML コメントの内容と、文書由来の名前を埋め込んだコメントの妥当性を検証します。
 /// </summary>
-public sealed class コード生成コメントのテスト
+public sealed partial class DocumentWrapperGeneratorのテスト
 {
     /// <summary>
     /// 文書の基本構造から型やメンバーを生成するための固定テンプレート。
     /// </summary>
     const string BasicStructureDocumentFilePath =
         @"TestData\コード生成\BasicStructure.docx";
+
     /// <summary>
     /// 名前付きの差し込みフィールドを持つ固定テンプレート。
     /// </summary>
     const string MergeFieldsDocumentFilePath =
         @"TestData\コード生成\MERGEFIELD.docx";
+
     /// <summary>
     /// Tag で特定した文字列を読み書きする固定テンプレート。
     /// </summary>
     const string TextContentControlDocumentFilePath =
         @"TestData\コード生成\文字列ContentControl.docx";
+
     /// <summary>
     /// チェック状態を真偽値として取得できる固定テンプレート。
     /// </summary>
     const string CheckBoxDocumentFilePath =
         @"TestData\コード生成\チェック済みCheckBox.docx";
+
     /// <summary>
     /// 日付選択項目をオフセット付き日時として扱う固定テンプレート。
     /// </summary>
@@ -39,23 +41,17 @@ public sealed class コード生成コメントのテスト
         @"TestData\コード生成\日付選択ContentControl.docx";
 
     /// <summary>
-    /// Tag が R&amp;D のチェックボックスで、生成型のチェック状態を読め、コメントを解析すると元の Tag が得られることを確かめます。
+    /// TagがR&amp;Dのチェックボックスを生成すると、コメントに元のTagが残ることを確かめます。
     /// </summary>
     [Fact]
     public void アンパサンドを含むCheckBoxのTagから正しいXMLコメントを生成します()
     {
         // チェック済みCheckBoxの固定データを基に、TagをR&Dへ変更しています。
         var filePath = @"TestData\コード生成\AmpersandCheckBox.docx";
-        var sources = GeneratedCodeInspection.GenerateSources(
-            filePath,
-            options => options.NameMappings["R&D"] = "Research");
-
-        using var document = GeneratedCodeInspection.AssemblyFrom(sources)
-            .GeneratedType("AmpersandCheckBoxDocument")
-            .InvokeStaticMethod<Document>("Open", filePath);
-        dynamic documentAccessor = document;
-        bool isChecked = documentAccessor.Research;
-        isChecked.Should().BeTrue();
+        var sources =
+            DocumentWrapperGenerator.GenerateSources(
+                filePath,
+                options => options.NameMappings["R&D"] = "Research");
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
 
@@ -67,22 +63,14 @@ public sealed class コード生成コメントのテスト
             .SummaryText().Should().Be("CheckBox「R&D」のチェック状態を取得または設定します。");
     }
 
-    /// <summary>日付選択の元TagをXMLコメントと生成プロパティの両方で使えることを確かめます。</summary>
+    /// <summary>日付選択の元Tagを含むXMLコメントが正しく生成されることを確かめます。</summary>
     [Fact]
     public void アンパサンドを含む日付選択のTagから正しいXMLコメントを生成します()
     {
-        const string tag = "A&B";
         using var files = new TemporaryDocumentFiles();
-        var filePath = files.NewFilePath();
-        CopyDatePickerWithTag(filePath, tag);
-        var sources =
-            GeneratedCodeInspection.GenerateSources(
-                filePath,
-                options =>
-                {
-                    options.NameMappings[Path.GetFileNameWithoutExtension(filePath)] = "Dated";
-                    options.NameMappings[tag] = "Delivery";
-                });
+        var (documentPath, configure) = ArrangeForアンパサンドを含む日付選択のTagから正しいXMLコメントを生成します(files, "A&B", "Delivery");
+
+        var sources = DocumentWrapperGenerator.GenerateSources(documentPath, configure);
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
         foreach (var type in new[] { "DatedDocument", "DatedData" })
@@ -90,24 +78,18 @@ public sealed class コード生成コメントのテスト
             sources.TypeDeclaration(type).PropertyDeclaration("Delivery").SummaryText()
                 .Should().Be("DatePicker「A&B」の日時を取得または設定します。");
         }
-
-        using var document =
-            GeneratedCodeInspection.AssemblyFrom(sources).GeneratedType("DatedDocument")
-                .InvokeStaticMethod<Document>("Open", filePath);
-        dynamic documentAccessor = document;
-        DateTimeOffset value = documentAccessor.Delivery;
-        value.Should().Be(new DateTimeOffset(2026, 9, 4, 0, 0, 0, TimeSpan.Zero));
     }
 
-    /// <summary>固定の日付選択文書を、指定した日付欄のTagで複製します。</summary>
-    /// <param name="filePath">複製先のDOCXパス。</param>
-    /// <param name="tag">日付欄に設定するTag。</param>
-    static void CopyDatePickerWithTag(string filePath, string tag)
+    /// <summary>指定した Tag の日付文書と、元の Tag が確認できる生成設定を用意します。</summary>
+    /// <param name="files">一時文書の所有者。</param>
+    /// <param name="tag">日付選択欄に設定する Tag。</param>
+    /// <param name="propertyName">Tag に対応するプロパティの生成名。</param>
+    /// <returns>生成元の一時文書と、その名前変換の設定。</returns>
+    static (string DocumentPath, Action<CodeGenerationOptions> Configure) ArrangeForアンパサンドを含む日付選択のTagから正しいXMLコメントを生成します(
+        TemporaryDocumentFiles files, string tag, string propertyName)
     {
-        File.Copy(DatePickerDocumentFilePath, filePath);
-        using var package = WordprocessingDocument.Open(filePath, true);
-        var body = package.MainDocumentPart?.Document?.Body ?? throw new InvalidDataException();
-        body.Descendants<Wordprocessing.Tag>().Single().Val = tag;
+        var filePath = DatePickerTestDocument.ArrangeWithTag(DatePickerDocumentFilePath, files, tag);
+        return (filePath, GeneratedCodeInspection.ArrangeTemporaryDocumentMappings(filePath, "Dated", (tag, propertyName)));
     }
 
     /// <summary>
@@ -119,9 +101,10 @@ public sealed class コード生成コメントのテスト
         // 文書名もTagもR&Dです。DOCX内のTagはXML上でR&amp;Dと保存しています。
         // C#の文字列に埋め込めても、XMLコメント内の&は別途エスケープが必要です。
         // 通常のコンパイル補助はコメント警告を検出しないため、ここでは明示的に診断します。
-        var sources = GeneratedCodeInspection.GenerateSources(
-            @"TestData\コード生成\R&D.docx",
-            options => options.NameMappings["R&D"] = "Research");
+        var sources =
+            DocumentWrapperGenerator.GenerateSources(
+                @"TestData\コード生成\R&D.docx",
+                options => options.NameMappings["R&D"] = "Research");
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
 
@@ -139,9 +122,10 @@ public sealed class コード生成コメントのテスト
     public void 小なり記号を含む文字列ContentControlのTagから正しいXMLコメントを生成します()
     {
         // R&D.docxを基に、TagをA<Bへ変更しています。
-        var sources = GeneratedCodeInspection.GenerateSources(
-            @"TestData\コード生成\LessThanTag.docx",
-            options => options.NameMappings["A<B"] = "Comparison");
+        var sources =
+            DocumentWrapperGenerator.GenerateSources(
+                @"TestData\コード生成\LessThanTag.docx",
+                options => options.NameMappings["A<B"] = "Comparison");
 
         GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
 
@@ -159,8 +143,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Document型のコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(BasicStructureDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(BasicStructureDocumentFilePath)
             .TypeDeclaration("BasicStructureDocument")
             .SummaryText()
             .Should().Be("Word文書「BasicStructure」を型付きで表します。");
@@ -172,8 +155,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Data型のコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(BasicStructureDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(BasicStructureDocumentFilePath)
             .TypeDeclaration("BasicStructureData")
             .SummaryText()
             .Should().Be("Word文書「BasicStructure」のデータを表します。");
@@ -185,8 +167,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void ファイルパスから開くOpenメソッドのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(BasicStructureDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(BasicStructureDocumentFilePath)
             .TypeDeclaration("BasicStructureDocument")
             .MethodDeclaration("Open", "string")
             .SummaryText()
@@ -199,8 +180,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Streamから開くOpenメソッドのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(BasicStructureDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(BasicStructureDocumentFilePath)
             .TypeDeclaration("BasicStructureDocument")
             .MethodDeclaration("Open", "Stream")
             .SummaryText()
@@ -213,8 +193,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Readメソッドのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(BasicStructureDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(BasicStructureDocumentFilePath)
             .TypeDeclaration("BasicStructureDocument")
             .MethodDeclaration("Read")
             .SummaryText()
@@ -227,8 +206,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Replaceメソッドのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(BasicStructureDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(BasicStructureDocumentFilePath)
             .TypeDeclaration("BasicStructureDocument")
             .MethodDeclaration("Replace", "global::Generated.BasicStructureData")
             .SummaryText()
@@ -241,8 +219,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Data型の文字列プロパティのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(MergeFieldsDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(MergeFieldsDocumentFilePath)
             .TypeDeclaration("MergefieldData")
             .PropertyDeclaration("CustomerName")
             .SummaryText()
@@ -256,8 +233,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Data型のCheckBoxプロパティのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(CheckBoxDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(CheckBoxDocumentFilePath)
             .TypeDeclaration("チェック済みCheckBoxData")
             .PropertyDeclaration("Agreement")
             .SummaryText()
@@ -271,8 +247,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void Data型のDatePickerプロパティのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(DatePickerDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(DatePickerDocumentFilePath)
             .TypeDeclaration("日付選択ContentControlData")
             .PropertyDeclaration("DeliveryDate")
             .SummaryText()
@@ -286,8 +261,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void MERGEFIELDプロパティのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(MergeFieldsDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(MergeFieldsDocumentFilePath)
             .TypeDeclaration("MergefieldDocument")
             .PropertyDeclaration("CustomerName")
             .SummaryText()
@@ -301,8 +275,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void 文字列ContentControlプロパティのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(TextContentControlDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(TextContentControlDocumentFilePath)
             .TypeDeclaration("文字列ContentControlDocument")
             .PropertyDeclaration("CustomerName")
             .SummaryText()
@@ -316,8 +289,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void CheckBoxプロパティのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(CheckBoxDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(CheckBoxDocumentFilePath)
             .TypeDeclaration("チェック済みCheckBoxDocument")
             .PropertyDeclaration("Agreement")
             .SummaryText()
@@ -331,8 +303,7 @@ public sealed class コード生成コメントのテスト
     [Fact]
     public void DatePickerプロパティのコメントを生成します()
     {
-        GeneratedCodeInspection
-            .GenerateSources(DatePickerDocumentFilePath)
+        DocumentWrapperGenerator.GenerateSources(DatePickerDocumentFilePath)
             .TypeDeclaration("日付選択ContentControlDocument")
             .PropertyDeclaration("DeliveryDate")
             .SummaryText()

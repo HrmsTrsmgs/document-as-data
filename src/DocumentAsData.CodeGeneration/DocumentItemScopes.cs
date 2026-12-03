@@ -63,16 +63,16 @@ static class DocumentItemScopes
         IEnumerable<DatePicker> datePickers,
         bool mergeFieldsFirst)
     {
-        ItemGroup fields = new(ItemKind.MergeField, from item in mergeFields select item.Name);
-        ItemGroup textControls = new(ItemKind.TextContentControl, from item in contentControls select item.Tag);
+        ItemGroup fields = new(ItemKind.MergeField, mergeFields.Select(it => it.Name));
+        ItemGroup textControls = new(ItemKind.TextContentControl, contentControls.Select(it => it.Tag));
         var (first, second) = mergeFieldsFirst ? (fields, textControls) : (textControls, fields);
 
         return
         [
             first,
             second,
-            new(ItemKind.CheckBox, from item in checkBoxes select item.Tag),
-            new(ItemKind.DatePicker, from item in datePickers select item.Tag)
+            new(ItemKind.CheckBox, checkBoxes.Select(it => it.Tag)),
+            new(ItemKind.DatePicker, datePickers.Select(it => it.Tag))
         ];
     }
 

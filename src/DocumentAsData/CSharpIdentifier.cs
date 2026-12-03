@@ -1,6 +1,6 @@
 ﻿using System.Globalization;
 
-namespace Marimo.DocumentAsData.CodeGeneration;
+namespace Marimo.DocumentAsData;
 
 /// <summary>
 /// 文書由来の名前をC#識別子へ変換します。

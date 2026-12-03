@@ -13,7 +13,6 @@ static class GeneratedNameDiagnostics
     /// </summary>
     static readonly string[] ReservedMemberNames =
     [
-        nameof(Document.Read),
         nameof(Document.Open),
         nameof(Document.Replace),
         nameof(Document.Save),
@@ -40,14 +39,26 @@ static class GeneratedNameDiagnostics
         Document document,
         CodeGenerationOptions options)
     {
-        var documentProperties = DocumentPropertySourceNames(document);
-        (string Tag, string[] PropertyNames)[] sections =
+        var ordinaryPropertyNames =
+            (from itemGroup in TopLevelItems(document)
+             from name in itemGroup.Names
+             select name).ToArray();
+        SectionNames[] sections =
         [
             .. from section in document.RepeatingSections
-               select (section.Tag, (from itemGroup in DetailItems(section)
-                                     from name in itemGroup.Names
-                                     select name).ToArray())
+               let tag = section.Tag
+               select new SectionNames(
+                   tag,
+                   options.GeneratedName(tag).IdentifierComparisonKey,
+                   options.DataTypeName(tag).IdentifierComparisonKey,
+                   [.. from itemGroup in DetailItems(section)
+                       from name in itemGroup.Names
+                       select name])
         ];
+
+        string[] documentProperties = [.. ordinaryPropertyNames, .. sections.Select(it => it.Tag)];
+        var ordinaryProperties =
+            ordinaryPropertyNames.ToLookup(it => options.GeneratedName(it).IdentifierComparisonKey, StringComparer.Ordinal);
 
         var documentName = Path.GetFileNameWithoutExtension(filePath);
         HashSet<string> reservedNames =
@@ -58,34 +69,43 @@ static class GeneratedNameDiagnostics
             options.DataTypeName(documentName).IdentifierComparisonKey
         ];
 
+        HashSet<string> documentReservedNames = [with(StringComparer.Ordinal), .. reservedNames, nameof(Document.Read)];
+
         return
         [
             .. InvalidDocumentNameDiagnostics(documentName, options),
-            .. PropertyNameDiagnostics(documentProperties, reservedNames, options, reserveRead: true),
+            .. PropertyNameDiagnostics(documentProperties, documentReservedNames, options),
             .. from section in sections
                from diagnostic in
-                   PropertyNameDiagnostics(section.PropertyNames, reservedNames, options, reserveRead: false)
+                   PropertyNameDiagnostics(section.PropertyNames, reservedNames, options)
                select diagnostic,
             .. from section in sections
-               let generatedTypeName = options.DataTypeName(section.Tag).IdentifierComparisonKey
+               let generatedTypeName = section.DetailTypeName
                from propertySection in sections
-               where options.GeneratedName(propertySection.Tag).IdentifierComparisonKey == generatedTypeName
+               where propertySection.DocumentPropertyName == generatedTypeName
                select new CodeGenerationDiagnostic(
                    true,
                    generatedTypeName,
                    [section.Tag, propertySection.Tag]),
             .. from section in sections
-               let generatedTypeName = options.DataTypeName(section.Tag).IdentifierComparisonKey
+               from propertyName in ordinaryProperties[section.DetailTypeName]
+               select new CodeGenerationDiagnostic(
+                   true,
+                   section.DetailTypeName,
+                   [section.Tag, propertyName]),
+            .. from section in sections
+               let generatedTypeName = section.DetailTypeName
                from sourceNames in
                    from sourceName in section.PropertyNames
                    group sourceName by options.GeneratedName(sourceName).IdentifierComparisonKey
                where sourceNames.Key == generatedTypeName
+                   && !RequiresPropertyNameDiagnostic(sourceNames, reservedNames)
                select new CodeGenerationDiagnostic(
                    true,
                    generatedTypeName,
                    [.. sourceNames]),
             .. from section in sections
-               group section.Tag by options.DataTypeName(section.Tag).IdentifierComparisonKey
+               group section.Tag by section.DetailTypeName
                into sourceNames
                where sourceNames.Count() > 1
                select new CodeGenerationDiagnostic(
@@ -95,17 +115,12 @@ static class GeneratedNameDiagnostics
         ];
     }
 
-    /// <summary>
-    /// 文書型のプロパティとして生成する通常項目名とセクション名を宣言順に取得します。
-    /// </summary>
-    static string[] DocumentPropertySourceNames(Document document) =>
-        [
-            .. from itemGroup in TopLevelItems(document)
-               from name in itemGroup.Names
-               select name,
-            .. from section in document.RepeatingSections
-               select section.Tag
-        ];
+    /// <summary>セクションの生成先で比較する名前と、最初の明細の項目名を保持します。</summary>
+    /// <param name="Tag">セクションの元Tag。</param>
+    /// <param name="DocumentPropertyName">文書型に生成するプロパティの比較キー。</param>
+    /// <param name="DetailTypeName">明細型の比較キー。</param>
+    /// <param name="PropertyNames">明細型へ生成するプロパティの元名。</param>
+    sealed record SectionNames(string Tag, string DocumentPropertyName, string DetailTypeName, string[] PropertyNames);
 
     /// <summary>
     /// 同じ生成先に属する元名だけをまとめ、重複・空名・予約名との衝突を診断します。
@@ -113,24 +128,30 @@ static class GeneratedNameDiagnostics
     /// <param name="propertyNames">同じ型へ生成するプロパティの元名。</param>
     /// <param name="reservedNames">既存メンバー名と生成型名。</param>
     /// <param name="options">識別子への変換設定。</param>
-    /// <param name="reserveRead">文書型ではReadを予約し、明細型ではプロパティ名として許します。</param>
     /// <returns>元名の順に並ぶ診断。</returns>
     static IEnumerable<CodeGenerationDiagnostic> PropertyNameDiagnostics(
         IEnumerable<string> propertyNames,
         HashSet<string> reservedNames,
-        CodeGenerationOptions options,
-        bool reserveRead) =>
+        CodeGenerationOptions options) =>
         from sourceName in propertyNames
         group sourceName by options.GeneratedName(sourceName).IdentifierComparisonKey
         into sourceNames
-        where sourceNames.Count() > 1
-            || sourceNames.Key.IsEmpty()
-            || reservedNames.Contains(sourceNames.Key)
-                && (reserveRead || sourceNames.Key != nameof(Document.Read))
+        where RequiresPropertyNameDiagnostic(sourceNames, reservedNames)
         select new CodeGenerationDiagnostic(
             true,
             sourceNames.Key,
             [.. sourceNames]);
+
+    /// <summary>同じ生成名の項目群を通常のプロパティ名診断へ含めるか判定します。</summary>
+    /// <param name="sourceNames">同じ生成名になる元名のグループ。</param>
+    /// <param name="reservedNames">既存メンバー名と生成型名。</param>
+    /// <returns>重複、空名、予約名との衝突がある場合は <see langword="true"/>。</returns>
+    static bool RequiresPropertyNameDiagnostic(
+        IGrouping<string, string> sourceNames,
+        HashSet<string> reservedNames) =>
+        sourceNames.Count() > 1
+            || sourceNames.Key.IsEmpty()
+            || reservedNames.Contains(sourceNames.Key);
 
     /// <summary>
     /// 生成Document型の名前を作れない文書ファイル名を診断します。

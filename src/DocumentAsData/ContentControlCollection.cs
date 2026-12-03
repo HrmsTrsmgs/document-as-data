@@ -93,15 +93,6 @@ public class ContentControlCollection
     : ContentControlCollection<TextContentControl>
 {
     /// <summary>
-    /// 文書全体を文字列Content Controlの列挙対象にします。
-    /// </summary>
-    /// <param name="document">文字列Content Controlを取得する文書。</param>
-    internal ContentControlCollection(Document document)
-        : this(document, document.Elements)
-    {
-    }
-
-    /// <summary>
     /// 指定した範囲を文字列Content Controlの列挙対象にします。
     /// </summary>
     /// <param name="document">文字列Content Controlが属する文書。</param>

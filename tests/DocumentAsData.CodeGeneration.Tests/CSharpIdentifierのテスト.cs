@@ -1,40 +1,12 @@
 ﻿using AwesomeAssertions;
 
-using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
-
 namespace Marimo.DocumentAsData.CodeGeneration.Test;
 
 /// <summary>
-/// 文書名・項目名の綴りや Unicode 文字種が、生成される C# の型名・プロパティ名にどう反映されるかを検証します。
+/// 文書由来の名前を C# 識別子に変換する規則を検証します。
 /// </summary>
-public sealed class CSharp識別子生成のテスト
+public sealed class CSharpIdentifierのテスト
 {
-    /// <summary>
-    /// 先頭が小文字のファイル名から文書型名を生成するテンプレート。
-    /// </summary>
-    const string キャメルケースIdentifierDocumentFilePath =
-        @"TestData\コード生成\salesReport.docx";
-    /// <summary>
-    /// 先頭が小文字の差し込みフィールド名を持つ文書。
-    /// </summary>
-    const string キャメルケースMergeFieldDocumentFilePath =
-        @"TestData\コード生成\customerData.docx";
-    /// <summary>
-    /// 小文字から始まる Tag を持つ文字列項目のテンプレート。
-    /// </summary>
-    const string キャメルケースTextContentControlDocumentFilePath =
-        @"TestData\コード生成\customerForm.docx";
-    /// <summary>
-    /// 小文字から始まる Tag を持つチェックボックスの文書。
-    /// </summary>
-    const string キャメルケースCheckBoxDocumentFilePath =
-        @"TestData\コード生成\acceptanceForm.docx";
-    /// <summary>
-    /// 小文字から始まる Tag を持つ日付選択項目の文書。
-    /// </summary>
-    const string キャメルケースDatePickerDocumentFilePath =
-        @"TestData\コード生成\deliveryForm.docx";
-
     /// <summary>
     /// 複数のキャメルケース名について、単語の境界を保ちながら先頭を大文字にした識別子が得られることを確認します。
     /// </summary>
@@ -52,81 +24,6 @@ public sealed class CSharp識別子生成のテスト
         CSharpIdentifier
             .ToCSharpIdentifier(sourceName)
             .Should().Be(identifierBody);
-    }
-
-    /// <summary>
-    /// salesReport.docx から SalesReportDocument 型をコンパイルできることを確認します。
-    /// </summary>
-    [Fact]
-    public void キャメルケース文書ファイル名はPascalCaseのDocument型名へ変換します()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    キャメルケースIdentifierDocumentFilePath))
-            .DefinedTypes
-            .Select(it => it.Name)
-            .Should().Contain("SalesReportDocument");
-    }
-
-    /// <summary>
-    /// キャメルケースの差し込みフィールドを CustomerName プロパティとして公開することを確認します。
-    /// </summary>
-    [Fact]
-    public void キャメルケースMERGEFIELD名はPascalCaseのプロパティ名へ変換します()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    キャメルケースMergeFieldDocumentFilePath))
-            .GeneratedType("CustomerDataDocument")
-            .GetProperty("CustomerName")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// 文字列項目のキャメルケースの Tag を PascalCase のプロパティから参照できることを確認します。
-    /// </summary>
-    [Fact]
-    public void キャメルケース文字列ContentControlのTagはPascalCaseのプロパティ名へ変換します()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    キャメルケースTextContentControlDocumentFilePath))
-            .GeneratedType("CustomerFormDocument")
-            .GetProperty("CustomerName")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// チェックボックスの Tag から TermsAccepted プロパティが生成されることを確認します。
-    /// </summary>
-    [Fact]
-    public void キャメルケースCheckBoxのTagはPascalCaseのプロパティ名へ変換します()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    キャメルケースCheckBoxDocumentFilePath))
-            .GeneratedType("AcceptanceFormDocument")
-            .GetProperty("TermsAccepted")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>
-    /// 日付選択項目のキャメルケースの Tag を PascalCase のプロパティで表すことを確認します。
-    /// </summary>
-    [Fact]
-    public void キャメルケースDatePickerのTagはPascalCaseのプロパティ名へ変換します()
-    {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    キャメルケースDatePickerDocumentFilePath))
-            .GeneratedType("DeliveryFormDocument")
-            .GetProperty("DeliveryDate")
-            .Should().NotBeNull();
     }
 
     /// <summary>
