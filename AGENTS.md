@@ -28,15 +28,18 @@
 
 ## 仕様・判断と記録先
 
-主担当は開始・再開時にGitHub Projectと [記録の索引](ai-notes/README.md) を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common.md#仕様判断と再開記録)を使う。
+主担当は開始・再開時に、GitHubのポートフォリオ Project #1 で「対象リポジトリ」が `document-as-data` の項目と[開発資料の索引](ai-notes/README.md)を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common.md#仕様判断と再開記録)を使う。
 
 | 内容 | 記録先 |
 | --- | --- |
-| 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
-| 判断理由・不採用案 | [docs/design-decisions.md](docs/design-decisions.md) |
-| 未確定仕様・候補 | 対応するIssue・GitHub Project項目または[調査・計画の索引](ai-notes/README.md)。具体化済みの保留仕様はSkipテスト |
+| 現在の製品仕様・利用例 | [機能リファレンス](docs/reference.md)と対応するテスト。[開発資料の索引](ai-notes/README.md#仕様とコードの対応)からたどる |
+| 合意した製品要件・実装予定 | GitHub Projectの既存Issueまたは下書き。先の項目には目的と範囲を記し、着手が近づいたら同じ項目に合意した振る舞いと完了条件を加える |
+| 技術の判断理由・不採用案 | [設計判断と理由](docs/design-decisions.md) |
+| 未確定仕様・候補 | [開発資料の索引](ai-notes/README.md)から該当する調査へ。採否を決める調査がProjectにある場合はそこから参照し、具体化済みの保留仕様にはSkipテストを使う |
 | 進捗・検証結果・レビュー待ち・次の着手点 | GitHub Projectの対象作業 |
 | 再利用する調査・再現条件 | [開発資料の索引](ai-notes/README.md) |
+
+IssueやProjectに記録する際は、開発者と合意した結果、現時点の観測、判断が必要な点を区別する。予定を移したら、移行先の内容・状態・参照を確認して、リポジトリ内の予定表の重複を整理する。公開先に記すのは公開できる要約と根拠に限る。
 
 ## 指示の更新
 

@@ -1,21 +1,21 @@
 # 開発の調査資料
 
-DocumentAsDataで再利用する調査結果と検討中の項目の索引です。進捗と再開地点はGitHub Projectの対象作業を参照してください。
+ライブラリを使う方は[リポジトリのREADME](../README.md)から始めてください。この索引は、DocumentAsDataの仕様に対応する実装・テストと、再利用する調査結果を案内します。
 
-ライブラリを使う方は、[リポジトリのREADME](../README.md)から始めてください。
+## 仕様とコードの対応
+
+| 機能 | 利用者向け仕様 | 実装 | 主なテスト |
+| --- | --- | --- | --- |
+| DOCXを開く・保存する・閉じる | [開く・保存する・閉じる](../docs/reference.md#開く保存する閉じる) | [Document.cs](../src/DocumentAsData/Document.cs) | [Documentのテスト](../tests/DocumentAsData.Tests/Documentのテスト.cs) |
+| 名前付き項目とデータ型の読み書き | [コレクションと項目](../docs/reference.md#コレクションと項目)、[オブジェクトとの対応付け](../docs/reference.md#オブジェクトとの対応付け) | [DocumentItemScope.cs](../src/DocumentAsData/DocumentItemScope.cs)、[DocumentObjectMapper.cs](../src/DocumentAsData/DocumentObjectMapper.cs) | [Coreのテスト](../tests/DocumentAsData.Tests/) |
+| 繰り返し明細 | [繰り返しセクション](../docs/reference.md#繰り返しセクション) | [RepeatingSection.cs](../src/DocumentAsData/RepeatingSection.cs) | [RepeatingSectionのテスト](../tests/DocumentAsData.Tests/RepeatingSectionのテスト.cs)、[生成型の構造のテスト](../tests/DocumentAsData.CodeGeneration.Tests/コード生成型構造のテスト.cs) |
+| C#の型生成とMSBuild連携 | [型付きコード生成](../docs/reference.md#型付きコード生成) | [DocumentWrapperGenerator.cs](../src/DocumentAsData.CodeGeneration/DocumentWrapperGenerator.cs)、[GenerateDocumentAsData.cs](../src/DocumentAsData.Build/GenerateDocumentAsData.cs) | [コード生成・MSBuild連携のテスト](../tests/DocumentAsData.CodeGeneration.Tests/) |
+
+## 再利用する調査
 
 | 資料 | ここで確認できること |
 | --- | --- |
-| [既存不具合の再現条件](current.md) | 保存時の空白保持と改行正規化の確認条件 |
-| [リファクタリング調査](refactoring-review.md) | 全体レビューの根拠、未確認事項、対応状況 |
-| [繰り返しセクションの計画](repeating-sections-plan.md) | 繰り返し明細の作業計画と検討事項 |
+| [リファクタリング調査](refactoring-review.md) | 指摘の根拠、再現条件、修正案を検討した経緯 |
+| [繰り返しセクションの調査](repeating-sections-plan.md) | 明細のテストデータの由来、調査で確認した挙動、残る判断材料 |
 
-## 置き場所の区別
-
-* 利用方法・制約・長く参照する設計判断は `docs/`。判断と理由は [design-decisions.md](../docs/design-decisions.md)、仕様は[機能リファレンス](../docs/reference.md)とテストへ反映します。
-* AIへの指示は [AGENTS.md](../AGENTS.md) と `docs/ai-instructions/`。この場所の調査メモを共通規則へ昇格させません。
-* この場所には、再利用する調査の根拠の要約と参照先を残します。AI作業ファイルの保管先は[作業記録ルール](../docs/ai-instructions/common.md#仕様判断と再開記録)に記載しています。
-
-## 整理の手順
-
-追加・更新・再開・中断時の整理は、[AGENTS.mdの「仕様・判断と記録先」](../AGENTS.md#仕様判断と記録先)に従います。このREADMEは記録先の案内とし、手順を重複管理しません。
+実施が決まった作業と製品要件、各項目の状態はGitHub Projectの対応するIssueまたは下書きで確認してください。記録先と更新手順は[AGENTS.mdの「仕様・判断と記録先」](../AGENTS.md#仕様判断と記録先)にあります。技術的な判断と理由は[設計判断と理由](../docs/design-decisions.md)を参照してください。

@@ -193,6 +193,8 @@ dotnet test DocumentAsData.slnx --no-restore
 テスト補助スクリプトにはPowerShell 7（`pwsh`）を使用します。
 アプリからライブラリを使うためにPowerShell 7が必要なわけではありません。
 
+仕様に対応する実装とテストは[開発資料の索引](ai-notes/README.md#仕様とコードの対応)からたどれます。今後の実装予定はGitHubのIssuesとポートフォリオ Project #1 のDocumentAsData項目で確認できます。
+
 ## ライセンス
 
 MIT。詳細は [LICENSE](https://github.com/HrmsTrsmgs/document-as-data/blob/main/LICENSE) を参照してください。
