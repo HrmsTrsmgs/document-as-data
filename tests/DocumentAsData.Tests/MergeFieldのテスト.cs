@@ -1,4 +1,5 @@
 ﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using Marimo.DocumentAsData.Test.TestDocuments;
 using Marimo.DocumentAsData.Test.テスト補助;
@@ -63,13 +64,14 @@ public class MergeFieldのテスト
         document.MergeFields["CustomerName"].Text.Should().Be("株式会社○○");
     }
 
-    /// <summary>単純MERGEFIELDの表示文字を置換しても、リンク内の別の入力欄を保存します。</summary>
+    /// <summary>文字・タブ・改行からなる単純MERGEFIELDの結果を置換すると、古い結果が消え、リンク内の別の入力欄は残ります。</summary>
     [Fact]
     public void 単純MERGEFIELDを書き換えて保存してもハイパーリンク内の別欄を保持します()
     {
         using var resources =
             TestDocument.ArrangeOpenedStream(
-                ArrangeWithLinkedContentControl("Other", "元の値"),
+                ArrangeWithLinkedContentControl(
+                    "Other", "元の値", new Wordprocessing.TabChar(), new Wordprocessing.Break()),
                 out var document,
                 validate: true);
 
@@ -660,17 +662,26 @@ public class MergeFieldのテスト
     /// <summary>顧客名フィールドのリンク内に別の文字列入力欄を持つ文書を準備します。</summary>
     /// <param name="tag">別の入力欄を識別するTag。</param>
     /// <param name="text">別の入力欄の元の値。</param>
+    /// <param name="resultSuffix">古い差し込み結果の末尾に追加する要素。</param>
     /// <returns>先頭から読み込めるDOCXストリーム。</returns>
-    static MemoryStream ArrangeWithLinkedContentControl(string tag, string text)
+    static MemoryStream ArrangeWithLinkedContentControl(
+        string tag,
+        string text,
+        params OpenXmlElement[] resultSuffix)
     {
         using var source = TestDocument.ArrangeInputStream(TestFilePath);
         WrapCustomerNameResultInHyperlink(
             source,
-            hyperlink => hyperlink.AppendChild(new Wordprocessing.SdtRun(
-                new Wordprocessing.SdtProperties(
-                    new Wordprocessing.Tag { Val = tag },
-                    new Wordprocessing.SdtContentText()),
-                new Wordprocessing.SdtContentRun(new Wordprocessing.Run(new Wordprocessing.Text(text))))));
+            hyperlink =>
+            {
+                hyperlink.Elements<Wordprocessing.Run>().Single().Append(resultSuffix);
+                hyperlink.AppendChild(
+                    new Wordprocessing.SdtRun(
+                        new Wordprocessing.SdtProperties(
+                            new Wordprocessing.Tag { Val = tag },
+                            new Wordprocessing.SdtContentText()),
+                        new Wordprocessing.SdtContentRun(new Wordprocessing.Run(new Wordprocessing.Text(text)))));
+            });
         return new(source.ToArray());
     }
 
