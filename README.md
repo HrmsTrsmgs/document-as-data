@@ -140,7 +140,7 @@ Wordなどで開くと、名前が `株式会社サンプル`、住所が `大�
 
 * 生成型の `Open` は既定で必須項目を検査します。`allowMissingTargets: true` で開いた場合、`Replace(data)` は存在しない対応先を飛ばします。読み込みに必要な項目については引き続き存在が必要です。
 * 繰り返しセクションの `Replace` に空の明細を渡すと `ArgumentException` が発生します。既存の明細は保持されます。
-* SpreadsheetAsDataと同じアプリで使う場合は、Open XML SDK 3系を参照する SpreadsheetAsData `0.4.0` を使用してください。`0.3.0` との併用で実行時エラーが確認されています。 [SpreadsheetAsData Issue #9](https://github.com/HrmsTrsmgs/SpreadsheetAsData/issues/9)
+* SpreadsheetAsData `0.5.0` と `0.4.0` の両方で、同じ .NET 11 アプリから文書・ブックを読み書きできることを確認しています。どちらの構成でも Open XML SDK `3.5.1` を使用します。SpreadsheetAsData `0.3.0` との併用では実行時エラーが確認されています。 [SpreadsheetAsData Issue #9](https://github.com/HrmsTrsmgs/SpreadsheetAsData/issues/9)
 
 `0.3.0` から更新する場合は、併せて[0.4.0の変更点](https://github.com/HrmsTrsmgs/document-as-data/blob/main/CHANGELOG.md#040--2026-09-27)を確認してください。
 
@@ -172,7 +172,7 @@ document.SaveAs("output.docx");
 
 * 対象はDOCX本文です。ヘッダー・フッター内の項目は対象外です。
 * 同じコレクション内で名前やTagが重複する項目を、まとめて更新する仕様ではありません。名前で一意に取得できない場合は例外になります。
-* 生成型の `Open` は、既定でその型が必要とする項目を検査します。現在のソースから生成した型で検査を省略する方法は[機能リファレンス](docs/reference.md#生成型で開く文書の条件)を参照してください。
+* 生成型の `Open` は既定で必須項目を検査します。項目を省いた文書を開く方法は[0.5.0への更新](#050への更新)の `allowMissingTargets` の説明を参照してください。
 * `ContentControls` は文字列用です。チェックボックスは `CheckBoxes`、日付選択は `DatePickers` で扱います。
 * 日付選択はテンプレートの言語・書式に従って表示を更新しますが、Word独自の全書式に対応するものではありません。省略時の扱いと確認済みの範囲は[機能リファレンス](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md#チェックボックスと日時)と[日付書式の対応整理](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/date-format-compatibility.md)を参照してください。
 * `Open(Stream)` は入力用Streamを借用し、内容を変更したり閉じたりしません。Streamで開いた文書の `Save()` は使用できません。`SaveAs(Stream)` で別の書き込み・シーク・長さ変更が可能なStreamへ出力できます。現在位置によらず先頭から全体を置き換え、出力先も閉じません。[Stream入出力の使い方](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/tutorial.md#streamから開く)を参照してください。
@@ -193,7 +193,7 @@ dotnet test DocumentAsData.slnx --no-restore
 テスト補助スクリプトにはPowerShell 7（`pwsh`）を使用します。
 アプリからライブラリを使うためにPowerShell 7が必要なわけではありません。
 
-仕様に対応する実装とテストは[開発資料の索引](ai-notes/README.md#仕様とコードの対応)からたどれます。今後の実装予定はGitHubのIssuesとポートフォリオ Project #1 のDocumentAsData項目で確認できます。
+仕様に対応する実装とテストは、リポジトリ内の `ai-notes/README.md` の「仕様とコードの対応」からたどれます。今後の実装予定はGitHubのIssuesとポートフォリオ Project #1 のDocumentAsData項目で確認できます。
 
 ## ライセンス
 
