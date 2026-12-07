@@ -6,6 +6,18 @@
 ここでは同じサンプルを起点に、必要に応じて低レイヤーのAPIへ進みます。
 すべての使い方を覚えてから利用を始める必要はありません。
 
+## 利用者向けSkill
+
+[DocumentAsDataのSkill](../skills/document-as-data/SKILL.md)には、Wordで項目を作り、C#の型を生成して読み書きする手順が入っています。
+
+Codexで使う場合は、GitHubのリンク先から `SKILL.md` を取得し、利用先のリポジトリに `.agents/skills/document-as-data/SKILL.md` として置きます。そのリポジトリを開き、次のように依頼できます。
+
+```text
+$document-as-data WordでCustomerNameという名前の入力欄を作り、C#のプロパティから値を書き込んで別のDOCXとして保存したい。
+```
+
+Skillの配置先と使い方は [CodexのSkillガイド](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) を参照してください。
+
 ## 1. 自分のテンプレートを使う
 
 READMEの `template.docx` には、`CustomerName` と `Address` という名前のMERGEFIELDがあります。
