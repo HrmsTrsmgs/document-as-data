@@ -125,6 +125,8 @@ Wordなどで開くと、名前が `株式会社サンプル`、住所が `大�
 
 ## 次に読む
 
+AIエージェントとWordの雛形を作る場合は、以下のチュートリアルにある「利用者向けSkill」を参照してください。
+
 1. [チュートリアル](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/tutorial.md)：自分のテンプレート、生成したデータ型、手書きの型、名前指定のAPIの順に進みます。
 2. [機能リファレンス](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/reference.md)：項目の種類、保存とStream、検証、コード生成、MSBuild設定、制限事項を調べます。
 3. [ビルドとリリースの手引き](https://github.com/HrmsTrsmgs/document-as-data/blob/main/docs/build-and-release.md)：ライブラリ開発や公開前検証の手順です。
