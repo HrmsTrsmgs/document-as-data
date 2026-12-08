@@ -1,0 +1,39 @@
+{
+  "metadata": [
+    {
+      "src": [
+        {
+          "files": [
+            "src/DocumentAsData.CodeGeneration/bin/Release/net11.0/DocumentAsData.dll",
+            "src/DocumentAsData.CodeGeneration/bin/Release/net11.0/DocumentAsData.CodeGeneration.dll"
+          ]
+        }
+      ],
+      "dest": "artifacts/docfx/api"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "index.md", "toc.yml", "README.md", "CHANGELOG.md",
+          "docs/tutorial.md", "docs/reference.md", "docs/date-format-compatibility.md",
+          "docs/build-and-release.md", "docs/development-environment.md",
+          "skills/document-as-data/SKILL.md"
+        ]
+      },
+      {
+        "src": "artifacts/docfx/api",
+        "files": ["*.yml"],
+        "dest": "api"
+      }
+    ],
+    "output": "artifacts/docfx/site",
+    "template": ["default", "modern"],
+    "globalMetadata": {
+      "_appTitle": "DocumentAsData",
+      "_lang": "ja",
+      "_enableSearch": true
+    }
+  }
+}

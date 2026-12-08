@@ -147,6 +147,18 @@ GitHub Actions上での実行結果はpush後に別途確認する。ローカ�
 同じバージョンを再作成した際は、古いパッケージキャッシュを再利用していないことに注意する。
 自動テストは復元先もテストごとに分離している。
 
+## 利用者向けサイトを生成する
+
+リポジトリのルートで .NET 11 SDK と PowerShell 7.4 以降を使って実行する。DocFX はツールマニフェストに記載したバージョンへ復元される。
+
+```powershell
+./scripts/Build-Documentation.ps1
+```
+
+出力先は `artifacts/docfx/site/`。機能の説明は `docs/reference.md`、型とメンバーの説明はCoreとCodeGenerationのXMLドキュメントコメントを更新する。DocFXにはビルドしたDLLとXMLを渡し、DLLの参照先も同じ出力フォルダーに置く。
+
+GitHub Actionsの **Documentation** はPRで文書をビルドし、`main` からGitHub Pagesへ配信する。初回はリポジトリの **Settings → Pages** で公開元を **GitHub Actions** に設定する。[公開元を設定する](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
 ## 公開直前のチェックリスト
 
 1. PackageIdの所有権・利用可否、公開先、MITの著作権表示、最終バージョンを確認する。公開済みとは仮定しない。
