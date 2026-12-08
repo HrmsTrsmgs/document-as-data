@@ -1,0 +1,17 @@
+- name: 利用ガイド
+  items:
+  - name: DocumentAsData
+    href: index.md
+  - name: はじめて使う
+    href: README.md
+  - name: チュートリアル
+    href: docs/tutorial.md
+  - name: 機能リファレンス
+    href: docs/reference.md
+  - name: 日付書式の対応範囲
+    href: docs/date-format-compatibility.md
+  - name: 更新履歴
+    href: CHANGELOG.md
+- name: 公開API
+  href: artifacts/docfx/api/toc.yml
+  homepage: xref:Marimo.DocumentAsData.Document
