@@ -63,7 +63,7 @@ static partial class WordTextValue
         _ => new Wordprocessing.Text(part)
         {
             Space =
-                char.IsWhiteSpace(part[0]) || char.IsWhiteSpace(part[^1])
+                char.IsWhiteSpace(part.First()) || char.IsWhiteSpace(part[^1])
                     ? SpaceProcessingModeValues.Preserve
                     : null
         }

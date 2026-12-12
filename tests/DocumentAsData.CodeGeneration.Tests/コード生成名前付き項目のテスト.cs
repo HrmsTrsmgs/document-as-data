@@ -339,7 +339,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         var replace = () => tested.Replace(data);
 
         replace.Should().Throw<DocumentMappingException>().WithMessage("*Options*");
-        tested.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text.Should().Be("商品A");
+        tested.RepeatingSections["Items"].Items.First().ContentControls["ItemName"].Text.Should().Be("商品A");
     }
 
     [Fact]
@@ -358,7 +358,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
 
         tested.Replace(data);
 
-        tested.RepeatingSections.Should().ContainSingle().Which.Items[0].ContentControls["ItemName"]
+        tested.RepeatingSections.Should().ContainSingle().Which.Items.Single().ContentControls["ItemName"]
             .Text.Should().Be("変更後の商品");
     }
 
@@ -401,7 +401,7 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
         replace.Should().Throw<DocumentMappingException>().WithMessage("*Code*");
         var items = tested.RepeatingSections["Items"].Items;
         items.Select(it => it.ContentControls["ItemName"].Text).Should().Equal("商品A", "商品B");
-        items[0].MergeFields["Code"].Text.Should().Be("A001");
+        items.First().MergeFields["Code"].Text.Should().Be("A001");
     }
 
     /// <summary>
@@ -425,8 +425,8 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
 
         var items = tested.RepeatingSections["Items"].Items;
         items.Select(it => it.ContentControls["ItemName"].Text).Should().Equal("変更後の商品A", "変更後の商品B");
-        items[0].MergeFields["Code"].Text.Should().Be("A002");
-        items[1].MergeFields.Should().BeEmpty();
+        items.First().MergeFields["Code"].Text.Should().Be("A002");
+        items.Last().MergeFields.Should().BeEmpty();
     }
 
     /// <summary>

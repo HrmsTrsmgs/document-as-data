@@ -319,7 +319,7 @@ public class MergeFieldのテスト
         var fieldFromDocument = document.MergeFields["CustomerName"];
         var fieldFromItem =
             document.RepeatingSections["Items"]
-                .Items[0].MergeFields["CustomerName"];
+                .Items.First().MergeFields["CustomerName"];
 
         fieldFromItem.Text = "変更後";
 

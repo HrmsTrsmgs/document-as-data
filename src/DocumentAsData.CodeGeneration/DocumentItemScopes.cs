@@ -43,7 +43,7 @@ static class DocumentItemScopes
     /// </summary>
     internal static ItemGroup[] DetailItems(RepeatingSection section)
     {
-        var templateItem = section.Items[0];
+        var templateItem = section.Items.First();
         return GroupItems(
             templateItem.MergeFields,
             templateItem.ContentControls,

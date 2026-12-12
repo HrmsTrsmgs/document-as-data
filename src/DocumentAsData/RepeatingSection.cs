@@ -130,7 +130,7 @@ public class RepeatingSection : ContentControl
 
         if (count > existingItems.Count)
         {
-            existingItems[^1].InsertCopiesAfter(count - existingItems.Count);
+            existingItems.Last().InsertCopiesAfter(count - existingItems.Count);
         }
     }
 }

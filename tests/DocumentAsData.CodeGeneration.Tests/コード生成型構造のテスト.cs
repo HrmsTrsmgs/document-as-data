@@ -179,7 +179,7 @@ public sealed partial class DocumentWrapperGeneratorのテスト
         var tested = generatedAssembly.GeneratedType("RepeatingTemplateDocument").DeclaredInstanceMethods("Replace")
             .Single(it => it.GetParameters().Length == 1);
 
-        tested.GetParameters()[0].ParameterType.Should().Be(
+        tested.GetParameters().Single().ParameterType.Should().Be(
             generatedAssembly.GeneratedType("RepeatingTemplateData"));
     }
 

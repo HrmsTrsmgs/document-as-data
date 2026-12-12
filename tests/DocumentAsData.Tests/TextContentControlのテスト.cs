@@ -494,7 +494,7 @@ public class TextContentControlのテスト
         {
             var texts = package.RequiredDocument.Descendants<Wordprocessing.Text>().ToArray();
             texts[1].Remove();
-            texts[0].InsertAfterSelf(texts[1]);
+            texts.First().InsertAfterSelf(texts[1]);
         }
 
         return new(input.ToArray());

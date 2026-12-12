@@ -138,7 +138,7 @@ static class GeneratedSourceDeclarations
                 from method in self.Members.OfType<MethodDeclarationSyntax>()
                 where method.Identifier.ValueText == methodName
                 where method.ParameterList.Parameters.Count == 1
-                where method.ParameterList.Parameters[0].Type?.ToString()
+                where method.ParameterList.Parameters.Single().Type?.ToString()
                     == parameterTypeName
                 select method
             ).Single();

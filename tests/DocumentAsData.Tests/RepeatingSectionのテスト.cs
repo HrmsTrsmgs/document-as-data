@@ -356,7 +356,7 @@ public class RepeatingSectionのテスト
         .. from detail in document.RequiredDocument.Descendants<Word2013.SdtRepeatedSectionItem>()
            let control = detail.Ancestors<Wordprocessing.SdtElement>().First()
            let ids = control.Descendants<Wordprocessing.SdtId>().ToArray()
-           select (ids[0].Val?.Value, ids[1].Val?.Value)
+           select (ids.First().Val?.Value, ids[1].Val?.Value)
     ];
 
     /// <summary>保存された本文からContent Controlの識別IDを取得します。</summary>
