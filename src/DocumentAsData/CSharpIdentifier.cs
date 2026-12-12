@@ -45,7 +45,7 @@ static class CSharpIdentifier
     /// C#識別子の開始文字として使えない場合に、先頭へアンダースコアを補います。
     /// </summary>
     static string EnsureValidIdentifierStart(string identifier) =>
-        identifier.IsEmpty() || IsIdentifierStartCharacter(identifier[0])
+        identifier.IsEmpty() || IsIdentifierStartCharacter(identifier.First())
             ? identifier
             : $"_{identifier}";
 
@@ -128,5 +128,5 @@ static class CSharpIdentifier
     static string CapitalizeFirstLetter(string word) =>
         word.IsEmpty()
             ? word
-            : $"{char.ToUpperInvariant(word[0])}{word[1..]}";
+            : $"{char.ToUpperInvariant(word.First())}{word[1..]}";
 }

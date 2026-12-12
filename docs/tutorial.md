@@ -289,7 +289,7 @@ foreach (var item in document.Items)
 
 // 明細はデータとして読み取ります。変更しただけでは文書は変わりません。
 var items = document.Items.ToArray();
-items[0].ItemName = "商品C";
+items.First().ItemName = "商品C";
 document.Items.Replace(items);
 
 // 1件のデータを渡すと、文書の明細も1件になります。
@@ -310,7 +310,7 @@ using var document = Document.Open(
     Path.Combine(AppContext.BaseDirectory, "template.docx"));
 var section = document.RepeatingSections["Items"];
 
-section.Items[0].ContentControls["ItemName"].Text = "商品C";
+section.Items.First().ContentControls["ItemName"].Text = "商品C";
 var items = section.Read<ItemData>().ToArray();
 items[1].ItemName = "商品D";
 section.Replace(items);
@@ -323,7 +323,7 @@ public sealed class ItemData
 ```
 
 文書全体の `document.ContentControls["ItemName"]` では同名が複数になり、一意に取得できません。
-`section.Items[0].ContentControls["ItemName"]` と指定すると、最初の明細内だけを検索できます。
+`section.Items.First().ContentControls["ItemName"]` と指定すると、最初の明細内だけを検索できます。
 
 この機能は1件以上の明細の基本対応です。空のデータでの置き換えや入れ子などには対応していません。
 失敗時の部分変更や生成型の検査範囲についても、[繰り返しセクションの制約](reference.md#繰り返しセクションの制約)を確認してください。

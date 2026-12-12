@@ -25,7 +25,7 @@ public class RepeatingSectionItemのテスト
     {
         using var document = Arrange();
 
-        document.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text = "変更後";
+        document.RepeatingSections["Items"].Items.First().ContentControls["ItemName"].Text = "変更後";
 
         document.RepeatingSections["Items"].Items
             .Select(it => it.ContentControls["ItemName"].Text)
@@ -38,7 +38,7 @@ public class RepeatingSectionItemのテスト
     {
         using var document = Arrange("明細の内外に同じTag.docx");
 
-        document.RepeatingSections["Items"].Items[0].ContentControls
+        document.RepeatingSections["Items"].Items.First().ContentControls
             .Select(it => it.Text)
             .Should().Equal("商品A");
     }
@@ -49,7 +49,7 @@ public class RepeatingSectionItemのテスト
     {
         using var document = Arrange("1件の明細内に同じTag.docx");
 
-        var tested = document.RepeatingSections["Items"].Items[0];
+        var tested = document.RepeatingSections["Items"].Items.First();
 
         var action = () => tested.ContentControls["ItemName"];
 
@@ -62,7 +62,7 @@ public class RepeatingSectionItemのテスト
     {
         using var document = Arrange("明細に4種類の項目.docx");
 
-        document.RepeatingSections["Items"].Items[0].MergeFields["Code"].Text = "変更後";
+        document.RepeatingSections["Items"].Items.First().MergeFields["Code"].Text = "変更後";
 
         document.RepeatingSections["Items"].Items
             .Select(it => it.MergeFields["Code"].Text)
@@ -75,7 +75,7 @@ public class RepeatingSectionItemのテスト
     {
         using var document = Arrange("明細に4種類の項目.docx");
 
-        document.RepeatingSections["Items"].Items[0].CheckBoxes["Agreement"].IsChecked = false;
+        document.RepeatingSections["Items"].Items.First().CheckBoxes["Agreement"].IsChecked = false;
 
         document.RepeatingSections["Items"].Items
             .Select(it => it.CheckBoxes["Agreement"].IsChecked)
@@ -90,7 +90,7 @@ public class RepeatingSectionItemのテスト
         // Wordは親の連結先から明細を作り直すため、内側だけを読む経路でも拒否します。
         using var document = Arrange("XMLマッピングされた繰り返しセクション.docx");
 
-        var action = () => document.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text;
+        var action = () => document.RepeatingSections["Items"].Items.First().ContentControls["ItemName"].Text;
 
         action.Should().Throw<NotSupportedException>();
     }
@@ -101,7 +101,7 @@ public class RepeatingSectionItemのテスト
     {
         using var document = Arrange("XMLマッピングされた繰り返しセクション.docx");
 
-        var action = () => document.RepeatingSections["Items"].Items[0].ContentControls["ItemName"].Text = "変更後";
+        var action = () => document.RepeatingSections["Items"].Items.First().ContentControls["ItemName"].Text = "変更後";
 
         action.Should().Throw<NotSupportedException>();
     }
@@ -112,7 +112,7 @@ public class RepeatingSectionItemのテスト
     {
         using var document = Arrange("明細に4種類の項目.docx");
 
-        document.RepeatingSections["Items"].Items[0].DatePickers["DeliveryDate"].SelectedDateTime =
+        document.RepeatingSections["Items"].Items.First().DatePickers["DeliveryDate"].SelectedDateTime =
             new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
 
         document.RepeatingSections["Items"].Items

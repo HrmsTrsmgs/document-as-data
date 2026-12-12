@@ -208,6 +208,7 @@ PowerShellから `dotnet msbuild` でこのターゲットを呼び出す動作�
 
 ```csharp
 using System.IO;
+using System.Linq;
 using Marimo.DocumentAsData.CodeGeneration;
 
 var sources = DocumentWrapperGenerator.GenerateSources(
@@ -215,7 +216,7 @@ var sources = DocumentWrapperGenerator.GenerateSources(
     options => options.Namespace = "MyDocuments");
 
 // 現在は一つの文書から一つのソースが返ります。
-File.WriteAllText("Template.DocumentAsData.g.cs", sources[0]);
+File.WriteAllText("Template.DocumentAsData.g.cs", sources.Single());
 ```
 
 生成ソースをCoreを参照する利用側プロジェクトへ追加し、コンパイルして使います。
@@ -403,7 +404,7 @@ Tagが `Items` のセクションがある `template.docx` からは、`Template
 
 ```csharp
 var items = document.Items.ToArray();
-items[0].ItemName = "変更後";
+items.First().ItemName = "変更後";
 document.Items.Replace(items);
 ```
 
@@ -419,7 +420,7 @@ document.Items.Replace(items);
 
 ```csharp
 var section = document.RepeatingSections["Items"];
-section.Items[0].ContentControls["ItemName"].Text = "変更後";
+section.Items.First().ContentControls["ItemName"].Text = "変更後";
 var items = section.Read<ItemData>().ToArray();
 section.Replace(items);
 ```
