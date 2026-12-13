@@ -266,7 +266,7 @@ Core、CodeGeneration、Build・テスト補助を分担して読み直し、親
 
 #### D02 / P2：AI指示の参照先・担当範囲を整理する — 確認済みの記述差
 
-* [run.md](../docs/ai-instructions/tdd-context/run.md) は候補を `docs/development-candidates.md` に記録するよう指定しますが、そのファイルはありません。AI-DLCでは既存の開発コンテキストと計画文書を使う方針です。新しい記録先を増やす前に正本を統一します。
+* [run.md](../docs/ai-instructions/tdd-workflow/run.md) は候補を `docs/development-candidates.md` に記録するよう指定しますが、そのファイルはありません。AI-DLCでは既存の開発コンテキストと計画文書を使う方針です。新しい記録先を増やす前に正本を統一します。
 * AGENTSの再開用記録の読み込み指示と、Greenへ将来候補・却下案を渡さない規則の担当範囲を明確にします。進行役が全体記録を読み、担当には必要な確定契約だけ渡す整理が候補です。
 * C#指示113行が全テスト省略条件をTDD文書へ委ねますが、`tdd.md` は索引であり、参照先には以前の「論理的に影響がない場合だけ省略し理由を報告」という具体条件が揃っていません。全テスト原則そのものは残っています。
 * Skillの「各工程に新しい担当」とrun.mdの「Red/Refactorは同領域なら継続可」の表現、工程文書内の重複文も揃えられます。TDDのRed/Green/Refactorの役割を変更する提案ではありません。

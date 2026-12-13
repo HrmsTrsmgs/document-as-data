@@ -14,7 +14,7 @@ DocumentAsDataで再利用する調査結果と検討中の項目の索引です
 
 * 利用方法・制約・長く参照する設計判断は `docs/`。判断と理由は [design-decisions.md](../docs/design-decisions.md)、仕様は[機能リファレンス](../docs/reference.md)とテストへ反映します。
 * AIへの指示は [AGENTS.md](../AGENTS.md) と `docs/ai-instructions/`。この場所の調査メモを共通規則へ昇格させません。
-* この場所には、再利用する調査の根拠の要約と参照先を残します。AI作業ファイルの保管先は[作業記録ルール](../docs/ai-instructions/common.md#仕様判断と再開記録)に記載しています。
+* この場所には、再利用する調査の根拠の要約と参照先を残します。AI作業ファイルの保管先は[作業記録ルール](../docs/ai-instructions/common-guidance.md#仕様判断と再開記録)に記載しています。
 
 ## 整理の手順
 
