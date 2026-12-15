@@ -6,7 +6,7 @@ The coordinator reads this policy before starting stages. Delegate only from a c
 
 ## Launch and assign workers
 
-Follow user and project instructions. In Codex the conversation agent initially launches a separate TDD coordinator with its own model and effort unless specified otherwise. Use the environment defaults in Claude Code.
+In Codex, use the user or project selection for the TDD coordinator model. If initially unspecified, use the conversation agent’s model. Always set coordinator effort to `medium` on launch, resumption and model changes, independently of the conversation agent. Verify actual settings at launch. If unavailable, report why and do not proceed with a different effort. Use environment defaults for Claude Code.
 
 Base stage assignments on the actual model ID and effort of the TDD coordinator, including project tables that refer to the lead. Keep fixed assignments and assessment minimums. Changing conversation settings alone leaves the coordinator and workers unchanged.
 
@@ -14,7 +14,7 @@ If the coordinator cannot launch, explain why and let the conversation agent coo
 
 ## Switch coordinators
 
-When asked to change the TDD coordinator (for example, 「TDD担当をAstra中に変更」), keep the conversation agent unchanged. Preserve omitted settings or use defaults on first launch. Unless a duration was specified, keep this selection in this conversation until changed. For a settings-only request, apply it at the next delegation without starting work. If unavailable, report why and do not silently substitute.
+When asked to change the TDD coordinator (for example, 「TDD担当をAstraに変更」), keep the conversation agent unchanged. Switch models and follow the environment effort rule above. Unless a duration was specified, keep this selection in this conversation until changed. For a settings-only request, apply it at the next delegation without starting work. If unavailable, report why and do not silently substitute.
 
 During work, stop new stages and confirm the old coordinator and workers have stopped. Hand off decisions, revision and changes, stage and verification results, open questions, stopping point and authorization. The replacement checks actual settings and work state and selects workers based on its own settings. Preserve stopping points and approvals.
 
