@@ -1,6 +1,9 @@
 # DocumentAsData contributor instructions
 
-For common guidance and tdd-workflow, prefer the respective installed versions 2026-12-19.3 and 2026-12-19.1 (codex-workflows ff0ae294c9f66acf5e89189aee38b6981586fab6) over older versions below. Preserve project constraints, stage boundaries and existing fallbacks.
+Use the installed common instructions 2026-12-19.4 and TDD 2026-12-19.2 (codex-workflows b0b230f98b56f206126951a94d7c29e0eded407c) by component when available. Preserve project-specific rules and wait settings. For Codex, use Luna medium for routine general work and Terra medium for diagnosis and document/settings changes, subject to role-specific overrides. Specify the model and reasoning effort explicitly when launching or replacing a worker and verify the actual settings. Stop affected reuse or subsequent work on mismatch, preserve pending changes and approvals, and hand off at the correct settings. The TDD coordinator assigns phase workers using the applicable profile. The conversation owner keeps dialogue, decisions and approvals.
+
+
+For common guidance and tdd-workflow, prefer the respective installed versions 2026-12-19.4 and 2026-12-19.2 (codex-workflows b0b230f98b56f206126951a94d7c29e0eded407c) over older versions below. Preserve project constraints, stage boundaries and existing fallbacks.
 
 For issue origins and searches including unclassified issues, apply the relevant rules from common guidance `2026-12-16.1` (`codex-workflows` commit `c0468083fb1aa416a41f91fe6d98e0233b987372`). If absent from the installed guidance, see [the bundled rules](docs/ai-instructions/common.md).
 
