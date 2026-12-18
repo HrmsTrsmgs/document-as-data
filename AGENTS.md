@@ -1,6 +1,6 @@
 # DocumentAsData 作業指示
 
-共通指示と tdd-workflow はそれぞれ導入版が 2026-12-19.1 (codex-workflows 3a5aad92f8ef5af7f021d195e7c36d79a37bfe39) なら以下の旧版指定に優先する。固有の制約・工程の停止条件と未導入時の手順は維持する。
+共通指示と tdd-workflow はそれぞれ導入版が 2026-12-19.3 と 2026-12-19.1 (codex-workflows ff0ae294c9f66acf5e89189aee38b6981586fab6) なら以下の旧版指定に優先する。固有の制約・工程の停止条件と未導入時の手順は維持する。
 
 Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common-guidance.md)を参照する。
 
