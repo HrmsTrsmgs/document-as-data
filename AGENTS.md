@@ -1,5 +1,7 @@
 # DocumentAsData 作業指示
 
+共通AGENTSと `tdd-workflow` は、導入版がそれぞれ `2026-12-18.1` なら、その用途ではこの文書中の旧共通版指定より優先する。それ以外は従来の版選択に従う。プロジェクト固有の制約は維持する。新版の出典は `codex-workflows` の `15ddfd04145e2e74d333945257fbff2109a4ed8c`。
+
 Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common-guidance.md)を参照する。
 
 ## 今回の共通版
