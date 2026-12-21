@@ -4,7 +4,7 @@
 
 この手引きのスクリプトは現在のソースの検証と梱包を行い、公開操作は別に実施する。
 リリース候補の成果物を作ったことと、公開済みであることは区別する。
-利用者向けの変更点は[更新履歴](../CHANGELOG.md)、移行手順は[READMEの0.4.0への更新](../README.md#040への更新)にまとめる。
+利用者向けの変更点は[更新履歴](../CHANGELOG.md)、移行手順は[READMEの0.5.0への更新](../README.md#050への更新)にまとめる。
 
 この文書は、ビルドまわりを後から復習するための読み順も兼ねる。
 最初は次の関係だけ押さえればよい。
@@ -42,7 +42,7 @@ IDEがソースの一覧を知るだけのときにもCompile項目は必要だ�
 * `Marimo.DocumentAsData.Build`：Coreに依存し、ビルドへ組み込む設定とタスク、生成用DLLを配布する。
 * `Marimo.DocumentAsData`：通常の利用者向けの統合パッケージ。Buildと、その依存先のCoreを導入する。
 
-Coreだけでも通常のライブラリとして使える。0.4.0では生成器をBuildのtools内へ同梱し、アプリの実行時依存には渡さない。
+Coreだけでも通常のライブラリとして使える。生成器はBuildのtools内へ同梱し、アプリの実行時依存には渡さない。
 生成APIをアプリから直接呼ぶ場合は、CodeGenerationパッケージを明示的に参照する。
 統合パッケージ自身にはDLLやビルド設定を重複して梱包せず、Buildの`buildTransitive`設定を利用する。
 
@@ -72,7 +72,7 @@ Buildパッケージでは、タスク本体と実行に必要なDLLを `tools/n
 
 Visual Studio版MSBuildとパッケージ実行の確認など、最初から通ったものをRedだったとは扱わない。
 本体に新しい振る舞いを追加した箇所は、失敗を確認してから必要な実装を入れている。
-初版の梱包整備では、コレクションや文書読み書きの公開APIは変更していない。0.4.0のAPI追加・変更はREADMEの更新案内を参照する。
+初版の梱包整備では、コレクションや文書読み書きの公開APIは変更していない。バージョンごとのAPI追加・変更は[更新履歴](../CHANGELOG.md)を参照する。
 
 標準Cleanは主に `bin`／`obj` の出力を片付けるため、文書隣の生成ファイルには別の指定が必要だった。
 現在の対象から外された文書の古い生成ソースは、このCleanでも削除しない。既定Compileからの除外だけを行う。
@@ -146,6 +146,18 @@ GitHub Actions上での実行結果はpush後に別途確認する。ローカ�
 設定の詳細は[機能リファレンスのMSBuild連携](reference.md#msbuildで自動生成する)を参照する。
 同じバージョンを再作成した際は、古いパッケージキャッシュを再利用していないことに注意する。
 自動テストは復元先もテストごとに分離している。
+
+## 利用者向けサイトを生成する
+
+リポジトリのルートで .NET 11 SDK と PowerShell 7.4 以降を使って実行する。DocFX はツールマニフェストに記載したバージョンへ復元される。
+
+```powershell
+./scripts/Build-Documentation.ps1
+```
+
+出力先は `artifacts/docfx/site/`。機能の説明は `docs/reference.md`、型とメンバーの説明はCoreとCodeGenerationのXMLドキュメントコメントを更新する。DocFXにはビルドしたDLLとXMLを渡し、DLLの参照先も同じ出力フォルダーに置く。
+
+GitHub Actionsの **Documentation** はPRで文書をビルドし、`main` からGitHub Pagesへ配信する。初回はリポジトリの **Settings → Pages** で公開元を **GitHub Actions** に設定する。[公開元を設定する](https://docs.github.com/ja/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## 公開直前のチェックリスト
 

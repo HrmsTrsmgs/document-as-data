@@ -7,44 +7,23 @@ Codexでは、TDDに伴う一般作業も既存の進行役が直接割り当て
 導入済みの共通指示 `2026-12-22.1` とTDD手順 `2026-12-22.1`（`codex-workflows` の `8e945a244e73d9d1519999e05a4ade7cb958b08f`）を用途ごとに優先する。固有の手順・待機設定は維持する。Codexでは定型の一般作業はLuna中、原因調査・文書や設定の変更はTerra中を既定とし、役割別の明示指定を優先する。担当の起動・交代時にモデルと推論レベルを明記し、実設定を照合する。不一致なら再利用と依存する後続作業を止め、差分・承認を保って正しい設定で引き継ぐ。TDD進行役は環境別の担当表で工程担当を選ぶ。会話担当は対話・判断・承認を担う。
 
 
-共通AGENTSと `tdd-workflow` は、導入版がそれぞれ `2026-12-22.1` と `2026-12-22.1` なら、その用途ではこの文書中の旧共通版指定より優先する。それ以外は従来の版選択に従う。プロジェクト固有の制約は維持する。新版の出典は `codex-workflows` の `8e945a244e73d9d1519999e05a4ade7cb958b08f`。
+共通指示と tdd-workflow はそれぞれ導入版が 2026-12-22.1 と 2026-12-22.1 (codex-workflows 8e945a244e73d9d1519999e05a4ade7cb958b08f) なら以下の旧版指定に優先する。固有の制約・工程の停止条件と未導入時の手順は維持する。
 
-Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common.md)を参照する。
-
-## 今回の共通版
-
-個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-16.3 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-context/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
+Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common-guidance.md)を参照する。
 
 ## 読むべき指示
 
-* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common.md#gitと作業ツリー) に従う。
-* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common.md#github-projectsによる作業管理) に従って扱う。
-* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common.md#方針の検討と前提の確認) に従う。
-* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
-* Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd-context/refactor.md#変更箇所のルール確認) を行う。
-* 進行役は、委任の可否・TDD進行役による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-context/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
-* 共通方針は個人共通AGENTSを使う。未導入時は [参照版](docs/ai-instructions/common.md) を読む。
-* 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common.md#gitと作業ツリー) を確認する。
-* 振る舞い追加・仕様変更・不具合修正は共通Skill `tdd-workflow`、挙動を維持するリファクタリングの進行は同Skillの `references/run.md` を入口とする。対応版を確認できない場合は [TDDの入口](docs/ai-instructions/tdd.md) を使う。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
+* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common-guidance.md#gitと作業ツリー) に従う。
+* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common-guidance.md#github-projectsによる作業管理) に従って扱う。
+* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common-guidance.md#方針の検討と前提の確認) に従う。
+* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common-guidance.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-workflow/green.md#既存コードを再利用するときの確認) に従う。
+* Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd-workflow/refactor.md#変更箇所のルール確認) を行う。
+* 進行役は、委任の可否・TDD進行役による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-workflow/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
+* 共通方針は [共通版の選び方](#共通版の選び方) に従う。
+* 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common-guidance.md#gitと作業ツリー) を確認する。
+* 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
 * C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
 * 固有の仕様・制約は [DocumentAsDataの指示](docs/ai-instructions/document-as-data.md) を確認する。工程担当は担当範囲の節だけを読む。
-
-共通Skillと参照版は同じ用途に重ねて読まない。進行役は選んだ進行手順、起動済みの工程担当は同じ側の工程共通と担当工程だけを工程指示として読む。担当の再開時に入口を再実行せず、候補一覧や他工程の議論を渡さない。技術・固有規約は必要な範囲で補足する。私用の共通リポジトリへのアクセスや導入をOSSへの参加条件にしない。
-
-## 仕様・判断と記録先
-
-主担当は開始・再開時に [記録の索引](ai-notes/README.md)、[現在の作業](ai-notes/current.md)、必要な仕様・判断を読み、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
-
-| 内容 | 記録先 |
-| --- | --- |
-| 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
-| 判断理由・不採用案 | [docs/design-decisions.md](docs/design-decisions.md) |
-| 未確定仕様・候補 | [ai-notes/current.md](ai-notes/current.md)、具体化済みの保留仕様はSkipテスト |
-| 現在の工程・停止位置・検証結果・次の着手点 | [ai-notes/current.md](ai-notes/current.md) を置き換え更新 |
-
-## 指示の更新
-
-他の開発にも共有できる規則は `codex-workflows` の共通AGENTS・技術別Skill・工程別指示を正本とし、未導入環境向け参照版も同期する。製品の仕様、採用パッケージ、検証対象、記録先はこのプロジェクトに残す。一時的な操作ログや未合意の案を共通規則へ昇格させず、他プロジェクト固有のデータ・公開手順・実装を機械的に転用しない。
 
 ## Code Review Rules
 
@@ -59,3 +38,36 @@ Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12
 * 指摘管理担当は妥当性・現行差分・重複を確認し、ユーザーが送付を許可した、外部の振る舞いを保つリファクタ指摘だけを既存の専用チャットにまとめて送る。不具合・仕様判断・新機能は管理側に残す。PR番号とリンク、対象コミット、指摘ID、該当箇所、根拠と影響、維持する振る舞い、専用ツリーの相対パスとブランチを伝え、送付状況を記録する。
 * 毎回、チャットの履歴と `git worktree list --porcelain` で担当・専用ツリー・ブランチと対象変更の反映を確認する。確認不能・送信失敗時は理由を記して保留し、代替先への転送、新設、変更の取り込みはしない。担当が作業中なら次の候補にする。
 * 管理担当はコードを変更しない。リファクタ担当は着手前に実パス・ブランチ・HEAD・既存差分を再確認し、編集・検証・レビューは専用ツリーだけで行う。既定ブランチや元のPRツリーで代行しない。転送だけで修正やGit操作を承認したことにはならない。
+
+## 共通版の選び方
+
+サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common-guidance.md#開発環境とセキュリティ) の該当規則を適用する。
+
+共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-16.3`、出典はコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
+
+共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common-guidance.md#指示の解釈) の該当規則を適用する。
+
+共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
+
+個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common-guidance.md) または [同梱のTDD手順](docs/ai-instructions/tdd-workflow/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+
+進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
+
+## 仕様・判断と記録先
+
+主担当は開始・再開時に、GitHubのポートフォリオ Project #1 で「対象リポジトリ」が `document-as-data` の項目と[開発資料の索引](ai-notes/README.md)を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common-guidance.md#仕様判断と再開記録)を使う。
+
+| 内容 | 記録先 |
+| --- | --- |
+| 現在の製品仕様・利用例 | [機能リファレンス](docs/reference.md)と対応するテスト。[開発資料の索引](ai-notes/README.md#仕様とコードの対応)からたどる |
+| 合意した製品要件・実装予定 | GitHub Projectの既存Issueまたは下書き。先の項目には目的と範囲を記し、着手が近づいたら同じ項目に合意した振る舞いと完了条件を加える |
+| 技術の判断理由・不採用案 | [設計判断と理由](docs/design-decisions.md) |
+| 未確定仕様・候補 | [開発資料の索引](ai-notes/README.md)から該当する調査へ。採否を決める調査がProjectにある場合はそこから参照し、具体化済みの保留仕様にはSkipテストを使う |
+| 進捗・検証結果・レビュー待ち・次の着手点 | GitHub Projectの対象作業 |
+| 再利用する調査・再現条件 | [開発資料の索引](ai-notes/README.md) |
+
+IssueやProjectに記録する際は、開発者と合意した結果、現時点の観測、判断が必要な点を区別する。予定を移したら、移行先の内容・状態・参照を確認して、リポジトリ内の予定表の重複を整理する。公開先に記すのは公開できる要約と根拠に限る。
+
+## 指示の更新
+
+他の開発にも共有できる規則は `codex-workflows` の共通AGENTS・技術別Skill・工程別指示を正本とし、未導入環境向け参照版も同期する。製品の仕様、採用パッケージ、検証対象、記録先はこのプロジェクトに残す。一時的な操作ログや未合意の案を共通規則へ昇格させず、他プロジェクト固有のデータ・公開手順・実装を機械的に転用しない。
