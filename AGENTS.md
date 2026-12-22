@@ -22,6 +22,7 @@ Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12
 * 共通方針は [共通版の選び方](#共通版の選び方) に従う。
 * 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common-guidance.md#gitと作業ツリー) を確認する。
 * 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
+* TypeScript・Reactの開発では共通Skill `typescript-react-conventions` を使う。未導入時は[同梱の参照版](docs/ai-instructions/typescript-react-conventions/SKILL.md)を読む。
 * C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
 * 固有の仕様・制約は [DocumentAsDataの指示](docs/ai-instructions/document-as-data.md) を確認する。工程担当は担当範囲の節だけを読む。
 
