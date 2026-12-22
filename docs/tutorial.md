@@ -10,7 +10,9 @@
 
 [DocumentAsDataのSkill](../skills/document-as-data/SKILL.md)には、Wordで項目を作り、C#の型を生成して読み書きする手順が入っています。
 
-Codexで使う場合は、GitHubのリンク先から `SKILL.md` を取得し、利用先のリポジトリに `.agents/skills/document-as-data/SKILL.md` として置きます。そのリポジトリを開き、次のように依頼できます。
+Codexで使う場合は、GitHubのリンク先から `SKILL.md` を取得します。Skillが同梱されている版の統合パッケージ `Marimo.DocumentAsData` を使っている場合は、同じバージョンの `.nupkg` をZIPとして開き、`skills/document-as-data/SKILL.md` を取り出すこともできます。
+
+取得したファイルを、利用先のリポジトリに `.agents/skills/document-as-data/SKILL.md` として置きます。そのリポジトリを開き、次のように依頼できます。
 
 ```text
 $document-as-data WordでCustomerNameという名前の入力欄を作り、C#のプロパティから値を書き込んで別のDOCXとして保存したい。
