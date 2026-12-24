@@ -45,6 +45,23 @@ public sealed class コード生成コメントのテスト
     }
 
     [Fact]
+    public void アンパサンドを含むDatePickerのTagから正しいXMLコメントを生成します()
+    {
+        var sources = GeneratedCodeInspection.GenerateSources(
+            @"TestData\コード生成\DateCase.docx",
+            options => options.NameMappings["A&B"] = "Date");
+
+        GetDiagnosticsWithDocumentationComments(sources).Should().BeEmpty();
+
+        sources.TypeDeclaration("DateCaseDocument")
+            .PropertyDeclaration("Date")
+            .SummaryText().Should().Be("DatePicker「A&B」の日時を取得または設定します。");
+        sources.TypeDeclaration("DateCaseData")
+            .PropertyDeclaration("Date")
+            .SummaryText().Should().Be("DatePicker「A&B」の日時を取得または設定します。");
+    }
+
+    [Fact]
     public void 文書名とTagにアンパサンドを含んでも正しいXMLコメントを生成します()
     {
         // 文書名もTagもR&Dです。DOCX内のTagはXML上でR&amp;Dと保存しています。

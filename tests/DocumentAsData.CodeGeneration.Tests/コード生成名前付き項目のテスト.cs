@@ -24,9 +24,19 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
 
     readonly TemporaryDocumentFiles temporaryFiles = new();
 
-    static Document OpenGeneratedDocument(string filePath, string typeName) =>
+    /// <summary>
+    /// 指定した文書から生成した型で元の文書を開きます。
+    /// </summary>
+    /// <param name="filePath">生成元のWord文書。</param>
+    /// <param name="typeName">開く処理を持つ生成型の名前。</param>
+    /// <param name="configure">生成設定を変更する処理。省略時は既定の設定を使います。</param>
+    /// <returns>生成型から開いた文書。呼び出し元が破棄します。</returns>
+    static Document OpenGeneratedDocument(
+        string filePath,
+        string typeName,
+        Action<CodeGenerationOptions>? configure = null) =>
         GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(filePath))
+            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(filePath, configure))
             .GeneratedType(typeName)
             .InvokeStaticMethod<Document>("Open", filePath);
 
@@ -964,6 +974,23 @@ public sealed class コード生成名前付き項目のテスト : IDisposable
                 0,
                 0,
                 TimeSpan.Zero));
+    }
+
+    /// <summary>
+    /// アンパサンドを含むTagに対応する生成プロパティから日時を読み取れることを確認します。
+    /// </summary>
+    [Fact]
+    public void アンパサンドを含むDatePickerのTagを生成プロパティから検索できます()
+    {
+        using var document = OpenGeneratedDocument(
+            @"TestData\コード生成\DateCase.docx",
+            "DateCaseDocument",
+            options => options.NameMappings["A&B"] = "Date");
+        dynamic documentAccessor = document;
+        DateTimeOffset date = documentAccessor.Date;
+
+        document.DatePickers["A&B"].Tag.Should().Be("A&B");
+        date.Should().Be(document.DatePickers["A&B"].SelectedDateTime);
     }
 
     [Fact]
