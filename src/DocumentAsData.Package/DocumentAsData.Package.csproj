@@ -8,6 +8,7 @@
   <!-- BuildのbuildTransitive設定とCoreへの依存関係を利用します。生成用DLLはBuildのtools内に隔離します。 -->
   <ItemGroup>
     <ProjectReference Include="..\DocumentAsData.Build\DocumentAsData.Build.csproj" />
+    <None Include="..\..\skills\document-as-data\SKILL.md" Pack="true" PackagePath="skills/document-as-data/SKILL.md" Visible="false" />
     <!-- 参照DLLを追加せず、.NET 11向けの依存関係グループに対応させます。 -->
     <None Include="..\DocumentAsData.Build\PackagePlaceholder\_._" Pack="true" PackagePath="lib\$(TargetFramework)\_._" Visible="false" />
   </ItemGroup>

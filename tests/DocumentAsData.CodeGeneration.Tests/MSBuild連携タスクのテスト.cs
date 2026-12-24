@@ -1,4 +1,5 @@
 ﻿using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Marimo.DocumentAsData.CodeGeneration.Test.テスト補助;
@@ -118,6 +119,22 @@ public sealed class MSBuild連携タスクのテスト : IDisposable
             "Marimo.DocumentAsData.Build",
             "Marimo.DocumentAsData"]);
     }
+
+    /// <summary>統合パッケージに、配布元と同じ内容の利用者向けSkillが含まれることを確認します。</summary>
+    [Fact]
+    public void 統合NuGetパッケージに利用者向けSkillの原本を含めます()
+    {
+        const string skillPath = "skills/document-as-data/SKILL.md";
+        ArrangePackedProjectReferences(useCombinedPackage: true);
+
+        using var package = ZipFile.OpenRead(project.PackedFiles().Single(it =>
+            MSBuild連携テストプロジェクト.ReadPackageIdentity(it).Id == "Marimo.DocumentAsData"));
+        using var packedSkill = package.Entries.Should().ContainSingle(it => it.FullName == skillPath).Which.Open();
+        using var sourceSkill = File.OpenRead(Path.Combine(MSBuild連携テストプロジェクト.RepositoryRoot, skillPath));
+
+        SHA256.HashData(packedSkill).Should().Equal(SHA256.HashData(sourceSkill));
+    }
+
 
     /// <summary>
     /// NuGet の警告をエラーにした状態で参照プロジェクトを含めた梱包が成功することを確認します。
